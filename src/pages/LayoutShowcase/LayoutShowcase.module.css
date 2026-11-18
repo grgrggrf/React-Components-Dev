@@ -2,7 +2,7 @@
   max-width: 1350px;
   margin: auto;
   padding: clamp(12px, 3vw, 44px);
-  color: #142640;
+  color: var(--app-text, #142640);
 }
 .page h1 {
   font-size: clamp(24px, 3vw, 36px);
@@ -16,8 +16,9 @@
 .card {
   margin: 16px 0;
   padding: clamp(14px, 2vw, 24px);
-  border: 1px solid #d8e1eb;
-  border-radius: 12px;
+  border: 1px solid var(--app-border, #d8e1eb);
+  border-radius: var(--app-radius, 12px);
+  background: var(--app-surface, #fff);
 }
 .tab,
 .heading,
@@ -67,7 +68,7 @@
 .stage {
   padding: 12px;
   margin-top: 16px;
-  background: #f1f5f9;
+  background: var(--app-page, #f1f5f9);
   border-radius: 8px;
 }
 .frame {
@@ -92,7 +93,7 @@
   max-height: 320px;
   margin: 16px 0 8px;
   padding: 16px;
-  background: #f5f8fc;
-  color: #173964;
+  background: var(--app-page, #f5f8fc);
+  color: var(--app-text, #173964);
   font-size: 13px;
 }

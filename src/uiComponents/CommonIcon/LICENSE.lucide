@@ -1,0 +1,60 @@
+CommonIcon business artwork is adapted from Lucide SVG files:
+https://github.com/lucide-icons/lucide/tree/main/icons
+Source icons: search, settings, plus, minus, x, house, user, bell.
+Additional source icons: copy, mic, arrow-up, arrow-down, volume-2, download,
+puzzle, timer, image, upload, pencil, trash, refresh-cw, heart, folder,
+file-text, check, arrow-left, arrow-right, menu.
+Site icon sources: thumbs-up, thumbs-down, play, pause, square, skip-forward,
+maximize, captions, share-2, shopping-cart, shopping-bag, tag, gift,
+credit-card, receipt, truck, book-open, bookmark, list-ordered, moon, sun, type, eye.
+Cartoon settings, bell, thumbs-up, thumbs-down, book-open, moon and eye outlines
+also adapt the corresponding Lucide paths. Other cartoon artwork is locally drawn.
+The history icon is locally drawn in both styles; receipt's outline is simplified.
+Playback-speed, hot, quality, danmaku, picture-in-picture, repeat, playlist,
+and mute are locally drawn in both styles and do not add external SVG sources.
+Industry additions (ai-chip, neural-network, ai-chat, magic-wand, sparkles,
+comic-book, speech-bubble, comic-panels, bookshelf, crown, palette, paintbrush,
+pen-tool, layers, crop, car, steering-wheel, fuel, charging, parking) are also
+locally drawn in both styles.
+Retrieved 2026-11-10. Preserve these notices when copying this component.
+
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+---
+The source search, plus, minus, x, arrow-up, arrow-down, arrow-left,
+arrow-right, download, upload, trash, check, square, maximize, shopping-bag,
+moon and type icons derive from Feather and also
+carry the following license, as recorded in Lucide's LICENSE file:
+https://github.com/lucide-icons/lucide/blob/main/LICENSE
+
+The MIT License (MIT)
+
+Copyright (c) 2013-present Cole Bemis
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

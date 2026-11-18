@@ -1,0 +1,2 @@
+.scope { min-width: 0; color: var(--app-text); background: var(--app-page); font-size: var(--app-font-size); }
+.scope :where(h1, h2, h3, h4) { color: var(--app-heading); }

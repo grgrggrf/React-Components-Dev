@@ -31,6 +31,10 @@ export interface CartoonLoaderProps {
   color?: string;
   /** 轮廓和表情颜色，可按项目主题修改。 */
   outlineColor?: string;
+  /** 统一描边宽度，单位为 100×100 SVG 坐标；0 隐藏描边。不传时保留原始线宽。 */
+  strokeWidth?: number;
+  /** 开启后描边使用屏幕像素宽度，不随图标大小或动画缩放变化，默认 false。 */
+  nonScalingStroke?: boolean;
   /** 提示文字；即使隐藏文字，屏幕阅读器也会读出它。 */
   label?: string;
   /** 文字大小：数字表示 px，也支持 '1rem'、'clamp(...)' 等 CSS 值。默认 0.875rem。 */

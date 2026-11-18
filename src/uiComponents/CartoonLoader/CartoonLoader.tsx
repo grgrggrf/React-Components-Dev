@@ -36,6 +36,8 @@ export function CartoonLoader({
   shape,
   color,
   outlineColor = "#292524",
+  strokeWidth,
+  nonScalingStroke = false,
   label,
   labelFontSize,
   labelColor,
@@ -60,6 +62,8 @@ export function CartoonLoader({
   const mobile = validSize(sizes.mobile, 64);
   const tablet = validSize(sizes.tablet, mobile);
   const desktop = validSize(sizes.desktop, tablet);
+  // 自定义线宽为可选项，不影响旧调用；0 表示隐藏描边，负数或无效数值沿用原图。
+  const hasStrokeWidth = typeof strokeWidth === "number" && Number.isFinite(strokeWidth) && strokeWidth >= 0;
   // 用 CSS 断点切换尺寸，不读取 window，支持服务端渲染且不会产生监听器。
   const variables = {
     "--cl-mobile": `${mobile}px`,
@@ -67,6 +71,7 @@ export function CartoonLoader({
     "--cl-desktop": `${desktop}px`,
     "--cl-color": resolvedColor,
     "--cl-outline": outlineColor,
+    "--cl-stroke-width": hasStrokeWidth ? strokeWidth : undefined,
     "--cl-accent": accentColor ?? (status === "error" ? "#e85d75" : "#5688d4"),
   } as CSSProperties;
   const accessibleLabel =
@@ -102,6 +107,8 @@ export function CartoonLoader({
         <svg
           className={isLegacy ? styles.character : styles.customCharacter}
           viewBox="0 0 100 100"
+          data-custom-stroke={hasStrokeWidth}
+          data-non-scaling-stroke={nonScalingStroke}
           fill="none"
           focusable="false"
         >

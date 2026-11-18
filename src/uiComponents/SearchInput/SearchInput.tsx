@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import type { ChangeEvent } from "react";
-import { AutoComplete, Button, ConfigProvider, Input } from "antd";
+import { AutoComplete, Button, ConfigProvider, Input, theme } from "antd";
 import type { SearchInputProps } from "./SearchInput.types";
 import styles from "./SearchInput.module.css";
 
@@ -12,6 +12,7 @@ export function SearchInput({
   showButton = variant === "button", buttonPosition = "right", buttonText = "搜索",
   disabled = false, loading = false, suggestions = [], filterSuggestions = true, className = "",
 }: SearchInputProps) {
+  const { token } = theme.useToken();
   const [innerValue, setInnerValue] = useState(defaultValue);
   const composing = useRef(false);
   const selectedDuringEnter = useRef(false);
@@ -67,7 +68,10 @@ export function SearchInput({
     </Button>
   );
   return (
-    <ConfigProvider theme={{ token: { ...(color ? { colorPrimary: color } : {}), ...(variant === "pill" ? { borderRadius: 24, borderRadiusSM: 24, borderRadiusLG: 24 } : {}) } }}>
+    <ConfigProvider theme={{
+      token: { ...(color ? { colorPrimary: color } : {}), ...(variant === "pill" ? { borderRadius: 24, borderRadiusSM: 24, borderRadiusLG: 24 } : {}) },
+      components: color ? { Button: { colorPrimary: color, colorPrimaryHover: color, colorPrimaryActive: color } } : undefined,
+    }}>
       <div className={`${styles.root} ${className}`} data-variant={variant} aria-busy={loading}>
         {buttonPosition === "left" && button}
         <div className={styles.field}>
@@ -77,7 +81,7 @@ export function SearchInput({
               style={{ width: "100%" }} defaultActiveFirstOption={false}
               options={suggestions.filter(item => !filterSuggestions || item.value.toLowerCase().includes(text.trim().toLowerCase())).map(item => ({
                 value: item.value,
-                label: <span className={styles.option}><span>{item.value}</span><small>{item.description}</small></span>,
+                label: <span className={styles.option}><span>{item.value}</span><small style={{ color: token.colorTextSecondary }}>{item.description}</small></span>,
               }))}
               onSelect={next => {
                 selectedDuringEnter.current = true;

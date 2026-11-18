@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Button, Input, InputNumber, Segmented, Select, Switch } from "antd";
+import { Button, Input, InputNumber, Segmented, Select, Switch, theme } from "antd";
 import { ResponsiveTabs } from "../../uiComponents";
 import type { ResponsiveTabsProps, TabsVariant } from "../../uiComponents";
 import { mockTabs } from "../../mocks/tabs";
@@ -12,10 +12,11 @@ const variants: { value: TabsVariant; label: string }[] = [
   { value: "sidebar", label: "侧边式" },
 ];
 const widths = { 电脑: "100%", 平板: 820, 手机: 375 };
-const panelClass = "rounded-xl border border-slate-200 bg-white p-4 sm:p-6";
+const panelClass = "rounded-[var(--app-radius)] border border-app-border bg-app-surface p-4 sm:p-6";
 
 /** 参数面板、四种样式示例和复制区，共用同一份实时配置。 */
 export default function TabsShowcase() {
+  const { token } = theme.useToken();
   const [variant, setVariant] = useState<TabsVariant>("line");
   const [title, setTitle] = useState("项目标签");
   const [titleAlign, setTitleAlign] =
@@ -23,8 +24,10 @@ export default function TabsShowcase() {
   const [tabAlign, setTabAlign] =
     useState<ResponsiveTabsProps["tabAlign"]>("start");
   const [size, setSize] = useState<ResponsiveTabsProps["size"]>("middle");
-  const [activeColor, setActiveColor] = useState("#1677ff");
-  const [labelColor, setLabelColor] = useState("#334155");
+  const [customActiveColor, setActiveColor] = useState<string>();
+  const [customLabelColor, setLabelColor] = useState<string>();
+  const activeColor = customActiveColor ?? token.colorPrimary;
+  const labelColor = customLabelColor ?? token.colorText;
   const [gap, setGap] = useState(16);
   const [device, setDevice] = useState<keyof typeof widths>("电脑");
   const [tabs, setTabs] = useState(mockTabs);
@@ -53,9 +56,9 @@ export default function TabsShowcase() {
     label: tab.label,
     disabled: tab.disabled,
     children: (
-      <section className="min-w-0 rounded-xl border border-slate-200 bg-slate-50 p-4">
+      <section className="min-w-0 rounded-[var(--app-radius)] border border-app-border bg-app-page p-4">
         <h3 className="text-lg font-semibold">{tab.title}</h3>
-        <p className="my-3 text-sm leading-6 text-slate-600">{tab.content}</p>
+        <p className="my-3 text-sm leading-6 text-app-secondary">{tab.content}</p>
         <Input
           aria-label={tab.label + "备注"}
           placeholder="输入备注，切换后仍保留"
@@ -116,7 +119,7 @@ export default function TabsShowcase() {
     }
   }
   return (
-    <div className="mx-auto max-w-7xl space-y-6 p-3 text-slate-800 sm:p-6">
+    <div className="mx-auto max-w-7xl space-y-6 p-3 text-app-text sm:p-6">
       <h1 className="text-2xl font-semibold sm:text-3xl">多标签栏</h1>
       <section
         aria-label="样式示例"
@@ -145,15 +148,15 @@ export default function TabsShowcase() {
                 key: tab.key,
                 label: tab.label,
                 children: (
-                  <div className="rounded-lg bg-slate-50 p-3 text-sm">
+                  <div className="rounded-lg bg-app-page p-3 text-sm">
                     <strong>{tab.title}</strong>
-                    <p className="mt-2 text-slate-600">{tab.content}</p>
+                    <p className="mt-2 text-app-secondary">{tab.content}</p>
                   </div>
                 ),
               }))}
             />
             {option.value === "sidebar" && (
-              <p className="mt-3 text-xs text-slate-500">
+              <p className="mt-3 text-xs text-app-secondary">
                 容器小于 600px 时显示侧栏，其余宽度显示顶部标签。
               </p>
             )}
@@ -169,9 +172,9 @@ export default function TabsShowcase() {
             onChange={(value) => setDevice(value as keyof typeof widths)}
           />
         </div>
-        <div className="rounded-xl bg-slate-100 p-2 sm:p-4">
+        <div className="rounded-[var(--app-radius)] bg-app-elevated p-2 sm:p-4">
           <div
-            className="mx-auto max-w-full rounded-lg bg-white p-3"
+            className="mx-auto max-w-full rounded-lg bg-app-surface p-3"
             style={{ width: widths[device] }}
           >
             <ResponsiveTabs
@@ -183,7 +186,7 @@ export default function TabsShowcase() {
               onAdd={variant === "card" && addable ? addTab : undefined}
             />
             {tabs.length === 0 && (
-              <p className="p-4 text-sm text-slate-500">
+              <p className="p-4 text-sm text-app-secondary">
                 暂无标签，可新增标签或恢复示例。
               </p>
             )}
@@ -370,7 +373,7 @@ export default function TabsShowcase() {
         <p role="status" className="mt-2 text-sm">
           {copyFeedback.code === code && copyFeedback.message}
         </p>
-        <pre className="mt-3 max-h-96 overflow-auto rounded-lg bg-slate-50 p-4 text-xs leading-6">
+        <pre className="mt-3 max-h-96 overflow-auto rounded-lg bg-app-page p-4 text-xs leading-6">
           <code ref={codeRef}>{code}</code>
         </pre>
       </section>

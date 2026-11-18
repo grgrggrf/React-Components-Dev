@@ -29,9 +29,9 @@
 | openKeys / defaultOpenKeys | 未受控 / [] | 当前或初始展开分支 |
 | onOpenChange | 无 | 展开项变化，传入 openKeys 时应更新对应状态 |
 | accordion | false | 同父级只展开一个分支 |
-| backgroundColor / textColor | 白 / 深灰 | 菜单背景、文字颜色 |
-| selectedColor / selectedBackground | 蓝 / 浅蓝 | 选中项文字和背景 |
-| fontSize / iconSize | 14 / 18 | 字号、图标大小，px |
+| backgroundColor / textColor | 跟随 Ant Design 主题 | 菜单背景、文字颜色；显式传入时覆盖主题 |
+| selectedColor / selectedBackground | 跟随 Ant Design 主题 | 选中项文字和背景 |
+| fontSize / iconSize | 主题字号 / 18 | 字号、图标大小，px |
 | showIcons | true | 显示图标；收起时无图标的项以首字提示 |
 | indent | 16 | 每一级缩进，px |
 | minHeight | 380 | 整个侧栏与主内容区域的最小高度 |

@@ -1,0 +1,41 @@
+.root {
+  --ink: var(--rating-active, #7654d6);
+  --empty: var(--rating-empty, var(--app-border, #dfdce8));
+  --preview: var(--rating-hover, color-mix(in srgb, var(--ink) 78%, white));
+  --target: var(--rating-size);
+  display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; max-width: 100%; vertical-align: middle;
+}
+.root[data-disabled] { opacity: .52; filter: grayscale(.75); }
+.root > div { min-width: 0; }
+.root .scale, .choices { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rating-gap); }
+.root .scale {
+  --ant-rate-star-bg: var(--empty);
+  --ant-rate-star-color: var(--ink);
+  --ant-rate-star-hover-scale: none;
+  color: var(--ink); font-size: var(--rating-size); line-height: 1;
+}
+.root .scale[data-preview="true"] { color: var(--preview); }
+.root .scale > li:not(:last-child) { margin-inline-end: 0; }
+/* 半分的两层图形同时响应取色和悬停，避免叠加颜色过渡。 */
+.root .scale > li > div, .root .scale > li > div > div { transition: none; }
+.cell, .choice { display: inline-grid; place-items: center; width: var(--target); height: var(--target); vertical-align: top; }
+.mark, .digit { width: var(--rating-size); height: var(--rating-size); }
+.choice { padding: 0; border: 0; background: transparent; color: var(--empty); border-radius: 4px; }
+button.choice:enabled { cursor: pointer; }
+button.choice:focus-visible, .scale:focus-visible { outline: 2px solid var(--app-primary, #7654d6); outline-offset: 3px; }
+.choice[data-selected="true"] { color: var(--ink); }
+.choice[data-preview="true"] { color: var(--preview); }
+.digit {
+  display: grid; place-items: center; border: 1.5px solid var(--empty); border-radius: .28em;
+  color: var(--app-text, #243044); font-size: calc(var(--rating-size) * .6); font-weight: 600;
+}
+.choice[data-selected="true"] .digit { color: white; background: var(--ink); border-color: var(--ink); }
+.choice[data-preview="true"] .digit { background: var(--preview); border-color: var(--preview); }
+@supports (color: contrast-color(white)) {
+  .choice[data-selected="true"] .digit { color: contrast-color(var(--ink)); }
+  .choice[data-preview="true"] .digit { color: contrast-color(var(--preview)); }
+}
+.caption { display: inline-flex; flex-wrap: wrap; gap: .5em; align-items: baseline; font-size: .875rem; color: var(--app-secondary, #535b70); }
+.caption b { font-variant-numeric: tabular-nums; color: var(--app-heading, #26263c); }
+@media (pointer: coarse) { .root { --target: max(36px, var(--rating-size)); } }
+@media (prefers-reduced-motion: reduce) { .scale * { transition: none !important; } }

@@ -29,7 +29,7 @@
 | buttonText | 搜索 | 按钮文字 |
 | disabled / loading | false | 禁用 / 加载中，两者都阻止输入和提交 |
 | suggestions | [] | 联想项，每项包含唯一 value 和可选 description |
-| filterSuggestions | true | 本地按 value 匹配；远程列表可设 false |
+| filterSuggestions | true | 本地按 value 匹配；拼音、别名或远程已过滤列表设为 false |
 | className | 空 | 外层类名 |
 
 宽度跟随容器，输入区可收缩，按钮最多占 40% 宽度，长按钮文字可换行。可独立设置图标与按钮位置，例如按钮在左、图标在右。隐藏图标和按钮后仍可用回车搜索。中文输入法确认文字时不提交。
@@ -38,6 +38,8 @@
 
 测试页入口 /search，使用 Mock 数据和 TanStack Query 演示加载与结果；复制代码需放在 QueryClientProvider 内，本项目已有 QueryProvider。
 
+测试页默认展示联想型，输入 `xg`、`xigua` 或 `watermelon` 可看到西瓜相关建议。页面使用 `src/utils/search/createSearchIndex.ts` 预生成名称和别名的拼音索引，通过 `filterSuggestions={false}` 展示匹配结果。通用接入方式见 [搜索算法文档](../../utils/search/README.md)。
+
 搜索状态重置通过页面的 resetSearchState(nextValue) 自动处理。把它传给 onChange 后，每次重新输入或清空都会移除上一轮结果与错误，并按当前关键词重新筛选联想列表；复制代码包含同样逻辑。request.reset() 解除页面对旧请求的订阅，旧 Mock 请求可以继续结束，但不会重新显示旧结果。组件在重新输入时释放上次候选选择，列表的展开、收起与键盘导航由 Ant Design 管理。清空后可重新查看完整候选，输入后按新的关键词筛选。
 
-自行验收建议：切换四种样式；交换图标和按钮位置；分别关闭三个显示开关；用中文输入法输入后搜索；选择联想项；清空后重新搜索；检查 375px、820px 和桌面宽度；复制当前配置到测试页。此次未运行测试、构建、类型检查、Lint 或浏览器验收。
+手动验收可覆盖四种样式、图标和按钮位置、显示开关、中文输入法、选择联想项、清空后重新搜索，以及 375px、820px 和桌面宽度。复制当前配置到测试页可验证接入效果。

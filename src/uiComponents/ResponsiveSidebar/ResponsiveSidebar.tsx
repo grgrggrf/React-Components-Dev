@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import { Button, ConfigProvider, Drawer, Menu } from "antd";
+import { Button, ConfigProvider, Drawer, Menu, theme } from "antd";
 import type { MenuProps } from "antd";
 import type { ResponsiveSidebarProps, SidebarItem } from "./ResponsiveSidebar.types";
 import { normalizeOpenKeys } from "./menuTree";
@@ -11,11 +11,19 @@ export function ResponsiveSidebar({
   items, children, placement = "left", title = "菜单", width = 240, collapsedWidth = 64,
   collapsed, defaultCollapsed = false, onCollapsedChange, selectedKey, defaultSelectedKey,
   onSelect, openKeys, defaultOpenKeys = [], onOpenChange, accordion = false,
-  backgroundColor = "#ffffff", textColor = "#1f2937", selectedColor = "#1677ff",
-  selectedBackground = "#e6f4ff", fontSize = 14, iconSize = 18, showIcons = true,
+  backgroundColor: customBackground, textColor: customText, selectedColor: customSelected,
+  selectedBackground: customSelectedBackground, fontSize: customFontSize, iconSize = 18, showIcons = true,
   indent = 16, minHeight = 380, className = "",
 }: ResponsiveSidebarProps) {
+  const { token } = theme.useToken();
+  const backgroundColor = customBackground ?? token.colorBgContainer;
+  const textColor = customText ?? token.colorText;
+  const selectedColor = customSelected ?? token.colorPrimary;
+  const selectedBackground = customSelectedBackground ?? token.controlItemBgActive;
+  const fontSize = customFontSize ?? token.fontSize;
   const container = useRef<HTMLDivElement>(null);
+  const { getPrefixCls } = useContext(ConfigProvider.ConfigContext);
+  const drawerPrefix = getPrefixCls("drawer");
   const [phone, setPhone] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [innerCollapsed, setInnerCollapsed] = useState(defaultCollapsed);
@@ -70,10 +78,22 @@ export function ResponsiveSidebar({
       collapsedWidth: safeCollapsedWidth,
     }, Drawer: { colorBgElevated: backgroundColor, colorText: textColor } } }}>
     <div ref={container} className={`${styles.root} ${className}`} data-side={placement} data-phone={phone}
-      style={{ "--sidebar-width": `${narrow ? safeCollapsedWidth : safeWidth}px`, minHeight } as CSSProperties}>
+      style={{ "--sidebar-width": `${narrow ? safeCollapsedWidth : safeWidth}px`,
+        "--sidebar-border": token.colorBorder, "--sidebar-surface": token.colorBgContainer,
+        "--sidebar-text": token.colorText, minHeight } as CSSProperties}>
       {phone ? <div className={styles.mobileBar}>
         <Button aria-haspopup="dialog" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(true)}>打开{title}</Button>
         <Drawer title={title} placement={placement} open={drawerOpen} onClose={() => setDrawerOpen(false)}
+          rootClassName={styles.mobileDrawer}
+          // 默认的 500ms 截止时间会截断 1 秒动画，留出额外时间等待 transitionend。
+          motion={direction => ({
+            motionName: `${drawerPrefix}-panel-motion-${direction}`,
+            motionAppear: true, motionEnter: true, motionLeave: true, motionDeadline: 1200,
+          })}
+          maskMotion={{
+            motionName: `${drawerPrefix}-mask-motion`,
+            motionAppear: true, motionEnter: true, motionLeave: true, motionDeadline: 1200,
+          }}
           getContainer={false} rootStyle={{ position: "absolute" }} size={`min(${safeWidth}px, 85%)`}
           styles={{ body: { padding: 0, background: backgroundColor } }}>
           {menu}

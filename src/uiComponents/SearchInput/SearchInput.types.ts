@@ -23,7 +23,7 @@ export interface SearchInputProps {
   buttonText?: string;
   disabled?: boolean;
   loading?: boolean;
-  /** 联想型使用此列表；本地按 value 匹配，远程已过滤的数据可设 filterSuggestions=false。 */
+  /** 联想型使用此列表；本地按 value 匹配，拼音、别名或远程已过滤的数据应设 filterSuggestions=false。 */
   suggestions?: SearchSuggestion[];
   filterSuggestions?: boolean;
   className?: string;

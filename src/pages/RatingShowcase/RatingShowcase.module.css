@@ -1,0 +1,34 @@
+.page { max-width: 1150px; margin: auto; padding: clamp(10px, 2vw, 28px); display: grid; gap: 20px; color: var(--app-text); }
+.page h1 { color: var(--app-heading); font-size: clamp(1.8rem, 4vw, 2.6rem); line-height: 1.2; font-weight: 700; }
+.page header p { margin-top: 5px; color: var(--app-secondary); }
+.columns { display: grid; grid-template-columns: minmax(245px, .85fr) minmax(0, 1.4fr); gap: 18px; align-items: start; }
+.panel, .code { min-width: 0; border: 1px solid var(--app-border); border-radius: var(--app-radius); background: var(--app-surface); }
+.panel h2, .code summary { padding: 12px 18px; color: var(--app-heading); font-size: 1rem; font-weight: 650; }
+.panel h2 { background: color-mix(in srgb, #9677f0 8%, var(--app-surface)); border-bottom: 1px solid var(--app-border); }
+.panel > h2:first-child { border-radius: var(--app-radius) var(--app-radius) 0 0; }
+.colors, .cards { display: grid; padding: 16px; gap: 12px; }
+.colors p { color: var(--app-secondary); font-size: .8rem; }
+.colorField { display: grid; grid-template-columns: 32px 4em minmax(0, 1fr); align-items: center; gap: 10px; }
+.colorField input { font-family: ui-monospace, monospace; }
+.swatch { width: 32px; height: 32px; border-radius: 7px; border: 1px solid var(--app-border); cursor: pointer; }
+.presets { display: flex; flex-wrap: wrap; gap: 7px; }
+.presets span { width: 100%; font-size: .8rem; color: var(--app-secondary); }
+.presets button { width: 24px; height: 24px; border: 1px solid var(--app-border); border-radius: 5px; cursor: pointer; }
+.presets button[aria-pressed="true"] { outline: 2px solid var(--app-text); outline-offset: 1px; }
+.preview { padding: 22px 16px; }
+.cards { min-width: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.card { min-width: 0; display: grid; gap: 12px; padding: 12px; cursor: pointer; border: 1px solid var(--app-border); border-radius: 10px; }
+.card:has(input:checked) { border-color: var(--app-primary); }
+.cardTitle, .row, .settings, .settings label { display: flex; align-items: center; gap: 10px; }
+.cardTitle { justify-content: space-between; font-weight: 600; }
+.cardTitle input { accent-color: var(--app-primary); }
+.sample { display: block; pointer-events: none; min-width: 0; }
+.row, .settings { flex-wrap: wrap; padding: 16px; }
+.row { border-top: 1px solid var(--app-divider); }
+.settings { gap: 16px 24px; }
+.row :global(.ant-input-number), .settings :global(.ant-input-number) { width: 80px; }
+.code summary { cursor: pointer; }
+.code pre { margin: 0 16px 16px; padding: 14px; overflow-x: auto; border-radius: 6px; background: var(--app-page); font-size: .8rem; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 800px) { .columns { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 520px) { .cards { grid-template-columns: minmax(0, 1fr); } }

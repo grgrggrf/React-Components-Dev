@@ -27,6 +27,13 @@
   width: 100%;
   height: auto;
 }
+/* 只处理加载器自己的 SVG，避免影响 children 内容区中的其他图标。 */
+.art > svg[data-custom-stroke="true"] :is(path, circle, ellipse, rect, line, polyline, polygon) {
+  stroke-width: var(--cl-stroke-width);
+}
+.art > svg[data-non-scaling-stroke="true"] :is(path, circle, ellipse, rect, line, polyline, polygon) {
+  vector-effect: non-scaling-stroke;
+}
 .character {
   display: block;
   width: 100%;

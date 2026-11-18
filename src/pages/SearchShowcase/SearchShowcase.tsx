@@ -1,9 +1,9 @@
 import { useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Button, Input, Segmented, Select, Switch } from "antd";
+import { Button, Input, Segmented, Select, Switch, theme } from "antd";
 import { ResponsiveTabs, SearchInput } from "../../uiComponents";
 import type { SearchInputProps, SearchVariant } from "../../uiComponents";
-import { mockSearch, searchRecords } from "../../mocks/search";
+import { getSearchSuggestions, mockSearch } from "../../mocks/search";
 import { buildSearchCode } from "./searchCode";
 
 const variants: { value: SearchVariant; label: string }[] = [
@@ -11,28 +11,31 @@ const variants: { value: SearchVariant; label: string }[] = [
   { value: "button", label: "按钮型" }, { value: "suggest", label: "联想型" },
 ];
 const devices = { 电脑: "100%", 平板: 820, 手机: 375 };
-const suggestions = searchRecords.map(item => ({ value: item.title, description: item.category }));
-const panel = "min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-6";
+const panel = "min-w-0 rounded-[var(--app-radius)] border border-app-border bg-app-surface p-4 sm:p-6";
 
 /** 搜索参数、Mock 请求和结果列表属于页面，组件只接收配置与事件。 */
 export default function SearchShowcase() {
-  const [variant, setVariant] = useState<SearchVariant>("button");
-  const [value, setValue] = useState("品牌");
-  const [placeholder, setPlaceholder] = useState("搜索项目、文件或成员");
+  const { token } = theme.useToken();
+  const [variant, setVariant] = useState<SearchVariant>("suggest");
+  const [value, setValue] = useState("");
+  const [placeholder, setPlaceholder] = useState("输入 xg、xigua 或 watermelon");
   const [size, setSize] = useState<SearchInputProps["size"]>("middle");
-  const [color, setColor] = useState("#1677ff");
+  const [customColor, setColor] = useState<string>();
+  const color = customColor ?? token.colorPrimary;
   const [allowClear, setAllowClear] = useState(true);
   const [showIcon, setShowIcon] = useState(true);
-  const [showButton, setShowButton] = useState(true);
+  const [showButton, setShowButton] = useState(false);
   const [iconPosition, setIconPosition] = useState<"left" | "right">("left");
   const [buttonPosition, setButtonPosition] = useState<"left" | "right">("right");
   const [buttonText, setButtonText] = useState("搜索");
   const [disabled, setDisabled] = useState(false);
   const [device, setDevice] = useState<keyof typeof devices>("电脑");
   const [examples, setExamples] = useState<Partial<Record<SearchVariant, string>>>({});
+  const [suggestionValue, setSuggestionValue] = useState("");
   const [feedback, setFeedback] = useState({ code: "", text: "" });
   const codeRef = useRef<HTMLElement>(null);
   const request = useMutation({ mutationFn: mockSearch });
+  const suggestions = getSearchSuggestions(value);
   const settings = { variant, placeholder, size, color, allowClear, showIcon, iconPosition, showButton, buttonPosition, buttonText, disabled };
   const code = buildSearchCode(settings, value);
   /** 每次输入新关键词，自动释放上一轮搜索状态，再由当前文字生成联想列表。 */
@@ -59,17 +62,26 @@ export default function SearchShowcase() {
       setFeedback({ code, text: "请手动复制已选中的代码。" });
     }
   }
-  return <div className="mx-auto max-w-7xl space-y-6 p-3 text-slate-800 sm:p-6">
+  return <div className="mx-auto max-w-7xl space-y-6 p-3 text-app-text sm:p-6">
     <h1 className="text-2xl font-semibold sm:text-3xl">搜索框</h1>
     <div className="grid gap-4 md:grid-cols-2">
       {variants.map(option => <section key={option.value} className={panel}>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-semibold">{option.label}</h2><Button size="small" onClick={() => choose(option.value)}>使用此样式</Button>
         </div>
-        <SearchInput variant={option.value} defaultValue={option.value === "suggest" ? "品牌" : ""} suggestions={suggestions}
-          onChange={() => setExamples(previous => ({ ...previous, [option.value]: undefined }))}
+        <SearchInput variant={option.value}
+          {...(option.value === "suggest" ? {
+            value: suggestionValue,
+            placeholder: "输入 xg、xigua 或 watermelon",
+            suggestions: getSearchSuggestions(suggestionValue),
+            filterSuggestions: false,
+          } : {})}
+          onChange={next => {
+            if (option.value === "suggest") setSuggestionValue(next);
+            setExamples(previous => ({ ...previous, [option.value]: undefined }));
+          }}
           onSearch={keyword => setExamples(previous => ({ ...previous, [option.value]: keyword }))} />
-        {examples[option.value] !== undefined && <p role="status" className="mt-3 text-sm text-slate-500">已提交：{examples[option.value] || "全部内容"}</p>}
+        {examples[option.value] !== undefined && <p role="status" className="mt-3 text-sm text-app-secondary">已提交：{examples[option.value] || "全部内容"}</p>}
       </section>)}
     </div>
     <section className={panel}>
@@ -77,19 +89,19 @@ export default function SearchShowcase() {
         <h2 className="text-lg font-semibold">实时预览</h2>
         <Segmented value={device} options={Object.keys(devices)} onChange={next => setDevice(next as keyof typeof devices)} />
       </div>
-      <div className="rounded-xl bg-slate-100 p-2 sm:p-4">
-        <div className="mx-auto max-w-full space-y-4 rounded-lg bg-white p-3" style={{ width: devices[device] }}>
-          <SearchInput {...settings} value={value} onChange={resetSearchState} onSearch={keyword => request.mutate(keyword)} loading={request.isPending} suggestions={suggestions} />
-          {request.isPending ? <p role="status" className="text-sm text-slate-500">正在搜索…</p>
+      <div className="rounded-[var(--app-radius)] bg-app-elevated p-2 sm:p-4">
+        <div className="mx-auto max-w-full space-y-4 rounded-lg bg-app-surface p-3" style={{ width: devices[device] }}>
+          <SearchInput {...settings} value={value} onChange={resetSearchState} onSearch={keyword => request.mutate(keyword)} loading={request.isPending} suggestions={suggestions} filterSuggestions={false} />
+          {request.isPending ? <p role="status" className="text-sm text-app-secondary">正在搜索…</p>
             : request.isError ? <p role="alert">搜索失败，请重新搜索。</p>
             : request.data ? <div aria-live="polite">
-              <p className="mb-3 text-sm text-slate-500">“{request.data.keyword || "全部内容"}” · {request.data.items.length} 条结果</p>
-              {request.data.items.map(item => <article key={item.id} className="border-t border-slate-100 py-3">
-                <h3 className="font-medium">{item.title} <span className="text-xs font-normal text-slate-500">{item.category}</span></h3>
-                <p className="mt-1 text-sm text-slate-600">{item.description}</p>
+              <p className="mb-3 text-sm text-app-secondary">“{request.data.keyword || "全部内容"}” · {request.data.items.length} 条结果</p>
+              {request.data.items.map(item => <article key={item.id} className="border-t border-app-divider py-3">
+                <h3 className="font-medium">{item.title} <span className="text-xs font-normal text-app-secondary">{item.category}</span></h3>
+                <p className="mt-1 text-sm text-app-secondary">{item.description}</p>
               </article>)}
               {request.data.items.length === 0 && <p className="text-sm">没有找到结果，请换个关键词。</p>}
-            </div> : <p className="text-sm text-slate-500">输入“品牌”后按回车、点击搜索，或选择联想项。</p>}
+            </div> : <p className="text-sm text-app-secondary">输入 xg、xigua 或 watermelon 可查看西瓜相关建议，选择建议或按回车搜索。</p>}
         </div>
       </div>
     </section>
@@ -116,7 +128,7 @@ export default function SearchShowcase() {
     <section className={panel}>
       <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">直接用在你的项目里</h2><Button type="primary" onClick={copy}>复制代码</Button></div>
       <p role="status" className="mt-2 text-sm">{feedback.code === code && feedback.text}</p>
-      <pre className="mt-3 max-h-96 overflow-auto rounded-lg bg-slate-50 p-4 text-xs leading-6"><code ref={codeRef}>{code}</code></pre>
+      <pre className="mt-3 max-h-96 overflow-auto rounded-lg bg-app-page p-4 text-xs leading-6"><code ref={codeRef}>{code}</code></pre>
     </section>
   </div>;
 }

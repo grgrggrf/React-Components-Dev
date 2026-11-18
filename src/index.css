@@ -1,1 +1,26 @@
 @import "tailwindcss";
+
+/* 页面只消费语义颜色；两套配色与切换逻辑统一由 ThemeProvider 提供。 */
+@theme inline {
+  --color-app-page: var(--app-page);
+  --color-app-surface: var(--app-surface);
+  --color-app-elevated: var(--app-elevated);
+  --color-app-input: var(--app-input);
+  --color-app-text: var(--app-text);
+  --color-app-heading: var(--app-heading);
+  --color-app-secondary: var(--app-secondary);
+  --color-app-disabled: var(--app-disabled-text);
+  --color-app-primary: var(--app-primary);
+  --color-app-link: var(--app-link);
+  --color-app-selected: var(--app-selected);
+  --color-app-border: var(--app-border);
+  --color-app-divider: var(--app-divider);
+  --color-app-button: var(--app-button);
+  --color-app-button-text: var(--app-button-text);
+}
+
+html { background: var(--app-page, #f5f7fb); }
+body { margin: 0; min-width: 320px; background: var(--app-page, #f5f7fb); color: var(--app-text, #26344a); }
+/* 基础字号同步缩放页面 rem 尺寸与 Ant Design 控件。 */
+:root { font-size: calc(var(--app-font-size, 14px) * 8 / 7); }
+/* 大面积配色即时更新；动画仅留在切换按钮内，避免继承文字色逐帧触发整页样式计算。 */

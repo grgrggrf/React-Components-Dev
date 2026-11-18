@@ -2,12 +2,12 @@ import { useId, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import {
   Button,
-  ConfigProvider,
   Input,
   Segmented,
   Select,
   Slider,
   Switch,
+  theme,
 } from "antd";
 import { CartoonLoader, CartoonLoadingButton, ResponsiveTabs } from "../../uiComponents";
 import { getLoaderOptions, loaderStyles } from "../../uiComponents";
@@ -26,6 +26,7 @@ function LoaderPlayground({
   status: LoaderStatus;
   visualStyle: LoaderStyle;
 }) {
+  const { token } = theme.useToken();
   const shapes = getLoaderOptions(visualStyle, status);
   const controlId = useId();
   const [clickCount, setClickCount] = useState(0);
@@ -60,9 +61,8 @@ function LoaderPlayground({
         : "#5688d4",
   );
   const [labelFontSize, setLabelFontSize] = useState(14);
-  const [labelColor, setLabelColor] = useState(
-    status === "loading" ? "#ffffff" : "#292524",
-  );
+  const [customLabelColor, setLabelColor] = useState<string>();
+  const labelColor = customLabelColor ?? (status === "loading" ? "#ffffff" : token.colorText);
   const [labelFontFamily, setLabelFontFamily] = useState("inherit");
   const [labelOpacity, setLabelOpacity] = useState(1);
   const codeRef = useRef<HTMLElement>(null);
@@ -144,25 +144,17 @@ function LoaderPlayground({
   }
 
   return (
-    <ConfigProvider
-      theme={{
-        token: {
-          colorPrimary: "#47725b",
-          borderRadius: 10,
-          fontFamily: "inherit",
-        },
-      }}
-    >
-      <main className="min-h-screen bg-[#faf9f6] px-5 py-8 text-stone-800 sm:px-10 lg:px-16">
+    <>
+      <main className="min-h-screen bg-app-page px-5 py-8 text-app-text sm:px-10 lg:px-16">
         <div className="mx-auto max-w-6xl">
-          <header className="mb-12 flex items-center justify-between border-b border-stone-200 pb-5">
+          <header className="mb-12 flex items-center justify-between border-b border-app-border pb-5">
             <span className="text-sm font-semibold tracking-widest">
               LITTLE UI{" "}
-              <span className="ml-3 font-normal tracking-normal text-stone-500">
+              <span className="ml-3 font-normal tracking-normal text-app-secondary">
                 组件实验室
               </span>
             </span>
-            <span className="rounded-full border border-stone-200 px-3 py-1 text-xs text-stone-500">
+            <span className="rounded-full border border-app-border px-3 py-1 text-xs text-app-secondary">
               {status === "normal"
                 ? "01 / 页面加载"
                 : status === "error"
@@ -170,7 +162,7 @@ function LoaderPlayground({
                   : "03 / 加载中"}
             </span>
           </header>
-          <p className="mb-3 text-xs font-semibold tracking-[.2em] text-[#47725b]">
+          <p className="mb-3 text-xs font-semibold tracking-[.2em] text-app-primary">
             A LITTLE MOMENT OF JOY
           </p>
           <h1 className="text-3xl font-semibold tracking-tight sm:text-5xl">
@@ -178,17 +170,17 @@ function LoaderPlayground({
               ? "让等待，也有一点可爱。"
               : "让等待，清晰而从容。"}
           </h1>
-          <p className="mt-5 max-w-xl leading-7 text-stone-500">
+          <p className="mt-5 max-w-xl leading-7 text-app-secondary">
             {loaderStyles[visualStyle].description}
             。选择图标并调整参数，复制到你的 React 项目。
           </p>
 
           <section
-            className="mt-10 grid overflow-hidden rounded-3xl border border-stone-200 bg-white lg:grid-cols-[1.4fr_1fr]"
+            className="mt-10 grid overflow-hidden rounded-[var(--app-radius)] border border-app-border bg-app-surface lg:grid-cols-[1.4fr_1fr]"
             aria-label="加载器交互演示"
           >
-            <div className="relative flex min-h-[340px] items-center justify-center bg-[#f3f1e9] p-10 sm:min-h-[460px]">
-              <span className="absolute left-6 top-6 text-xs tracking-widest text-stone-500">
+            <div className="relative flex min-h-[340px] items-center justify-center bg-app-elevated p-10 sm:min-h-[460px]">
+              <span className="absolute left-6 top-6 text-xs tracking-widest text-app-secondary">
                 LIVE PREVIEW · 实时预览
               </span>
               {status === "loading" ? (
@@ -200,14 +192,14 @@ function LoaderPlayground({
                       setClickCount((count) => count + 1);
                     }}
                   />
-                  <p role="status" className="text-sm text-stone-500">
+                  <p role="status" className="text-sm text-app-secondary">
                     完成次数：{clickCount} · 点击后等待两秒恢复
                   </p>
                 </div>
               ) : (
                 <CartoonLoader {...previewProps} />
               )}
-              <span className="absolute bottom-6 text-xs text-stone-500">
+              <span className="absolute bottom-6 text-xs text-app-secondary">
                 {responsive
                   ? status === "loading"
                     ? "图标：手机 24px / 平板 28px / 电脑自定义"
@@ -218,13 +210,13 @@ function LoaderPlayground({
             <div className="space-y-7 p-6 sm:p-8">
               <div>
                 <h2 className="text-lg font-semibold">调成你喜欢的样子</h2>
-                <p className="mt-1 text-sm text-stone-500">
+                <p className="mt-1 text-sm text-app-secondary">
                   参数一改，效果即刻呈现。
                 </p>
               </div>
               {status === "loading" && (
-                <div className="space-y-3 rounded-xl bg-blue-50 p-4">
-                  <p className="text-xs leading-6 text-stone-600">
+                <div className="space-y-3 rounded-[var(--app-radius)] bg-app-selected p-4">
+                  <p className="text-xs leading-6 text-app-secondary">
                     点击左侧按钮后自动进入加载状态并禁用，等待操作完成后恢复。其他区域仍可正常操作。
                   </p>
                   <label
@@ -249,7 +241,7 @@ function LoaderPlayground({
                     type="color"
                     value={backgroundColor}
                     onChange={(event) => setBackgroundColor(event.target.value)}
-                    className="h-9 w-12 rounded border border-stone-200 bg-white p-1"
+                    className="h-9 w-12 rounded border border-app-border bg-app-surface p-1"
                   />
                   <p className="text-sm">按钮尺寸</p>
                   <Segmented
@@ -324,9 +316,9 @@ function LoaderPlayground({
                     type="color"
                     value={color}
                     onChange={(event) => setColor(event.target.value)}
-                    className="h-10 w-12 cursor-pointer rounded border border-stone-200 bg-white p-1"
+                    className="h-10 w-12 cursor-pointer rounded border border-app-border bg-app-surface p-1"
                   />
-                  <span className="font-mono text-sm text-stone-500">
+                  <span className="font-mono text-sm text-app-secondary">
                     {color.toUpperCase()}
                   </span>
                 </div>
@@ -337,7 +329,7 @@ function LoaderPlayground({
                   className="mb-2 text-sm font-medium"
                 >
                   03 · {responsive ? "电脑端" : "固定"}图标尺寸{" "}
-                  <span className="float-right font-normal text-stone-500">
+                  <span className="float-right font-normal text-app-secondary">
                     {size}px
                   </span>
                 </p>
@@ -359,11 +351,11 @@ function LoaderPlayground({
                     type="color"
                     value={accentColor}
                     onChange={(event) => setAccentColor(event.target.value)}
-                    className="h-9 w-12 rounded border border-stone-200 bg-white p-1"
+                    className="h-9 w-12 rounded border border-app-border bg-app-surface p-1"
                   />
                 </div>
               }
-              <fieldset className="min-w-0 space-y-4 border-t border-stone-100 pt-5">
+              <fieldset className="min-w-0 space-y-4 border-t border-app-divider pt-5">
                 <legend className="text-sm font-medium">
                   04 · 提示文字样式
                 </legend>
@@ -384,7 +376,7 @@ function LoaderPlayground({
                   />
                   <p
                     id={`${controlId}-loader-label-help`}
-                    className="mt-2 text-xs text-stone-500"
+                    className="mt-2 text-xs text-app-secondary"
                   >
                     清空或只输入空格时显示组件默认提示；隐藏文字请关闭“显示提示文字”。
                   </p>
@@ -413,9 +405,9 @@ function LoaderPlayground({
                     type="color"
                     value={labelColor}
                     onChange={(event) => setLabelColor(event.target.value)}
-                    className="h-9 w-12 cursor-pointer rounded border border-stone-200 bg-white p-1"
+                    className="h-9 w-12 cursor-pointer rounded border border-app-border bg-app-surface p-1"
                   />
-                  <span className="font-mono text-xs text-stone-500">
+                  <span className="font-mono text-xs text-app-secondary">
                     {labelColor}
                   </span>
                 </div>
@@ -430,7 +422,7 @@ function LoaderPlayground({
                     id={`${controlId}-label-font-family`}
                     value={labelFontFamily}
                     onChange={(event) => setLabelFontFamily(event.target.value)}
-                    className="w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm"
+                    className="w-full rounded-lg border border-app-border bg-app-surface px-3 py-2 text-sm"
                   >
                     <option value="inherit">继承页面字体</option>
                     <option value="Microsoft YaHei, sans-serif">
@@ -454,7 +446,7 @@ function LoaderPlayground({
                   />
                 </div>
               </fieldset>
-              <div className="space-y-4 border-t border-stone-100 pt-5">
+              <div className="space-y-4 border-t border-app-divider pt-5">
                 <div className="flex items-center justify-between text-sm">
                   <span id={`${controlId}-responsive-label`}>响应式尺寸</span>
                   <Switch
@@ -491,7 +483,7 @@ function LoaderPlayground({
               {shapes.map((item) => (
                 <article
                   key={item.value}
-                  className="rounded-2xl border border-stone-200 bg-white p-7 text-center"
+                  className="rounded-[var(--app-radius)] border border-app-border bg-app-surface p-7 text-center"
                 >
                   {status === "loading" ? (
                     <CartoonLoadingButton
@@ -515,7 +507,7 @@ function LoaderPlayground({
                     />
                   )}
                   <h3 className="mt-5 font-semibold">{item.label}</h3>
-                  <p className="mt-2 text-sm text-stone-500">
+                  <p className="mt-2 text-sm text-app-secondary">
                     {item.description}
                   </p>
                 </article>
@@ -526,9 +518,9 @@ function LoaderPlayground({
           <section
             className={`mt-10 grid gap-5 ${status === "loading" ? "" : "lg:grid-cols-2"}`}
           >
-            <div className="min-w-0 rounded-2xl bg-[#272e29] p-6 text-stone-100">
+            <div className="min-w-0 rounded-[var(--app-radius)] bg-app-elevated p-6 text-app-text">
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-sm text-stone-300">直接用在你的项目里</h2>
+                <h2 className="text-sm text-app-secondary">直接用在你的项目里</h2>
                 <Button
                   size="small"
                   loading={isCopying}
@@ -540,7 +532,7 @@ function LoaderPlayground({
               <pre className="overflow-x-auto text-sm leading-7">
                 <code ref={codeRef}>{code}</code>
               </pre>
-              <p role="status" className="mt-3 text-xs text-stone-300">
+              <p role="status" className="mt-3 text-xs text-app-secondary">
                 {currentFeedback
                   ? currentFeedback.success
                     ? "当前配置已复制，可粘贴到项目的 JSX 中。"
@@ -549,9 +541,9 @@ function LoaderPlayground({
               </p>
             </div>
             {status !== "loading" && (
-              <div className="flex flex-col  rounded-2xl border border-stone-200 bg-white p-6">
+              <div className="flex flex-col  rounded-[var(--app-radius)] border border-app-border bg-app-surface p-6">
                 <h2 className="font-semibold self-start">体验一次真实的等待</h2>
-                <p className="mt-2 text-sm leading-6 text-stone-500">
+                <p className="mt-2 text-sm leading-6 text-app-secondary">
                   用两秒模拟数据准备过程，加载完成后自动显示内容。
                 </p>
                 <div className="flex min-h-40 my-8  w-full items-center justify-center">
@@ -576,7 +568,7 @@ function LoaderPlayground({
                       labelOpacity={labelOpacity}
                     />
                   ) : (
-                    <p role="status" className="text-sm  text-[#47725b]">
+                    <p role="status" className="text-sm  text-app-primary">
                       {request.data ?? "准备好了就开始吧。"}
                     </p>
                   )}
@@ -592,19 +584,19 @@ function LoaderPlayground({
               </div>
             )}
           </section>
-          <footer className="mt-12 border-t border-stone-200 py-6 text-xs leading-6 text-stone-500">
+          <footer className="mt-12 border-t border-app-border py-6 text-xs leading-6 text-app-secondary">
             React + TypeScript · SVG 清晰缩放 · 支持系统减少动画设置
           </footer>
         </div>
       </main>
-    </ConfigProvider>
+    </>
   );
 }
 
 /** 风格分类与图标目录分开管理，添加风格不需要复制一份演示页面。 */
 export default function LoaderShowcase() {
   return (
-    <div className="min-w-0 bg-[#faf9f6] px-2 pt-4 sm:px-4">
+    <div className="min-w-0 bg-app-page px-2 pt-4 sm:px-4">
       <ResponsiveTabs
         defaultActiveKey="cartoon"
         tabBarGutter={20}
