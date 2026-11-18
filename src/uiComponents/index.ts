@@ -3,8 +3,9 @@ export type { ThemeSettings, ThemePalette, ThemeMode, ThemePolicy, ThemeProvider
 export { CartoonLoader } from "./CartoonLoader";
 export { ResponsiveSkeleton } from "./ResponsiveSkeleton";
 export type { ResponsiveSkeletonProps, SkeletonVariant, SkeletonShape, SkeletonWidth, SkeletonBlock, SkeletonRow } from "./ResponsiveSkeleton";
-export { CommonIcon, commonIconCatalog } from "./CommonIcon";
-export type { CommonIconProps, CommonIconName, CommonIconStyle, CommonIconCategory, ResponsiveIconSize } from "./CommonIcon";
+export { CommonIcon, commonIconCatalog, isWebsiteIcon, websiteIconPalette } from "./CommonIcon";
+export type { WebsiteIconName, WebsiteIconPalette } from "./CommonIcon";
+export type { CommonIconProps, CommonIconName, CommonIconStyle, CommonIconCategory, PriorityLevel, ResponsiveIconSize } from "./CommonIcon";
 export { CartoonLoadingButton } from "./CartoonLoadingButton";
 export type { CartoonLoadingButtonProps } from "./CartoonLoadingButton";
 export type {
@@ -24,4 +25,6 @@ export { SearchInput } from "./SearchInput";
 export type { SearchInputProps, SearchSuggestion, SearchVariant } from "./SearchInput";
 export type { ResponsiveTabsProps, ResponsiveTabItem, TabsVariant } from "./ResponsiveTabs";
 export { Rating } from "./Rating";
+export { DropdownSelect } from "./DropdownSelect";
+export type { DropdownSelectProps, DropdownOption, DropdownValue, DropdownAnimation } from "./DropdownSelect";
 export type { RatingProps, RatingShape } from "./Rating";

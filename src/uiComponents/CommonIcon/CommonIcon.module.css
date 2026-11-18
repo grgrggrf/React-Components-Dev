@@ -18,6 +18,15 @@
 }
 .icon[data-selected="false"] { filter: grayscale(1); }
 .motion { transform-origin: 12px 12px; }
+.icon[data-name^="site-"] {
+  --ci-site-outline: light-dark(var(--ci-site-light-outline), var(--ci-site-dark-outline));
+  --ci-site-accent: light-dark(var(--ci-site-light-accent), var(--ci-site-dark-accent));
+  --ci-site-detail: light-dark(var(--ci-site-light-detail, currentColor), var(--ci-site-dark-detail, currentColor));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .icon[data-animated="true"] .taskMark { animation: float 2s ease-in-out infinite; }
+  .icon[data-animated="true"][data-name^="site-"] .motion { animation: float 2s ease-in-out infinite; }
+}
 .icon[data-animated="true"][data-name="search"] .motion { animation: explore 1.8s ease-in-out infinite; }
 .icon[data-animated="true"][data-name="settings"] .motion { animation: rotate 6s linear infinite; }
 .icon[data-animated="true"][data-name="plus"] .motion { animation: pop 1.6s ease-in-out infinite; }

@@ -1,4 +1,33 @@
-export type CommonIconCategory = "video" | "shopping" | "reading" | "social" | "ai" | "comics" | "art" | "automotive" | "theme";
+export type CommonIconCategory = "video" | "shopping" | "reading" | "social" | "ai" | "comics" | "art" | "automotive" | "theme" | "website" | "task";
+
+export const websiteIconPalette = {
+  lightOutline: "#26344a", lightAccent: "#1668dc",
+  darkOutline: "#e6edf7", darkAccent: "#79b1ff",
+};
+export type WebsiteIconPalette = typeof websiteIconPalette & { lightDetail?: string; darkDetail?: string };
+
+const websiteIcons = [
+  { name: "site-workbench", label: "组件工作台", description: "四块模块组成的工作台标志" },
+  { name: "site-docs", label: "文档站", description: "展开的书页与书签" },
+  { name: "site-tools", label: "开发工具站", description: "终端窗口与命令提示符" },
+  { name: "site-portfolio", label: "作品集", description: "取景框中的山形与太阳" },
+  { name: "site-fold", label: "折序", description: "办公协作与项目管理，蓝色纸带连续翻折",
+    palette: { lightOutline: "#294EB7", lightAccent: "#618BFA", lightDetail: "#162E78", darkOutline: "#93AEFF", darkAccent: "#CFDBFF", darkDetail: "#587DE5" } },
+  { name: "site-fox", label: "栗尾", description: "动物社区与个人博客，尖耳狐狸环抱蓬尾",
+    palette: { lightOutline: "#BD4826", lightAccent: "#EE884D", lightDetail: "#6C2B23", darkOutline: "#F48B58", darkAccent: "#FFBF82", darkDetail: "#663423" } },
+  { name: "site-arches", label: "双岸", description: "商务与企业服务，墨绿和金色双拱门",
+    palette: { lightOutline: "#176052", lightAccent: "#BA8C39", darkOutline: "#83CFB7", darkAccent: "#EDC47D" } },
+  { name: "site-whale", label: "浮鲸", description: "动物与在线学习平台，鲸鱼翘尾喷水",
+    palette: { lightOutline: "#275E89", lightAccent: "#269CA9", lightDetail: "#F4F8F7", darkOutline: "#74B1E2", darkAccent: "#67D5D3", darkDetail: "#163956" } },
+  { name: "site-sprout", label: "芽团", description: "卡通与亲子成长，带有嫩芽的团子",
+    palette: { lightOutline: "#42762E", lightAccent: "#94BC45", lightDetail: "#FBF6CB", darkOutline: "#A8D36A", darkAccent: "#E0EF91", darkDetail: "#25402C" } },
+  { name: "site-podcast", label: "声环", description: "播客与音频媒体，环形声波围绕播放三角",
+    palette: { lightOutline: "#6C3F99", lightAccent: "#CD648E", darkOutline: "#C49AF2", darkAccent: "#F4A2C4" } },
+] as const;
+export type WebsiteIconName = (typeof websiteIcons)[number]["name"];
+export function isWebsiteIcon(name: string): name is WebsiteIconName {
+  return name.startsWith("site-") && websiteIcons.some(icon => icon.name === name);
+}
 
 /** 常用图标清单：两种外观共用名称；categories 支持一个图标属于多个使用场景。 */
 export const commonIconCatalog = [
@@ -82,8 +111,18 @@ export const commonIconCatalog = [
   { name: "fuel", label: "加油", color: "#eebc94", description: "燃油、油耗与加油站，动画时轻轻摇摆", categories: ["automotive"] },
   { name: "charging", label: "充电", color: "#a2d8b5", description: "新能源电池、电量与充电站，动画时闪电明暗变化", categories: ["automotive"] },
   { name: "parking", label: "停车", color: "#a6bced", description: "停车场、车位与停车服务，动画时轻轻缩放", categories: ["automotive"] },
+  { name: "priority", label: "优先级", description: "任务管理，低、普通和高优先级分别点亮一到三格", color: "#26664f", categories: ["task"], businessOnly: true },
+  { name: "milestone", label: "里程碑", description: "任务管理，时间线上的菱形标记关键节点", color: "#285c4c", categories: ["task"], businessOnly: true },
+  { name: "dependency", label: "前置依赖", description: "任务管理，折线箭头连接需要先后完成的两项任务", color: "#285c4c", categories: ["task"], businessOnly: true },
+  { name: "blocked", label: "受阻", description: "任务管理，八边形中的横杠标记当前无法推进的任务", color: "#285c4c", categories: ["task"], businessOnly: true },
+  ...websiteIcons.map(icon => {
+    const palette: WebsiteIconPalette = "palette" in icon ? icon.palette : websiteIconPalette;
+    return { ...icon, palette, color: palette.lightOutline, group: "website" as const, categories: ["website"] as const };
+  }),
 ] as const satisfies readonly {
   name: string; label: string; color: string; description: string;
+  group?: "website";
+  businessOnly?: boolean;
   categories?: readonly CommonIconCategory[];
 }[];
 

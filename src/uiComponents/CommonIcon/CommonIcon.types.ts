@@ -1,4 +1,6 @@
-import type { CommonIconName, CommonIconStyle } from "./commonIconCatalog";
+import type { CommonIconName, CommonIconStyle, WebsiteIconPalette } from "./commonIconCatalog";
+
+export type PriorityLevel = "low" | "normal" | "high";
 
 /** 按屏幕宽度分别设置图标尺寸；缺省的尺寸沿用较小屏幕。 */
 export interface ResponsiveIconSize {
@@ -10,12 +12,16 @@ export interface ResponsiveIconSize {
 export interface CommonIconProps {
   /** 图标名称，如 search 搜索、settings 设置。 */
   name: CommonIconName;
+  /** priority 的点亮档位，默认 normal（两格）。 */
+  level?: PriorityLevel;
   /** business 为商务线条，cartoon 为卡通彩色，默认商务。 */
   visualStyle?: CommonIconStyle;
   /** 像素尺寸或三端尺寸配置，默认 24。 */
   size?: number | ResponsiveIconSize;
   /** 主色；不传时商务继承文字颜色，卡通使用目录中的配色。 */
   color?: string;
+  /** 网站标识的浅色与深色配色，可只覆盖部分颜色，默认跟随页面 color-scheme。 */
+  websitePalette?: Partial<WebsiteIconPalette>;
   /** 卡通图标的描边和表情颜色。 */
   outlineColor?: string;
   /** 统一描边宽度，使用 SVG 坐标单位；0 隐藏描边。不传时保留原始的不同线宽。 */

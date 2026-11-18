@@ -1,0 +1,66 @@
+.root { min-width: 0; max-width: 100%; }
+.root[data-sticky] { position: sticky; align-self: start; z-index: 1; }
+.mask { position: fixed; inset: 0; }
+.label { display: inline-flex; min-width: 0; max-width: 100%; align-items: center; gap: .5em; vertical-align: middle; }
+.icon { display: inline-flex; flex: none; }
+.text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.popup:global(.workbench-select-slide-appear-active),
+.popup:global(.workbench-select-slide-enter-active),
+.popup:global(.workbench-select-fade-appear-active),
+.popup:global(.workbench-select-fade-enter-active) { animation: reveal var(--dropdown-animation-duration) ease-out both; }
+.popup:global(.workbench-select-slide-leave-active),
+.popup:global(.workbench-select-fade-leave-active) { pointer-events: none; animation: reveal var(--dropdown-animation-duration) ease-in both reverse; }
+.popup:global(.workbench-select-slide-appear-active),
+.popup:global(.workbench-select-slide-enter-active),
+.popup:global(.workbench-select-slide-leave-active) { --dropdown-offset: -6px; }
+.popup[class*="placement-top"][class*="workbench-select-slide-"] { --dropdown-offset: 6px; }
+@keyframes reveal { from { opacity: 0; translate: 0 var(--dropdown-offset, 0); } to { opacity: 1; translate: 0 0; } }
+
+/* 只展开可见区域，文字和滚动列表保持原来的尺寸。卷边跟随弹层实际对齐方向。 */
+.popup[class*="workbench-select-roll-"] {
+  --roll-closed: inset(0 0 100% 0 round var(--dropdown-roll-radius));
+  --roll-travel: -100%;
+  --roll-shade: to top;
+  --roll-direction: normal;
+  --roll-easing: cubic-bezier(.22,.68,.22,1);
+}
+.popup[class*="workbench-select-roll-"][class*="placement-top"] {
+  --roll-closed: inset(100% 0 0 0 round var(--dropdown-roll-radius));
+  --roll-travel: 100%;
+  --roll-shade: to bottom;
+}
+.popup:global(.workbench-select-roll-appear), .popup:global(.workbench-select-roll-enter) {
+  clip-path: var(--roll-closed);
+}
+.popup:global(.workbench-select-roll-leave-active) {
+  pointer-events: none;
+  --roll-direction: reverse;
+  --roll-easing: cubic-bezier(.4,0,.6,1);
+}
+.popup:global(.workbench-select-roll-appear-active),
+.popup:global(.workbench-select-roll-enter-active),
+.popup:global(.workbench-select-roll-leave-active) {
+  animation: unroll var(--dropdown-animation-duration) var(--roll-easing) var(--roll-direction) both;
+}
+.popup[class*="workbench-select-roll-"][class*="-active"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(var(--roll-shade), rgb(23 35 41 / 18%), rgb(255 255 255 / 20%) 3px, transparent 12px);
+  animation: rollEdge var(--dropdown-animation-duration) var(--roll-easing) var(--roll-direction) both;
+}
+@keyframes unroll {
+  from { clip-path: var(--roll-closed); }
+  to { clip-path: inset(0 round var(--dropdown-roll-radius)); }
+}
+@keyframes rollEdge {
+  from { transform: translateY(var(--roll-travel)); opacity: 1; }
+  75% { opacity: .8; }
+  to { transform: translateY(0); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .popup[class*="workbench-select-"] { animation-name: still; animation-duration: 1ms; clip-path: none; }
+  .popup[class*="workbench-select-roll-"]::after { content: none; }
+}
+@keyframes still { from, to { opacity: 1; } }

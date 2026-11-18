@@ -1,7 +1,8 @@
-import { useId, useState } from "react";
-import { ColorPicker, Input, InputNumber, Segmented, Switch } from "antd";
+import { useId, useRef, useState } from "react";
+import { Button, ColorPicker, Input, InputNumber, Segmented, Switch, message } from "antd";
 import { Rating } from "../../uiComponents/Rating";
 import type { RatingProps, RatingShape } from "../../uiComponents/Rating";
+import { copyText } from "../../utils/copyText/copyText";
 import styles from "./RatingShowcase.module.css";
 
 const shapes: { shape: RatingShape; title: string }[] = [
@@ -36,6 +37,8 @@ function ColorField({ label, value, onChange, onFocus }: { label: string; value:
 }
 
 export default function RatingShowcase() {
+  const [messageApi, messageContext] = message.useMessage();
+  const codeDetails = useRef<HTMLDetailsElement>(null);
   const [colors, setColors] = useState(initialColors);
   const [editingColor, setEditingColor] = useState(colorFields[0]);
   const [shape, setShape] = useState<RatingShape>("diamond");
@@ -53,7 +56,17 @@ export default function RatingShowcase() {
     "    " + key + "=" + (typeof value === "string" ? JSON.stringify(value) : "{" + value + "}"));
   const snippet = `import { Rating } from "./uiComponents/Rating";\n\nexport default function Example() {\n  return <Rating\n    defaultValue={${score}}\n${attributes.join("\n")}\n  />;\n}`;
 
+  async function copyComponent() {
+    if (await copyText(snippet)) {
+      messageApi.success("已复制当前配置的评分组件");
+    } else {
+      if (codeDetails.current) codeDetails.current.open = true;
+      messageApi.warning("无法写入剪贴板，请手动复制下方代码。");
+    }
+  }
+
   return <main className={styles.page}>
+    {messageContext}
     <header><h1>评分组件</h1><p>颜色与样式</p></header>
     <div className={styles.columns}>
       <section className={styles.panel}>
@@ -100,6 +113,12 @@ export default function RatingShowcase() {
         <Segmented aria-label="评分状态" value={mode} onChange={setMode} options={["可编辑", "只读", "禁用"]} />
       </div>
     </section>
-    <details className={styles.code}><summary>当前配置的 React 用法</summary><pre>{snippet}</pre></details>
+    <section className={styles.code}>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3">
+        <h2 className="font-semibold">当前配置的 React 用法</h2>
+        <Button type="primary" onClick={copyComponent}>复制组件</Button>
+      </div>
+      <details ref={codeDetails}><summary>查看组件代码</summary><pre>{snippet}</pre></details>
+    </section>
   </main>;
 }

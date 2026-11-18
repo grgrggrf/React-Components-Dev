@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <title>组件工作台</title>
+  <style>
+    .outline { stroke: #26344a; }
+    .accent { fill: #1668dc; }
+    @media (prefers-color-scheme: dark) {
+      .outline { stroke: #e6edf7; }
+      .accent { fill: #79b1ff; }
+    }
+  </style>
+  <g class="outline" fill="none" stroke-width="1.8" stroke-linejoin="round">
+    <rect x="3" y="4" width="7" height="7" rx="1.6"/>
+    <rect x="3" y="14" width="7" height="7" rx="1.6"/>
+    <rect x="13" y="14" width="7" height="7" rx="1.6"/>
+  </g>
+  <rect class="accent" x="13.8" y="3.2" width="6.8" height="6.8" rx="1.45" transform="rotate(12 17.2 6.6)"/>
+</svg>

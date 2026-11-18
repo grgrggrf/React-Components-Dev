@@ -1,4 +1,5 @@
 export { CommonIcon } from "./CommonIcon";
-export { commonIconCatalog } from "./commonIconCatalog";
+export { commonIconCatalog, isWebsiteIcon, websiteIconPalette } from "./commonIconCatalog";
+export type { WebsiteIconName, WebsiteIconPalette } from "./commonIconCatalog";
 export type { CommonIconName, CommonIconStyle, CommonIconCategory } from "./commonIconCatalog";
-export type { CommonIconProps, ResponsiveIconSize } from "./CommonIcon.types";
+export type { CommonIconProps, PriorityLevel, ResponsiveIconSize } from "./CommonIcon.types";

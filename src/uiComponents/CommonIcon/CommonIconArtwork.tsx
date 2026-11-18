@@ -1,4 +1,7 @@
 import type { CommonIconName, CommonIconStyle } from "./commonIconCatalog";
+import type { PriorityLevel } from "./CommonIcon.types";
+import { isWebsiteIcon } from "./commonIconCatalog";
+import { WebsiteIconArtwork } from "./WebsiteIconArtwork";
 import styles from "./CommonIcon.module.css";
 
 // 商务图形基于 Lucide SVG，来源及 ISC/MIT 许可见同目录 LICENSE.lucide。
@@ -18,8 +21,36 @@ function Face({ x = 12, y = 12 }: { x?: number; y?: number }) {
   </g>;
 }
 
+const taskMarks = {
+  milestone: <>
+    <path d="M2.5 15.5h6m7 0h6" />
+    <path d="m12 5.5 5.8 6.7-5.8 6.3-5.8-6.3Z" />
+    <path d="M12 3v2" />
+  </>,
+  dependency: <>
+    <rect x="2.5" y="3" width="9" height="5.5" rx="1.5" />
+    <path d="M6.5 9v4.5a2 2 0 0 0 2 2h4m-2.3-2.3 2.4 2.3-2.4 2.3" />
+    <rect x="15.5" y="12.5" width="6.2" height="6" rx="1.5" />
+  </>,
+  blocked: <>
+    <path d="m8.1 2.7 7.8 0 5.4 5.4v7.8l-5.4 5.4H8.1l-5.4-5.4V8.1Z" />
+    <path d="M7.7 12h8.6" strokeWidth="2.6" />
+  </>,
+};
+
 /** SVG 内部图形：卡通使用彩色填充，商务保留清晰的线框轮廓。 */
-export function CommonIconArtwork({ name, visualStyle }: { name: CommonIconName; visualStyle: CommonIconStyle }) {
+export function CommonIconArtwork({ name, visualStyle, level = "normal" }: {
+  name: CommonIconName; visualStyle: CommonIconStyle; level?: PriorityLevel;
+}) {
+  if (isWebsiteIcon(name)) return <WebsiteIconArtwork name={name} />;
+  if (name === "priority") return <g className={styles.taskMark} fill="currentColor">
+    <rect x="2.25" y="13.5" width="4.5" height="7.5" rx="1.5" />
+    <rect x="9.75" y="9" width="4.5" height="12" rx="1.5" opacity={level === "low" ? 0.25 : 1} />
+    <rect x="17.25" y="3" width="4.5" height="18" rx="1.5" opacity={level === "high" ? 1 : 0.25} />
+  </g>;
+  if (name === "milestone" || name === "dependency" || name === "blocked") return (
+    <g className={styles.taskMark} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{taskMarks[name]}</g>
+  );
   if (visualStyle === "business") {
     const artwork = {
       search: <><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></>,
