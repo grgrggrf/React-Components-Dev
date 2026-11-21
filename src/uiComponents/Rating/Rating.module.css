@@ -37,5 +37,10 @@ button.choice:focus-visible, .scale:focus-visible { outline: 2px solid var(--app
 }
 .caption { display: inline-flex; flex-wrap: wrap; gap: .5em; align-items: baseline; font-size: .875rem; color: var(--app-secondary, #535b70); }
 .caption b { font-variant-numeric: tabular-nums; color: var(--app-heading, #26263c); }
+.summary { display: inline-grid; justify-items: start; gap: 3px; vertical-align: middle; font: inherit; font-variant-numeric: tabular-nums; }
+.summaryRow { display: flex; align-items: center; gap: 5px; font-size: 12px; line-height: 1.35; }
+.summaryRow[data-side="right"] { flex-direction: row-reverse; }
+.summaryRow b { font-size: 20px; line-height: 1.2; font-weight: 700; margin-inline-end: 1px; }
+.solidStar path { fill: currentColor; }
 @media (pointer: coarse) { .root { --target: max(36px, var(--rating-size)); } }
 @media (prefers-reduced-motion: reduce) { .scale * { transition: none !important; } }

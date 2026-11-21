@@ -1,10 +1,11 @@
 import { useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Button, Input, Segmented, Select, Switch, theme } from "antd";
-import { ResponsiveTabs, SearchInput } from "../../uiComponents";
+import { Button, Input, Segmented, Switch, theme } from "antd";
+import { DropdownSelect, ResponsiveTabs, SearchInput } from "../../uiComponents";
 import type { SearchInputProps, SearchVariant } from "../../uiComponents";
 import { getSearchSuggestions, mockSearch } from "../../mocks/search";
 import { buildSearchCode } from "./searchCode";
+import { IconColorPicker } from "../IconLibrary/IconColorPicker";
 
 const variants: { value: SearchVariant; label: string }[] = [
   { value: "basic", label: "基础型" }, { value: "pill", label: "胶囊型" },
@@ -29,6 +30,9 @@ export default function SearchShowcase() {
   const [buttonPosition, setButtonPosition] = useState<"left" | "right">("right");
   const [buttonText, setButtonText] = useState("搜索");
   const [disabled, setDisabled] = useState(false);
+  const [enableShortcut, setEnableShortcut] = useState(false);
+  const [shortcutBackgroundColor, setShortcutBackgroundColor] = useState<string>();
+  const [shortcutTextColor, setShortcutTextColor] = useState<string>();
   const [device, setDevice] = useState<keyof typeof devices>("电脑");
   const [examples, setExamples] = useState<Partial<Record<SearchVariant, string>>>({});
   const [suggestionValue, setSuggestionValue] = useState("");
@@ -36,7 +40,8 @@ export default function SearchShowcase() {
   const codeRef = useRef<HTMLElement>(null);
   const request = useMutation({ mutationFn: mockSearch });
   const suggestions = getSearchSuggestions(value);
-  const settings = { variant, placeholder, size, color, allowClear, showIcon, iconPosition, showButton, buttonPosition, buttonText, disabled };
+  const settings = { variant, placeholder, size, color, allowClear, showIcon, iconPosition, showButton, buttonPosition, buttonText, disabled, enableShortcut,
+    ...(enableShortcut && { shortcutBackgroundColor, shortcutTextColor }) };
   const code = buildSearchCode(settings, value);
   /** 每次输入新关键词，自动释放上一轮搜索状态，再由当前文字生成联想列表。 */
   function resetSearchState(nextValue: string) {
@@ -109,7 +114,8 @@ export default function SearchShowcase() {
       <h2 className="mb-4 text-lg font-semibold">参数设置</h2>
       <ResponsiveTabs items={[
         { key: "appearance", label: "外观与文字", children: <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 [&_label]:grid [&_label]:gap-2 [&_label]:text-sm">
-          <label>样式<Select value={variant} options={variants} onChange={choose} /></label>
+          <label>样式<DropdownSelect appearance="theme" className="contents" value={variant} options={variants}
+            onChange={next => { if (next !== undefined) choose(next); }} /></label>
           <label>提示文字<Input value={placeholder} onChange={event => setPlaceholder(event.target.value)} /></label>
           <label>按钮文字<Input value={buttonText} onChange={event => setButtonText(event.target.value)} /></label>
           <label>尺寸<Segmented value={size} options={[{ value: "small", label: "小" }, { value: "middle", label: "中" }, { value: "large", label: "大" }]} onChange={setSize} /></label>
@@ -121,6 +127,15 @@ export default function SearchShowcase() {
           <label>显示搜索图标<Switch className="w-fit" checked={showIcon} onChange={setShowIcon} /></label>
           <label>显示搜索按钮<Switch className="w-fit" checked={showButton} onChange={setShowButton} /></label>
           <label>允许清空<Switch className="w-fit" checked={allowClear} onChange={setAllowClear} /></label>
+          <label>快捷键弹出搜索框（Ctrl+K / ⌘K）<Switch className="w-fit" checked={enableShortcut} onChange={setEnableShortcut} /></label>
+          {enableShortcut && <>
+            <div><label htmlFor="search-shortcut-bg">键帽背景色</label>
+              <IconColorPicker id="search-shortcut-bg" value={shortcutBackgroundColor ?? token.colorFillSecondary} onCommit={setShortcutBackgroundColor} />
+            </div>
+            <div><label htmlFor="search-shortcut-text">键帽文字色</label>
+              <IconColorPicker id="search-shortcut-text" value={shortcutTextColor ?? token.colorTextSecondary} onCommit={setShortcutTextColor} />
+            </div>
+          </>}
           <label>禁用<Switch className="w-fit" checked={disabled} onChange={setDisabled} /></label>
         </div> },
       ]} />

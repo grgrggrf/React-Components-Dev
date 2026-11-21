@@ -26,8 +26,10 @@ export default function TaskPriority() {
 | 参数 | 默认值与作用 |
 | --- | --- |
 | `options` | 必填。每项提供唯一的 `value`（字符串或数字）、`label`，可选 `icon`、`aliases`、`disabled`。 |
+| `appearance` | 默认 `"custom"`，使用下表的组件默认值。`"theme"` 沿用 Ant Design 的文字排版、选项高度、占位与空列表显示、菜单动效。显式传入的样式参数优先生效。 |
 | `value`、`defaultValue`、`onChange` | 受控使用 `value` 和 `onChange`，非受控使用 `defaultValue`。选中时回传原始值，清空时回传 `undefined`。 |
 | `id`、`aria-label` | 可用 `id` 配合可见的 `label htmlFor`，或直接提供无障碍名称。 |
+| `className` | 外层容器的 CSS 类名。在未启用吸顶和遮罩时，可使用 Tailwind 的 `contents` 让触发框直接参与父级布局。 |
 | `placeholder`、`emptyText` | 分别默认为「请选择」和「没有匹配的选项」。 |
 | `searchable`、`allowClear`、`disabled` | 默认均为 `false`。启用搜索后按名称、原始值和别名匹配，中文支持全拼和首字母。 |
 | `fontSize`、`width`、`radius` | 字号和圆角以 px 为单位，默认沿用主题。宽度默认 `100%`，也可传像素数或 CSS 宽度。 |

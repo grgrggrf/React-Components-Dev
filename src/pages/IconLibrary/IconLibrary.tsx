@@ -1,12 +1,16 @@
-import { memo, useMemo, useState } from "react";
-import { Button, Empty, InputNumber, Segmented, Select, Slider, Switch, message, theme } from "antd";
+import { memo, useEffect, useMemo, useState } from "react";
+import type { ComponentProps } from "react";
+import { Button, Empty, InputNumber, Segmented, Slider, Switch, message, theme } from "antd";
 import {
   CartoonLoader,
   CommonIcon,
+  DropdownSelect,
+  FloatingIcon,
   ResponsiveTabs,
   SearchInput,
 } from "../../uiComponents";
 import type { PriorityLevel, WebsiteIconName, WebsiteIconPalette } from "../../uiComponents";
+import { throttle } from "../../utils/throttle/throttle";
 import { IconColorPicker } from "./IconColorPicker";
 import { iconGroups, iconLibraryCatalog, searchLibraryIcons } from "./iconLibraryCatalog";
 import type { CatalogIcon, IconScene } from "./iconLibraryCatalog";
@@ -15,6 +19,7 @@ import { WebsiteIconPreview } from "./WebsiteIconPreview";
 type IconState = "normal" | "unselected" | "animated" | "unselectedAnimated";
 const priorityLevels = { low: "低", normal: "普通", high: "高" } as const;
 const scenes: Record<IconScene, string> = {
+  floating: "悬浮按钮",
   common: "常用操作",
   task: "任务管理",
   video: "视频影音",
@@ -30,7 +35,7 @@ const scenes: Record<IconScene, string> = {
   loading: "按钮加载",
   error: "加载失败",
 };
-const states: {
+const statePresets: {
   value: IconState;
   label: string;
   animated: boolean;
@@ -47,32 +52,72 @@ const states: {
   },
 ];
 const panel = "min-w-0 rounded-[var(--app-radius)] border border-app-border bg-app-surface p-3 sm:p-4";
+const normalAppearance = statePresets[0];
+const styleTabs = [
+  { key: "all", label: `全部 ${iconLibraryCatalog.length}` },
+  ...Object.entries(iconGroups).map(([key, { label }]) => ({
+    key, label: `${label} ${iconLibraryCatalog.filter(icon => icon.style === key).length}`,
+  })),
+];
+
+function OpacityControl({ value, onChange }: { value: number; onChange: (value: number) => void }) {
+  const [draft, setDraft] = useState<number>();
+  const updatePreview = useMemo(() => throttle(onChange, 80), [onChange]);
+  useEffect(() => () => {
+    // 切换工作台页面可能先隐藏滑块，此时也提交最后一次拖动值。
+    updatePreview.flush();
+    updatePreview.cancel();
+  }, [updatePreview]);
+  const displayed = draft ?? value;
+
+  return <div>
+    <label htmlFor="icon-opacity" className="text-sm">未选中透明度 · {Math.round(displayed * 100)}%</label>
+    <Slider id="icon-opacity" min={0.1} max={1} step={0.05} value={displayed}
+      onChange={next => {
+        setDraft(next);
+        updatePreview(next);
+      }}
+      onChangeComplete={() => {
+        updatePreview.flush();
+        setDraft(undefined);
+      }}
+    />
+  </div>;
+}
 
 /** 页面专用预览：未选中只改变外观；失败图标的动效使用轻柔呼吸。 */
 const IconPreview = memo(function IconPreview({
   icon,
   scene,
-  state,
+  appearance,
   size,
   color,
   opacity,
   strokeWidth,
   nonScalingStroke,
   websitePalette,
+  backgroundColor,
   level,
 }: {
   icon: CatalogIcon;
   scene?: IconScene;
-  state: IconState;
+  appearance: (typeof statePresets)[number];
   size: number;
   color: string;
   opacity: number;
   strokeWidth?: number;
   nonScalingStroke: boolean;
   websitePalette?: WebsiteIconPalette;
+  backgroundColor?: string;
   level?: PriorityLevel;
 }) {
-  const appearance = states.find((item) => item.value === state)!;
+  if (icon.kind === "illustration") return <CommonIcon name={icon.name} size={size} label={icon.label}
+    backgroundColor={backgroundColor} animated={appearance.animated} selected={!appearance.muted} unselectedOpacity={opacity} />;
+  if (icon.kind === "floating") return <span role="img" aria-label={icon.label}
+    className={appearance.animated ? "inline-flex motion-safe:animate-pulse" : "inline-flex"}
+    style={{ fontSize: size, color, opacity: appearance.muted ? opacity : 1 }}>
+    <FloatingIcon name={icon.name} variant={icon.variant} />
+  </span>;
   if (icon.kind === "common") return <CommonIcon
     name={icon.name} visualStyle={icon.style === "website" ? undefined : icon.style} size={size}
     color={icon.style === "website" ? undefined : color} websitePalette={websitePalette}
@@ -112,6 +157,27 @@ const IconPreview = memo(function IconPreview({
   );
 });
 
+const CatalogCard = memo(function CatalogCard({ active, background, ...preview }: ComponentProps<typeof IconPreview> & {
+  active: boolean;
+  background: string;
+}) {
+  const { icon } = preview;
+  return <button
+    type="button"
+    data-icon-value={icon.value}
+    aria-pressed={active}
+    aria-label={`复制${icon.label}的组件代码`}
+    title={`${icon.label} · ${icon.value}\n${[iconGroups[icon.style].label, ...icon.scenes.map(use => scenes[use])].join(" / ")}\n点击复制组件代码`}
+    className={`group min-w-0 cursor-pointer rounded-lg border p-1.5 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-primary ${active ? "border-app-primary bg-app-selected" : "border-app-border hover:border-blue-400 hover:bg-app-selected"}`}
+  >
+    <div className="flex h-14 items-center justify-center rounded" aria-hidden="true"
+      style={{ background: icon.kind === "illustration" ? undefined : background }}>
+      <IconPreview {...preview} backgroundColor={icon.kind === "illustration" ? background : undefined} />
+    </div>
+    <p className="mt-1 truncate text-xs font-medium group-hover:text-app-primary">{icon.label}</p>
+  </button>;
+});
+
 /** 统一展示加载器和常用图标，筛选、预览与复制都使用同一份目录。 */
 export default function IconLibrary() {
   const { token } = theme.useToken();
@@ -122,6 +188,10 @@ export default function IconLibrary() {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<CatalogIcon["value"]>("planet");
   const [state, setState] = useState<IconState>("normal");
+  const [animationEnabled, setAnimationEnabled] = useState(true);
+  const states = useMemo(() => statePresets.map(preset => ({
+    ...preset, animated: animationEnabled && preset.animated,
+  })), [animationEnabled]);
   const [priorityLevel, setPriorityLevel] = useState<PriorityLevel>("normal");
   const [standardSize, setStandardSize] = useState(48);
   const [siteSize, setSiteSize] = useState(24);
@@ -129,19 +199,27 @@ export default function IconLibrary() {
   const [nonScalingStroke, setNonScalingStroke] = useState(false);
   const [color, setColor] = useState<string>();
   const [sitePalettes, setSitePalettes] = useState<Partial<Record<WebsiteIconName, WebsiteIconPalette>>>({});
-  const [opacity, setOpacity] = useState(0.4);
+  const [opacityOverride, setOpacity] = useState<number>();
   const [backgroundColors, setBackgroundColors] = useState<Partial<Record<CatalogIcon["value"], string>>>({});
+  const [backgroundEnabled, setBackgroundEnabled] = useState<Partial<Record<CatalogIcon["value"], boolean>>>({});
   const [showScrollbar, setShowScrollbar] = useState(true);
   const [feedback, setFeedback] = useState({ code: "", text: "" });
   const matches = useMemo(() => searchLibraryIcons(query), [query]);
-  const icons = matches.filter(
+  const icons = useMemo(() => matches.filter(
     (icon) =>
       (style === "all" || icon.style === style) &&
       (scene === "all" ||
         (icon.scenes as readonly IconScene[]).includes(scene)),
-  );
+  ), [matches, style, scene]);
+  const groups = useMemo(() => Object.entries(iconGroups).map(([key, { label }]) => ({
+    key, label, items: icons.filter(icon => icon.style === key),
+  })).filter(group => group.items.length > 0), [icons]);
   // 筛选后选中项不在结果里时直接展示第一项，避免详情与列表不一致。
   const current = icons.find((icon) => icon.value === selected) ?? icons[0];
+  function opacityFor(icon?: CatalogIcon) {
+    return opacityOverride ?? (icon?.kind === "illustration" && icon.style !== "cartoon" ? 1 : 0.4);
+  }
+  const opacity = opacityFor(current);
   const siteName = current?.style === "website" ? current.name : undefined;
   const sitePalette = current?.style === "website" ? sitePalettes[current.name] ?? current.palette : undefined;
   const size = siteName ? siteSize : standardSize;
@@ -150,12 +228,36 @@ export default function IconLibrary() {
   const currentColor = color ?? current?.color ?? "#1677ff";
   const appearance = states.find((item) => item.value === state)!;
   /** 每个图标单独保存背景色；恢复原色后，白色图标自动使用深色底。 */
-  function background(icon: CatalogIcon, iconColor: string) {
+  function backgroundSwatch(icon: CatalogIcon, iconColor: string) {
     return backgroundColors[icon.value] ??
       (iconColor.toLowerCase() === "#ffffff" ? "#334155" : token.colorBgLayout);
   }
+  function hasBackground(icon: CatalogIcon) {
+    return backgroundEnabled[icon.value] ?? (icon.kind !== "illustration");
+  }
+  function background(icon: CatalogIcon, iconColor: string) {
+    return hasBackground(icon) ? backgroundSwatch(icon, iconColor) : "transparent";
+  }
   /** 直接用本次点击的图标生成代码，不等待选中状态更新，避免复制到上一个图标。 */
   function buildCode(icon: CatalogIcon, iconColor: string) {
+    const opacity = opacityFor(icon);
+    if (icon.kind === "illustration") return [
+      'import { CommonIcon } from "./uiComponents";', "",
+      "export default function IllustrationIcon() {",
+      "  return <CommonIcon",
+      `    name="${icon.name}" label="${icon.label}" size={${standardSize}}`,
+      ...(hasBackground(icon) ? [`    backgroundColor="${backgroundSwatch(icon, iconColor)}"`] : []),
+      `    selected={${!appearance.muted}} unselectedOpacity={${opacity}} animated={${appearance.animated}}`,
+      "  />;", "}",
+    ].join("\n");
+    if (icon.kind === "floating") return [
+      'import { FloatingIcon } from "./uiComponents";', "",
+      "export default function ActionIcon() {",
+      `  return <span role="img" aria-label="${icon.label}" className="${appearance.animated ? "inline-flex motion-safe:animate-pulse" : "inline-flex"}"`,
+      `    style={{ fontSize: ${standardSize}, color: "${iconColor}", background: "${background(icon, iconColor)}", opacity: ${appearance.muted ? opacity : 1} }}>`,
+      `    <FloatingIcon name="${icon.name}" variant="${icon.variant}" />`,
+      "  </span>;", "}",
+    ].join("\n");
     if (icon.style === "website") return [
       'import { CommonIcon } from "./uiComponents";',
       "",
@@ -256,7 +358,7 @@ export default function IconLibrary() {
         <div>
           <h1 className="text-xl font-semibold">图标库</h1>
           <p className="mt-1 text-xs text-app-secondary">
-            点击图标立即复制组件代码；当前尺寸与状态会一起复制。
+            展示状态只作用于当前图标。点击图标即可复制包含当前尺寸与状态的组件代码。
           </p>
         </div>
         <span className="rounded-full bg-app-selected px-3 py-1 text-xs text-app-primary">
@@ -274,25 +376,27 @@ export default function IconLibrary() {
             placeholder="搜名称、拼音、首字母或英文，如 xxx、star"
             ariaLabel="搜索图标"
           />
-          <Select
+          <DropdownSelect<IconScene | "all">
+            appearance="theme"
+            className="contents"
             aria-label="按用途分类"
             value={scene}
-            onChange={setScene}
+            onChange={next => { if (next !== undefined) setScene(next); }}
             disabled={style === "website"}
-            className="w-full"
             options={[
               { value: "all", label: "全部用途" },
-              ...Object.entries(scenes).map(([value, label]) => ({
+              ...(Object.keys(scenes) as IconScene[]).map(value => ({
                 value,
-                label,
+                label: scenes[value],
               })),
             ]}
           />
-          <Select
-            aria-label="图标展示状态"
+          <DropdownSelect<IconState>
+            appearance="theme"
+            className="contents"
+            aria-label="当前图标展示状态"
             value={state}
-            onChange={setState}
-            className="w-full"
+            onChange={next => { if (next !== undefined) setState(next); }}
             options={states.map(({ value, label }) => ({ value, label }))}
           />
         </div>
@@ -302,13 +406,7 @@ export default function IconLibrary() {
             onChange={(key) => setStyle(key as typeof style)}
             variant="pill"
             size="small"
-            items={[
-              { key: "all", label: `全部 ${iconLibraryCatalog.length}` },
-              ...Object.entries(iconGroups).map(([key, value]) => ({
-                key,
-                label: `${value.label} ${iconLibraryCatalog.filter((icon) => icon.style === key).length}`,
-              })),
-            ]}
+            items={styleTabs}
           />
         </div>
         <span className="text-xs text-app-secondary" aria-live="polite">
@@ -335,14 +433,22 @@ export default function IconLibrary() {
             role="region"
             aria-label="可上下滚动的图标列表"
             tabIndex={0}
+            onClick={event => {
+              if (!(event.target instanceof Element)) return;
+              const value = event.target.closest<HTMLButtonElement>("button[data-icon-value]")?.dataset.iconValue;
+              const icon = icons.find(item => item.value === value);
+              if (!icon) return;
+              const active = current?.value === icon.value;
+              setSelected(icon.value);
+              if (!active) setColor(undefined);
+              void copyCode(icon, active ? currentColor : icon.color);
+            }}
             className={`max-h-[60dvh] space-y-4 overflow-x-hidden overflow-y-scroll rounded p-1 focus-visible:outline-2 focus-visible:outline-app-primary ${showScrollbar ? "[scrollbar-gutter:stable]" : "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden"}`}
           >
           {icons.length === 0 && (
             <Empty description="没有匹配的图标，请更换关键词或分类。" />
           )}
-          {Object.entries(iconGroups).map(([group, { label }]) => {
-            const groupIcons = icons.filter((icon) => icon.style === group);
-            if (!groupIcons.length) return null;
+          {groups.map(({ key: group, label, items: groupIcons }) => {
             return (
               <div key={group}>
                 <h2 className="text-sm font-semibold">
@@ -352,58 +458,25 @@ export default function IconLibrary() {
                   </span>
                 </h2>
                 <div className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(84px,1fr))] gap-2">
-                  {groupIcons.map((icon) => (
-                    <button
+                  {groupIcons.map(icon => {
+                    const active = current?.value === icon.value;
+                    const iconColor = active ? currentColor : icon.color;
+                    return <CatalogCard
                       key={icon.value}
-                      type="button"
-                      aria-pressed={current?.value === icon.value}
-                      aria-label={`复制${icon.label}的组件代码`}
-                      title={`${icon.label} · ${icon.value}\n${[label, ...icon.scenes.map(use => scenes[use])].join(" / ")}\n点击复制组件代码`}
-                      onClick={() => {
-                        const iconColor =
-                          current?.value === icon.value
-                            ? currentColor
-                            : icon.color;
-                        setSelected(icon.value);
-                        if (current?.value !== icon.value) setColor(undefined);
-                        void copyCode(icon, iconColor);
-                      }}
-                      className={`group min-w-0 cursor-pointer rounded-lg border p-1.5 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-primary ${current?.value === icon.value ? "border-app-primary bg-app-selected" : "border-app-border hover:border-blue-400 hover:bg-app-selected"}`}
-                    >
-                      <div
-                        className="flex h-14 items-center justify-center rounded"
-                        style={{
-                          background: background(
-                            icon,
-                            current?.value === icon.value
-                              ? currentColor
-                              : icon.color,
-                          ),
-                        }}
-                        aria-hidden="true"
-                      >
-                        <IconPreview
-                          icon={icon}
-                          level={icon.kind === "common" && icon.name === "priority" ? priorityLevel : undefined}
-                          scene={scene === "all" ? icon.scenes[0] : scene}
-                          state={state}
-                          size={36}
-                          strokeWidth={strokeWidth}
-                          nonScalingStroke={nonScalingStroke}
-                          color={
-                            current?.value === icon.value
-                              ? currentColor
-                              : icon.color
-                          }
-                          websitePalette={icon.style === "website" ? sitePalettes[icon.name] : undefined}
-                          opacity={opacity}
-                        />
-                      </div>
-                      <p className="mt-1 truncate text-xs font-medium group-hover:text-app-primary">
-                        {icon.label}
-                      </p>
-                    </button>
-                  ))}
+                      icon={icon}
+                      active={active}
+                      background={background(icon, iconColor)}
+                      appearance={active ? appearance : normalAppearance}
+                      scene={scene === "all" ? icon.scenes[0] : scene}
+                      size={36}
+                      color={iconColor}
+                      opacity={active && appearance.muted ? opacity : 1}
+                      strokeWidth={active ? strokeWidth : undefined}
+                      nonScalingStroke={active && nonScalingStroke}
+                      level={active && icon.kind === "common" && icon.name === "priority" ? priorityLevel : undefined}
+                      websitePalette={icon.style === "website" ? sitePalettes[icon.name] : undefined}
+                    />;
+                  })}
                 </div>
               </div>
             );
@@ -437,6 +510,10 @@ export default function IconLibrary() {
               label={current.label} palette={sitePalettes[current.name] ?? current.palette} defaultPalette={current.palette}
               onPaletteChange={palette => setSitePalettes(previous => ({ ...previous, [current.name]: palette }))}
               size={size} strokeWidth={strokeWidth} nonScalingStroke={nonScalingStroke} />}
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor="icon-animation-enabled" className="text-sm">播放图标动画</label>
+              <Switch id="icon-animation-enabled" checked={animationEnabled} onChange={setAnimationEnabled} />
+            </div>
             <div className="grid grid-cols-2 gap-2">
               {states.map((option) => (
                 <button
@@ -448,20 +525,21 @@ export default function IconLibrary() {
                 >
                   <div
                     className="flex min-h-28 items-center justify-center rounded-lg"
-                    style={{ background: background(current, currentColor) }}
+                    style={{ background: current.kind === "illustration" ? undefined : background(current, currentColor) }}
                     aria-hidden="true"
                   >
                     <IconPreview
                       icon={current}
+                      backgroundColor={current.kind === "illustration" ? background(current, currentColor) : undefined}
                       level={current.kind === "common" && current.name === "priority" ? priorityLevel : undefined}
                       scene={currentScene}
-                      state={option.value}
+                      appearance={option}
                       size={size}
                       strokeWidth={strokeWidth}
                       nonScalingStroke={nonScalingStroke}
                       color={currentColor}
                       websitePalette={sitePalette}
-                      opacity={opacity}
+                      opacity={option.muted ? opacity : 1}
                     />
                   </div>
                   <span className="mt-2 block text-xs">{option.label}</span>
@@ -483,7 +561,7 @@ export default function IconLibrary() {
                 onChange={siteName ? setSiteSize : setStandardSize}
               />
             </div>
-            <div className="space-y-2">
+            {current.kind !== "floating" && current.kind !== "illustration" && <><div className="space-y-2">
               <label htmlFor="icon-stroke-width" className="block text-sm">
                 描边宽度（Stroke width）
               </label>
@@ -516,8 +594,8 @@ export default function IconLibrary() {
                 ? "开启后线宽按屏幕像素固定，放大或缩小图标时不变。"
                 : "关闭时线宽随图标大小缩放，数字使用图形自身的坐标单位。"}
               留空保留原始线宽；0 隐藏描边。仅影响线条，不改变填充色块。
-            </p>
-            {!siteName && <div className="flex flex-wrap items-center justify-between gap-3">
+            </p></>}
+            {!siteName && current.kind !== "illustration" && <div className="flex flex-wrap items-center justify-between gap-3">
               <label htmlFor="icon-color" className="text-sm">
                 当前图标颜色
               </label>
@@ -534,28 +612,18 @@ export default function IconLibrary() {
                 </Button>
               </div>
             </div>}
-            <div>
-              <label htmlFor="icon-opacity" className="text-sm">
-                未选中透明度 · {Math.round(opacity * 100)}%
-              </label>
-              <Slider
-                id="icon-opacity"
-                min={0.1}
-                max={1}
-                step={0.05}
-                value={opacity}
-                onChange={setOpacity}
-              />
-            </div>
+            <OpacityControl value={opacity} onChange={setOpacity} />
             {!siteName && <div className="flex flex-wrap items-center justify-between gap-3">
-              <label htmlFor="icon-background-color" className="text-sm">
+              <label htmlFor="icon-enable-background" className="text-sm">
                 当前图标背景颜色
               </label>
               <div className="flex items-center gap-2">
-                <IconColorPicker
+                <Switch id="icon-enable-background" checked={hasBackground(current)}
+                  onChange={enabled => setBackgroundEnabled(previous => ({ ...previous, [current.value]: enabled }))} />
+                {hasBackground(current) && <><IconColorPicker
                   key={current.value}
                   id="icon-background-color"
-                  value={background(current, currentColor)}
+                  value={backgroundSwatch(current, currentColor)}
                   onCommit={hex => setBackgroundColors(previous => ({ ...previous, [current.value]: hex }))}
                 />
                 <Button size="small" onClick={() => setBackgroundColors(previous => {
@@ -564,7 +632,7 @@ export default function IconLibrary() {
                   return next;
                 })}>
                   恢复原色
-                </Button>
+                </Button></>}
               </div>
             </div>}
           </aside>

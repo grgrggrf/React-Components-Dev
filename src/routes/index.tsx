@@ -1,12 +1,14 @@
 import { createBrowserRouter } from "react-router";
 import App from "../App";
+import { showcaseCatalog } from "./showcaseCatalog";
 
-// 测试页由 App 内的标签栏切换，URL 支持直接打开和浏览器前进/后退。
+// 各地址使用同一个工作台；/tabs 兼容原有直达地址。
 const router = createBrowserRouter(
-  ["/", "/layout", "/loader", "/tabs", "/search", "/sidebar", "/icons", "/skeleton", "/theme", "/rating", "/dropdown"].map((path) => ({
-    path,
-    element: <App />,
-  })),
+  showcaseCatalog.flatMap(item =>
+    (item.path === "/" ? ["/", "/tabs"] : [item.path]).map(path => ({
+      path, handle: item, element: <App />,
+    })),
+  ),
 );
 
 export default router;

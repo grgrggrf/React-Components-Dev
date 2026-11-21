@@ -20,6 +20,8 @@ export interface CommonIconProps {
   size?: number | ResponsiveIconSize;
   /** 主色；不传时商务继承文字颜色，卡通使用目录中的配色。 */
   color?: string;
+  /** 图标底色；省略时透明。 */
+  backgroundColor?: string;
   /** 网站标识的浅色与深色配色，可只覆盖部分颜色，默认跟随页面 color-scheme。 */
   websitePalette?: Partial<WebsiteIconPalette>;
   /** 卡通图标的描边和表情颜色。 */
@@ -30,7 +32,7 @@ export interface CommonIconProps {
   nonScalingStroke?: boolean;
   /** false 显示未选中外观，仅改变样式，不禁用父级按钮。 */
   selected?: boolean;
-  /** 未选中时的透明度，范围 0–1，默认 0.4。 */
+  /** 未选中时的透明度，范围 0–1。动漫与 Q 版使用专属立绘，默认 1，其余默认 0.4。 */
   unselectedOpacity?: number;
   /** 是否播放该图标的动画，默认不播放；遵循系统减少动画设置。 */
   animated?: boolean;

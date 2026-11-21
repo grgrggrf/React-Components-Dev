@@ -1,11 +1,16 @@
 import { useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { Rate } from "antd";
+import { normalizeRating } from "../../utils/normalizeRating/normalizeRating";
 import styles from "./Rating.module.css";
+import { RatingSummary } from "./RatingSummary";
+import type { RatingSummaryOptions } from "./RatingSummary";
 
 export type RatingShape = "star" | "heart" | "face" | "diamond" | "segment" | "number";
 
 export interface RatingProps {
+  /** 展示十分制平均分与参与人数。 */
+  summary?: RatingSummaryOptions;
   value?: number;
   defaultValue?: number;
   onChange?: (value: number) => void;
@@ -50,7 +55,12 @@ function finite(value: number | undefined, fallback: number) {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
 
-export function Rating({ shape = "star", count = 5, allowHalf = false, allowClear = true,
+export function Rating(props: RatingProps) {
+  if (props.summary) return <RatingSummary summary={props.summary} label={props["aria-label"]} className={props.className} style={props.style} />;
+  return <RatingScale {...props} />;
+}
+
+function RatingScale({ shape = "star", count = 5, allowHalf = false, allowClear = true,
   value, defaultValue = 0, onChange, size = 24, gap = 6, activeColor, inactiveColor, hoverColor,
   showValue = false, labels, readOnly = false, disabled = false, "aria-label": name = "评分", className, style }: RatingProps) {
   const [local, setLocal] = useState(defaultValue);
@@ -59,9 +69,9 @@ export function Rating({ shape = "star", count = 5, allowHalf = false, allowClea
   const discrete = shape === "number" || shape === "face";
   const total = shape === "face" ? 5 : Math.max(1, Math.min(10, Math.round(finite(count, 5))));
   const step = allowHalf && !discrete ? 0.5 : 1;
-  const score = Math.max(0, Math.min(total, Math.round(finite(value ?? local, 0) / step) * step));
+  const score = normalizeRating(value ?? local, total, step);
   const locked = disabled || readOnly;
-  const shown = locked || hover === undefined ? score : Math.min(total, Math.round(hover / step) * step);
+  const shown = locked || hover === undefined ? score : normalizeRating(hover, total, step);
   const descriptions = labels ?? (shape === "face" ? faces : undefined);
   const description = Number.isInteger(shown) ? descriptions?.[shown - 1] : undefined;
   const variables = {

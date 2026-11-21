@@ -1,0 +1,4 @@
+.quantity { display: flex; align-items: center; gap: .5rem; padding: .45rem .65rem; border-radius: .5rem; background: var(--app-page); }
+.quantity:focus-within { background: var(--app-selected); }
+.quantity input, .quantity input:focus-visible { width: 0; flex: 1; border: 0; outline: 0; box-shadow: none; background: transparent; color: var(--app-text); font-size: 1rem; }
+.quantity > span { flex-shrink: 0; color: var(--app-secondary); font-size: .85rem; }

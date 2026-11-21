@@ -12,6 +12,13 @@ export interface SearchInputProps {
   onSearch?: (value: string) => void;
   placeholder?: string;
   ariaLabel?: string;
+  /** 开启 Ctrl+K（也支持 ⌘K）弹出搜索框，默认关闭。 */
+  enableShortcut?: boolean;
+  /** 快捷键键帽的背景色和文字色，省略时跟随主题。 */
+  shortcutBackgroundColor?: string;
+  shortcutTextColor?: string;
+  /** 已有搜索面板时，快捷键聚焦原输入框并调用此回调展开面板。 */
+  onShortcutOpen?: () => void;
   size?: "small" | "middle" | "large";
   color?: string;
   allowClear?: boolean;

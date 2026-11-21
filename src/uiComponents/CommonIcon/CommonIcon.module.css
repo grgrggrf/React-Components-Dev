@@ -16,7 +16,7 @@
 .icon[data-non-scaling-stroke="true"] svg :is(path, circle, ellipse, rect, line, polyline, polygon) {
   vector-effect: non-scaling-stroke;
 }
-.icon[data-selected="false"] { filter: grayscale(1); }
+.icon[data-selected="false"]:not([data-character]) { filter: grayscale(1); }
 .motion { transform-origin: 12px 12px; }
 .icon[data-name^="site-"] {
   --ci-site-outline: light-dark(var(--ci-site-light-outline), var(--ci-site-dark-outline));
@@ -24,6 +24,7 @@
   --ci-site-detail: light-dark(var(--ci-site-light-detail, currentColor), var(--ci-site-dark-detail, currentColor));
 }
 @media (prefers-reduced-motion: no-preference) {
+  .icon[data-animated="true"] .character { animation: float 2s ease-in-out infinite; }
   .icon[data-animated="true"] .taskMark { animation: float 2s ease-in-out infinite; }
   .icon[data-animated="true"][data-name^="site-"] .motion { animation: float 2s ease-in-out infinite; }
 }
@@ -45,6 +46,7 @@
 .icon[data-animated="true"][data-name="arrow-up"] .motion,
 .icon[data-animated="true"][data-name="upload"] .transfer { animation: float 1.4s ease-in-out infinite; }
 .icon[data-animated="true"][data-name="arrow-down"] .motion,
+.icon[data-animated="true"][data-name="chevron-down"] .motion,
 .icon[data-animated="true"][data-name="download"] .transfer { animation: down 1.4s ease-in-out infinite; }
 .icon[data-animated="true"][data-name="arrow-left"] .motion { animation: left 1.4s ease-in-out infinite; }
 .icon[data-animated="true"][data-name="arrow-right"] .motion { animation: right 1.4s ease-in-out infinite; }

@@ -1,0 +1,19 @@
+.pager, .count { display: block; padding: 14px 16px; color: var(--app-secondary, #52667d); }
+.pager ul { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+.pager ul > li { margin-inline-end: 0; }
+.pager ul > :global(.ant-pagination-item), .pager .direction {
+  background: var(--pager-bg, var(--app-surface, white)); color: var(--pager-fg, var(--app-text, #182c46));
+  border: 1px solid var(--app-border, #dbe3ec); border-radius: var(--pager-radius); min-width: 34px;
+}
+.pager .direction { display: inline-flex; justify-content: center; align-items: center; gap: 4px; min-height: 32px; padding: 0 8px; cursor: pointer; }
+.pager .direction:disabled { opacity: .45; cursor: default; }
+.pager ul > :global(.ant-pagination-item-active) { background: var(--app-primary, #215dbd); color: var(--app-button-text, white); font-weight: 700; }
+.pager[data-custom="true"] ul > :global(.ant-pagination-item-active) { color: var(--pager-fg, var(--app-text)); background: var(--pager-bg, var(--app-surface)); border-color: currentColor; text-decoration: underline; text-underline-offset: 3px; }
+.viewport { overflow-y: auto; overscroll-behavior: contain; }
+.list { margin: 0; padding: 0; list-style: none; }
+.tail { padding: 12px; min-height: 36px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: .85rem; color: var(--app-secondary, #52667d); }
+.count { border-top: 1px solid var(--app-divider, #dbe3ec); }
+@media (pointer: coarse) {
+  .pager ul > :global(.ant-pagination-item), .pager .direction { min-width: 44px; min-height: 44px; line-height: 42px; }
+  .pager ul > :global(.ant-pagination-prev), .pager ul > :global(.ant-pagination-next) { height: auto; }
+}

@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { Button, Input, InputNumber, Segmented, Select, Slider, Switch, Tag } from "antd";
-import { ResponsiveTabs, ThemeToggle, useAppTheme } from "../../uiComponents";
+import { Button, Input, InputNumber, Segmented, Slider, Switch, Tag } from "antd";
+import { DropdownSelect, ResponsiveTabs, ThemeToggle, useAppTheme } from "../../uiComponents";
 import { defaultThemeSettings, normalizeThemeSettings, themeToggleVariants } from "../../uiComponents/Theme";
 import type { ThemeMode, ThemePalette, ThemeSettings, ThemeToggleVariant } from "../../uiComponents/Theme";
 import { isThemeColor, validTime, validTimeZone } from "../../uiComponents/Theme/themeSettings";
@@ -16,7 +16,8 @@ const groups: { title: string; fields: [keyof ThemePalette, string][] }[] = [
   { title: "边界与阴影", fields: [["border", "边框颜色"], ["divider", "分隔线颜色"], ["shadow", "阴影颜色"]] },
 ];
 const toggleColors = [["dayTrack", "白天天空"], ["nightTrack", "黑夜天空"], ["sun", "太阳"], ["moon", "月亮"], ["cloud", "云朵"], ["stars", "星星"]] as const;
-const variantOptions = Object.entries(themeToggleVariants).map(([value, label]) => ({ value, label }));
+const variantOptions = (Object.keys(themeToggleVariants) as ThemeToggleVariant[])
+  .map(value => ({ value, label: themeToggleVariants[value] }));
 const variantColors: Record<ThemeToggleVariant, readonly (typeof toggleColors)[number][0][]> = {
   sky: toggleColors.map(([key]) => key), segmented: ["sun", "moon"], icon: ["sun", "moon"],
   switch: [], text: ["sun", "moon"], origami: ["sun", "moon"], horizon: ["dayTrack", "nightTrack", "sun", "moon", "stars"],
@@ -130,10 +131,12 @@ export default function ThemeShowcase() {
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(300px,1fr)]">
       <section className={`${panel} grid gap-5`}>
         <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">切换方式</h2><Tag>{mode === "dark" ? "当前 · 黑夜" : "当前 · 白天"}</Tag></div>
-        <Select aria-label="主题切换方式" value={settings.policy} onChange={policy => update({ policy })} options={[
+        <DropdownSelect<ThemeSettings["policy"]> appearance="theme" className="contents" aria-label="主题切换方式" value={settings.policy}
+          onChange={policy => { if (policy !== undefined) update({ policy }); }} options={[
           { value: "manual", label: "手动选择" }, { value: "local", label: "按本地时间" }, { value: "server", label: "按服务器时间" }, { value: "system", label: "跟随系统外观" },
         ]} />
-        <Field label="日夜按钮风格"><Select<ThemeToggleVariant> aria-label="日夜按钮风格" value={settings.toggle.variant} options={variantOptions} onChange={variant => updateToggle({ variant })} /></Field>
+        <Field label="日夜按钮风格"><DropdownSelect appearance="theme" className="contents" aria-label="日夜按钮风格" value={settings.toggle.variant} placeholder=""
+          options={variantOptions} onChange={variant => { if (variant !== undefined) updateToggle({ variant }); }} /></Field>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <ThemeToggle {...settings.toggle} mode={mode} onChange={setMode} />
           {settings.toggle.variant !== "segmented" && <Segmented aria-label="手动选择主题" value={mode}

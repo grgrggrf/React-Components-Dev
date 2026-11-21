@@ -60,7 +60,8 @@
   to { transform: translateY(0); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .popup[class*="workbench-select-"] { animation-name: still; animation-duration: 1ms; clip-path: none; }
+  .popup[class*="workbench-select-"] { clip-path: none; }
+  .popup[class*="workbench-select-"][class*="-active"] { animation-name: still; animation-duration: 1ms; }
   .popup[class*="workbench-select-roll-"]::after { content: none; }
 }
 @keyframes still { from, to { opacity: 1; } }

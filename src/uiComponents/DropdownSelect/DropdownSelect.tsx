@@ -18,10 +18,13 @@ export interface DropdownOption<T extends DropdownValue = DropdownValue> {
 
 export interface DropdownSelectProps<T extends DropdownValue = DropdownValue> {
   options: DropdownOption<T>[];
+  /** theme 沿用当前 Ant Design 主题的文字、选项高度和菜单动效。 */
+  appearance?: "custom" | "theme";
   value?: T;
   defaultValue?: T;
   onChange?: (value: T | undefined) => void;
   onOpenChange?: (open: boolean) => void;
+  className?: string;
   id?: string;
   "aria-label"?: string;
   placeholder?: string;
@@ -91,14 +94,15 @@ function optionLabel(option: DropdownOption) {
 }
 
 export function DropdownSelect<T extends DropdownValue>(props: DropdownSelectProps<T>) {
+  const useThemeAppearance = props.appearance === "theme";
   const {
     options, value, defaultValue, onChange, onOpenChange, id, "aria-label": ariaLabel,
-    placeholder = "请选择", disabled = false, allowClear = false, searchable = false,
-    emptyText = "没有匹配的选项", width = "100%", sticky = false, stickyOffset = 0, fontSize, textColor, backgroundColor,
+    placeholder = useThemeAppearance ? undefined : "请选择", disabled = false, allowClear = false, searchable = false,
+    emptyText = useThemeAppearance ? undefined : "没有匹配的选项", width = "100%", sticky = false, stickyOffset = 0, fontSize, textColor, backgroundColor,
     popupTextColor, popupBackgroundColor, selectedColor, selectedBackgroundColor,
-    radius, optionHeight = 36, listHeight = 256, placement = "bottomLeft",
+    radius, optionHeight = useThemeAppearance ? undefined : 36, listHeight = 256, placement,
     mask = false, maskColor = "#12221c", maskOpacity = 0.28, zIndex,
-    animation = "slide", animationDuration = 160,
+    animation = useThemeAppearance ? undefined : "slide", animationDuration = 160,
   } = props;
   const { token } = theme.useToken();
   const anchor = useRef<HTMLDivElement>(null);
@@ -119,7 +123,10 @@ export function DropdownSelect<T extends DropdownValue>(props: DropdownSelectPro
     ? new Set(index.search(query, Infinity).map(option => option.value)) : undefined, [index, query]);
   const popupLayer = zIndex ?? token.zIndexPopupBase + 50;
   const duration = Math.max(0, animationDuration);
-  const itemHeight = Math.max(optionHeight, Math.ceil((fontSize ?? token.fontSize) * 1.5) + 8);
+  const itemHeight = optionHeight === undefined && fontSize === undefined ? undefined
+    : Math.max(optionHeight ?? token.controlHeight, Math.ceil((fontSize ?? token.fontSize) * 1.5) + 8);
+  const customLabels = !useThemeAppearance || options.some(option => option.icon != null);
+  const triggerColor = disabled ? undefined : textColor ?? (useThemeAppearance ? undefined : token.colorText);
   function changeOpen(next: boolean) {
     setOpen(next);
     if (!next) setQuery("");
@@ -132,39 +139,41 @@ export function DropdownSelect<T extends DropdownValue>(props: DropdownSelectPro
     zIndex: mask || zIndex !== undefined ? popupLayer : undefined,
   } as CSSProperties;
 
-  return <div ref={anchor} className={styles.root} data-sticky={sticky || undefined}
+  const selectTokens = {
+    ...(itemHeight !== undefined && { optionHeight: itemHeight }),
+    ...((!useThemeAppearance || fontSize !== undefined) && { optionFontSize: fontSize ?? token.fontSize }),
+    ...(radius !== undefined && { borderRadius: radius }),
+    ...(backgroundColor && { selectorBg: backgroundColor }),
+    ...((popupTextColor ?? textColor) && { colorText: popupTextColor ?? textColor }),
+    ...(selectedColor && { optionSelectedColor: selectedColor }),
+    ...(selectedBackgroundColor && { optionSelectedBg: selectedBackgroundColor, controlItemBgActiveHover: selectedBackgroundColor }),
+  };
+  const select = <Select<T, DropdownOption<T>> id={id} aria-label={ariaLabel}
+    value={"value" in props ? value ?? null : undefined} defaultValue={defaultValue}
+    onChange={onChange} options={options} open={open && !disabled} onOpenChange={changeOpen}
+    disabled={disabled} allowClear={allowClear} placeholder={placeholder} notFoundContent={emptyText}
+    showSearch={searchable && { searchValue: query, onSearch: setQuery,
+      filterOption: (_, option) => !!option && (!matches || matches.has(option.value)) }}
+    placement={placement ?? (useThemeAppearance ? undefined : "bottomLeft")} listHeight={listHeight} listItemHeight={itemHeight}
+    getPopupContainer={mask ? trigger => trigger.ownerDocument.body : undefined}
+    optionRender={customLabels ? ({ data }) => optionLabel(data) : undefined}
+    labelRender={customLabels ? ({ value: selected, label }) => {
+      const option = options.find(item => item.value === selected);
+      return option ? optionLabel(option) : label ?? selected;
+    } : undefined}
+    menuItemSelectedIcon={useThemeAppearance ? undefined : <span aria-hidden="true">✓</span>}
+    transitionName={duration === 0 || animation === "none" ? "" : animation && "workbench-select-" + animation}
+    styles={{ root: { width: "100%", fontSize, color: triggerColor,
+        minHeight: fontSize ? Math.ceil(fontSize * 1.5) + 12 : undefined },
+      content: { color: triggerColor }, popup: { root: popupStyle } }}
+    classNames={{ popup: { root: styles.popup } }}
+  />;
+  return <div ref={anchor} className={`${styles.root} ${props.className ?? ""}`} data-sticky={sticky || undefined}
     style={{ width, top: sticky ? stickyOffset : undefined }}>
     {mask && open && !disabled && <Backdrop anchor={anchor} color={maskColor}
       opacity={Math.min(1, Math.max(0, maskOpacity))} zIndex={popupLayer - 1} close={() => changeOpen(false)} />}
-    <ConfigProvider theme={{ components: { Select: {
-      optionHeight: itemHeight, optionFontSize: fontSize ?? token.fontSize,
-      ...(radius !== undefined && { borderRadius: radius }),
-      ...(backgroundColor && { selectorBg: backgroundColor }),
-      ...((popupTextColor ?? textColor) && { colorText: popupTextColor ?? textColor }),
-      ...(selectedColor && { optionSelectedColor: selectedColor }),
-      ...(selectedBackgroundColor && { optionSelectedBg: selectedBackgroundColor, controlItemBgActiveHover: selectedBackgroundColor }),
-    } } }}>
-      <Select<T, DropdownOption<T>> id={id} aria-label={ariaLabel}
-        value={"value" in props ? value ?? null : undefined} defaultValue={defaultValue}
-        onChange={onChange} options={options} open={open && !disabled} onOpenChange={changeOpen}
-        disabled={disabled} allowClear={allowClear} placeholder={placeholder} notFoundContent={emptyText}
-        showSearch={searchable && { searchValue: query, onSearch: setQuery,
-          filterOption: (_, option) => !!option && (!matches || matches.has(option.value)) }}
-        placement={placement} listHeight={listHeight} listItemHeight={itemHeight}
-        getPopupContainer={mask ? trigger => trigger.ownerDocument.body : undefined}
-        optionRender={({ data }) => optionLabel(data)}
-        labelRender={({ value: selected, label }) => {
-          const option = options.find(item => item.value === selected);
-          return option ? optionLabel(option) : label ?? selected;
-        }}
-        menuItemSelectedIcon={<span aria-hidden="true">✓</span>}
-        transitionName={animation === "none" || duration === 0 ? "" : "workbench-select-" + animation}
-        styles={{ root: { width: "100%", fontSize, color: disabled ? undefined : textColor ?? token.colorText,
-            minHeight: fontSize ? Math.ceil(fontSize * 1.5) + 12 : undefined },
-          content: { color: disabled ? undefined : textColor ?? token.colorText },
-          popup: { root: popupStyle } }}
-        classNames={{ popup: { root: styles.popup } }}
-      />
-    </ConfigProvider>
+    {Object.keys(selectTokens).length
+      ? <ConfigProvider theme={{ components: { Select: selectTokens } }}>{select}</ConfigProvider>
+      : select}
   </div>;
 }

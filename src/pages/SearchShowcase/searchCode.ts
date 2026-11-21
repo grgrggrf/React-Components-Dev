@@ -4,7 +4,8 @@ import { searchRecords } from "../../mocks/search";
 /** 把当前配置转成可复制的 JSX，文字使用 JSON 转义以支持引号和换行。 */
 export function buildSearchCode(settings: Pick<SearchInputProps,
   "variant" | "placeholder" | "size" | "color" | "allowClear" | "showIcon" |
-  "iconPosition" | "showButton" | "buttonPosition" | "buttonText" | "disabled"
+  "iconPosition" | "showButton" | "buttonPosition" | "buttonText" | "disabled" | "enableShortcut"
+  | "shortcutBackgroundColor" | "shortcutTextColor"
 >, keyword: string) {
   return [
     'import { useState } from "react";',
@@ -43,7 +44,7 @@ export function buildSearchCode(settings: Pick<SearchInputProps,
     "  return (",
     "    <div>",
     "      <SearchInput",
-    ...Object.entries(settings).map(([key, value]) => `        ${key}={${JSON.stringify(value)}}`),
+    ...Object.entries(settings).filter(([, value]) => value !== undefined).map(([key, value]) => `        ${key}={${JSON.stringify(value)}}`),
     "        value={value}",
     "        onChange={resetSearchState}",
     "        onSearch={keyword => request.mutate(keyword)}",

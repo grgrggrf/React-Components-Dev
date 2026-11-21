@@ -21,6 +21,9 @@
 | onChange | 无 | 输入与清空时收到完整字符串 |
 | onSearch | 无 | 提交时收到去除首尾空格的字符串；空字符串可用于搜索全部 |
 | placeholder / ariaLabel | 输入关键词 / 搜索 | 提示文字 / 无障碍名称 |
+| enableShortcut | false | 按 Ctrl+K 或 ⌘K 弹出搜索框，沿用当前输入、样式和搜索回调。Enter 提交，Esc 关闭。 |
+| shortcutBackgroundColor / shortcutTextColor | 跟随主题 | 开启快捷键后，分别设置输入框右侧键帽的背景色与文字色。 |
+| onShortcutOpen | 无 | 已有搜索结果面板时传入展开回调。快捷键会聚焦原输入框并展开该面板。工作台顶部组件搜索采用此方式。 |
 | size | middle | small / middle / large |
 | color | 外层主题 | 主题颜色 |
 | allowClear | true | 有文字时显示右侧清空入口，清空仅更新输入 |

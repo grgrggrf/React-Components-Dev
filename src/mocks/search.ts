@@ -1,4 +1,4 @@
-import { createSearchIndex } from "../utils";
+import { createSearchIndex, delay } from "../utils";
 
 interface SearchRecord {
   id: string;
@@ -38,6 +38,6 @@ export function getSearchSuggestions(keyword: string) {
 }
 
 export async function mockSearch(keyword: string) {
-  await new Promise(resolve => setTimeout(resolve, 500));
+  await delay(500);
   return { keyword, items: resultIndex.search(keyword, Infinity) };
 }

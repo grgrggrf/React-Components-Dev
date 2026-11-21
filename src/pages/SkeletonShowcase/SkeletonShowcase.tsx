@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
-import { Button, InputNumber, Segmented, Select, Switch } from "antd";
-import { ResponsiveSkeleton } from "../../uiComponents";
-import type { SkeletonBlock, SkeletonRow, SkeletonShape, SkeletonVariant, SkeletonWidth } from "../../uiComponents/ResponsiveSkeleton";
+import { Button, InputNumber, Segmented, Switch } from "antd";
+import { DropdownSelect, ResponsiveSkeleton } from "../../uiComponents";
+import type { SkeletonBlock, SkeletonRow, SkeletonShape, SkeletonVariant } from "../../uiComponents/ResponsiveSkeleton";
 import { buildSkeletonCode } from "./skeletonCode";
 import type { SkeletonSettings } from "./skeletonCode";
 
@@ -157,15 +157,23 @@ export default function SkeletonShowcase() {
           <h2 className="font-semibold">参数设置</h2>
           {custom ? <>
             <p className="text-sm text-app-secondary" role="status">{selectedBlock ? `第 ${editor.row + 1} 行 / 第 ${editor.block + 1} 块` : "添加骨架块后即可编辑"}</p>
-            <label className={field}>当前骨架块<Select disabled={!selectedBlock} value={selectedBlock ? editor.block : undefined} options={selectedRow?.blocks.map((block, index) => ({ value: index, label: `第 ${index + 1} 块 · ${shapes.find(shape => shape.value === block.shape)?.label}` })) ?? []}
-              onChange={block => setEditor(previous => ({ ...previous, block }))} /></label>
+            <label className={field}>当前骨架块
+              <DropdownSelect<number> appearance="theme" className="contents" aria-label="当前骨架块" placeholder="" disabled={!selectedBlock}
+                value={selectedBlock ? editor.block : undefined}
+                options={selectedRow?.blocks.map((block, index) => ({ value: index, label: `第 ${index + 1} 块 · ${shapes.find(shape => shape.value === block.shape)?.label}` })) ?? []}
+                onChange={block => { if (block !== undefined) setEditor(previous => ({ ...previous, block })); }} />
+            </label>
             {selectedBlock && <>
-              <label className={field}>形状<Select value={selectedBlock.shape} options={shapes} onChange={shape => updateBlock({ shape, ...(shape === "circle" ? { width: 48 } : {}) })} /></label>
+              <label className={field}>形状
+                <DropdownSelect<SkeletonShape> appearance="theme" className="contents" aria-label="形状" value={selectedBlock.shape} options={shapes}
+                  onChange={shape => { if (shape !== undefined) updateBlock({ shape, ...(shape === "circle" ? { width: 48 } : {}) }); }} />
+              </label>
               <label className={field}>宽度<div className="grid grid-cols-[minmax(0,1fr)_80px] gap-2">
                 <InputNumber<number> className="!w-full" min={1} max={widthUnit === "%" ? 100 : undefined} disabled={widthUnit === "auto"} value={widthUnit === "auto" ? null : widthValue}
                   onChange={value => { if (value !== null) updateBlock({ width: widthUnit === "%" ? `${Math.max(1, Math.min(100, value))}%` : value }); }} />
-                <Select aria-label="宽度单位" value={widthUnit} disabled={selectedBlock.shape === "circle"} options={[{ value: "auto", label: "均分" }, { value: "%", label: "%" }, { value: "px", label: "px" }]}
-                  onChange={unit => updateBlock({ width: ({ auto: "auto", "%": "50%", px: 100 } as Record<string, SkeletonWidth>)[unit] })} />
+                <DropdownSelect<typeof widthUnit> appearance="theme" className="contents" aria-label="宽度单位" value={widthUnit} disabled={selectedBlock.shape === "circle"}
+                  options={[{ value: "auto", label: "均分" }, { value: "%", label: "%" }, { value: "px", label: "px" }]}
+                  onChange={unit => { if (unit !== undefined) updateBlock({ width: ({ auto: "auto", "%": "50%", px: 100 } as const)[unit] }); }} />
               </div></label>
               <label className={field}>{selectedBlock.shape === "paragraph" ? "每行高度（px）" : selectedBlock.shape === "circle" ? "高度（与宽度相同）" : "高度（px）"}
                 <InputNumber<number> className="!w-full" min={1} disabled={selectedBlock.shape === "circle"} value={selectedBlock.shape === "circle" ? widthValue : selectedBlock.height} onChange={value => { if (value !== null) updateBlock({ height: value }); }} /></label>

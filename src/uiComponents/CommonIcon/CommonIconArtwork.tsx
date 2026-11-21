@@ -1,4 +1,4 @@
-import type { CommonIconName, CommonIconStyle } from "./commonIconCatalog";
+import type { commonIconCatalog, CommonIconStyle } from "./commonIconCatalog";
 import type { PriorityLevel } from "./CommonIcon.types";
 import { isWebsiteIcon } from "./commonIconCatalog";
 import { WebsiteIconArtwork } from "./WebsiteIconArtwork";
@@ -21,6 +21,26 @@ function Face({ x = 12, y = 12 }: { x?: number; y?: number }) {
   </g>;
 }
 
+const authMarks = {
+  "eye-off": <><path d="m3 3 18 18M9 5.6a12 12 0 0 1 3-.4c5.8 0 9.7 6.8 9.7 6.8a18 18 0 0 1-3.1 3.8M6 6.6A19 19 0 0 0 2.3 12s3.9 6.8 9.7 6.8c2.1 0 3.8-.6 5.2-1.4M9.5 10.2a3 3 0 0 0 4.3 4.3" /></>,
+  "log-in": <path d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5M3 12h12m-5-5 5 5-5 5" />,
+  "user-plus": <><circle cx="9" cy="7" r="3.5" /><path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2m3-14v7m-3.5-3.5h7" /></>,
+  "send": <path d="m21 3-6.5 18-4.2-7.3L3 9.5 21 3Zm-10.7 10.7L21 3" />,
+  "mail": <><rect x="2.5" y="4.5" width="19" height="15" rx="2.2" /><path d="m3.2 6 8.8 7 8.8-7" /></>,
+  "key": <><circle cx="8" cy="8" r="4.6" /><path d="m11.3 11.3 9 9 1.2-1.2v-3h-3v-3h-3" /></>,
+  "smartphone": <><rect x="5.5" y="2" width="13" height="20" rx="2.5" /><path d="M10 5h4m-3 14h2" /></>,
+  "shield-check": <><path d="m12 2 8 3.5v5.8c0 4.4-2.8 8-8 10.7-5.2-2.7-8-6.3-8-10.7V5.5Z" /><path d="m8.5 11.5 2.3 2.3 4.8-5" /></>,
+  "circle-alert": <><circle cx="12" cy="12" r="9" /><path d="M12 7v6m0 3v.2" /></>,
+  "triangle-alert": <><path d="M10.6 3.6a1.6 1.6 0 0 1 2.8 0l8 14.7a1.6 1.6 0 0 1-1.4 2.4H4a1.6 1.6 0 0 1-1.4-2.4Z" /><path d="M12 8v5m0 3v.2" /></>,
+  "mountain": <><path d="m2 20 8-15 5 9 2-4 5 10Z" /><path d="m8 9 2 2 2-2" /></>,
+  "umbrella": <path d="M2 12a10 9 0 0 1 20 0c-2-1.6-3.5-1.6-5 0-1.8-1.6-3.5-1.6-5 0-1.8-1.6-3.5-1.6-5 0-1.5-1.6-3-1.6-5 0Zm10 0v6a2.5 2.5 0 0 0 5 0M12 2v1" />,
+  "fish": <><path d="M2 12s3.6-6 9-6c3.4 0 5.6 2.2 7 4l4-3v10l-4-3c-1.4 1.8-3.6 4-7 4-5.4 0-9-6-9-6Z" /><circle cx="7.5" cy="11" r=".7" /></>,
+};
+
+function isAuthMark(name: string): name is keyof typeof authMarks {
+  return Object.prototype.hasOwnProperty.call(authMarks, name);
+}
+
 const taskMarks = {
   milestone: <>
     <path d="M2.5 15.5h6m7 0h6" />
@@ -39,10 +59,33 @@ const taskMarks = {
 };
 
 /** SVG 内部图形：卡通使用彩色填充，商务保留清晰的线框轮廓。 */
-export function CommonIconArtwork({ name, visualStyle, level = "normal" }: {
-  name: CommonIconName; visualStyle: CommonIconStyle; level?: PriorityLevel;
+export function CommonIconArtwork({ entry, selected, visualStyle, level = "normal" }: {
+  entry: (typeof commonIconCatalog)[number]; selected: boolean; visualStyle: CommonIconStyle; level?: PriorityLevel;
 }) {
+  if ("src" in entry) {
+    const src = !selected && "unselectedSrc" in entry ? entry.unselectedSrc : entry.src;
+    return <image className={styles.character} href={src} width="24" height="24" />;
+  }
+  const { name } = entry;
+  if (name === "award" || name === "users") return (
+    <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      {name === "award" ? <><path d="m7.5 13-2 8 4-1.8 2 2.4 1-6m1-.5 1.8 6.3 1.8-2.4 3.8 1.7-2.5-8" /><circle cx="12" cy="8.5" r="6" /></> :
+        <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20v-1.5a6.5 6.5 0 0 1 13 0V20m.3-15a3.3 3.3 0 0 1 0 6.4m2 2.4a5 5 0 0 1 3.7 4.8V20" /></>}
+    </g>
+  );
+  if (isAuthMark(name)) return (
+    <g className={styles.motion} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{authMarks[name]}</g>
+  );
   if (isWebsiteIcon(name)) return <WebsiteIconArtwork name={name} />;
+  if (name === "star" || name === "leaf" || name === "rocket") {
+    const cartoon = visualStyle === "cartoon";
+    return <g className={styles.motion} stroke={cartoon ? "var(--ci-outline)" : "currentColor"}
+      strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round" fill={cartoon ? "currentColor" : "none"}>
+      {name === "star" && <path d="m12 2.5 3 6.1 6.7 1-4.9 4.7 1.2 6.7-6-3.2-6 3.2 1.2-6.7-4.9-4.7 6.7-1Z" />}
+      {name === "leaf" && <><path d="M5 17C1 8 10 4 21 3c0 12-6 19-14 15" /><path d="M3 21 15 9" /></>}
+      {name === "rocket" && <><path d="M8 14C10 7 15 3 21 3c0 7-4 12-11 14Z" /><circle cx="16" cy="8" r="1.6" /><path d="m9 10-4 1-2 4 5-1m6 2-1 4-4 2 1-5M6 17l-3 4 4-2" /></>}
+    </g>;
+  }
   if (name === "priority") return <g className={styles.taskMark} fill="currentColor">
     <rect x="2.25" y="13.5" width="4.5" height="7.5" rx="1.5" />
     <rect x="9.75" y="9" width="4.5" height="12" rx="1.5" opacity={level === "low" ? 0.25 : 1} />
@@ -65,6 +108,12 @@ export function CommonIconArtwork({ name, visualStyle, level = "normal" }: {
       microphone: <><path d="M12 19v3M19 10v2a7 7 0 0 1-14 0v-2" /><rect x="9" y="2" width="6" height="13" rx="3" /></>,
       "arrow-up": <><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></>,
       "arrow-down": <><path d="M12 5v14" /><path d="m19 12-7 7-7-7" /></>,
+      "chevron-down": <path d="M5 8.5 12 15.5 19 8.5" />,
+      "back-top": <path d="M4 4h16M12 20V8m-6 6 6-6 6 6" />,
+      "menu-direction": <path d="M3 9h17l-4-4M21 15H4l4 4" />,
+      "customer-service": <><path d="M4 15v-3a8 8 0 0 1 16 0v3" /><rect x="3" y="12" width="5" height="8" rx="2" /><rect x="16" y="12" width="5" height="8" rx="2" /></>,
+      unlock: <><path d="M8 11V7a4 4 0 0 1 8 0" /><rect x="5" y="11" width="14" height="10" rx="2" /></>,
+      lock: <><path d="M7.5 10.5v-3a4.5 4.5 0 0 1 9 0v3" /><rect x="4.5" y="10.5" width="15" height="10.5" rx="3" /></>,
       speaker: <>
         <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" />
         <g className={styles.waves}><path d="M16 9a5 5 0 0 1 0 6M19.364 18.364a9 9 0 0 0 0-12.728" /></g>
@@ -165,6 +214,12 @@ export function CommonIconArtwork({ name, visualStyle, level = "normal" }: {
     microphone: <><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8" /><rect x="8" y="2" width="8" height="13" rx="4" fill={main} /><path d="M10 5h4" stroke="white" /><Face x={12} y={10} /></>,
     "arrow-up": <><path d="m12 3 9 9h-6v9H9v-9H3Z" fill={main} /><Face x={12} y={11} /></>,
     "arrow-down": <><path d="M9 3h6v9h6l-9 9-9-9h6Z" fill={main} /><Face x={12} y={13} /></>,
+    "chevron-down": <path d="M3 8.5 6.5 5 12 10.5 17.5 5 21 8.5 12 17.5Z" fill={main} />,
+    "back-top": <><path d="M3 3h18v2H3Zm9 4 8 8h-5v6H9v-6H4Z" fill={main} /><Face x={12} y={13} /></>,
+    "menu-direction": <path d="M3 7h12V3l6 5-6 5V9H3Zm18 10H9v4l-6-5 6-5v4h12Z" fill={main} />,
+    "customer-service": <><path d="M4 15v-3a8 8 0 0 1 16 0v3" /><rect x="3" y="12" width="5" height="8" rx="2" fill={main} /><rect x="16" y="12" width="5" height="8" rx="2" fill={main} /><Face x={12} y={13} /></>,
+    unlock: <><path d="M8 11V7a4 4 0 0 1 8 0" /><rect x="5" y="11" width="14" height="10" rx="2" fill={main} /><Face x={12} y={15} /></>,
+    lock: <><path d="M7.5 10.5v-3a4.5 4.5 0 0 1 9 0v3" /><rect x="4.5" y="10.5" width="15" height="10.5" rx="3" fill={main} /><Face x={12} y={15} /></>,
     speaker: <><path d="M3 8h4l6-5v18l-6-5H3Z" fill={main} /><path d="M7 8v8" /><path d="M9 10v.6M11.5 10v.6M9.5 13q1 1 2 0" strokeWidth=".8" /><g className={styles.waves}><path d="M17 9q3 3 0 6M20 6q5 6 0 12" stroke={main} strokeWidth="1.8" /></g></>,
     download: <><path d="M3 15v5q0 2 2 2h14q2 0 2-2v-5" fill={main} /><path d="M9 18v.5M15 18v.5M10.5 20q1.5 1 3 0" strokeWidth=".8" /><g className={styles.transfer}><path d="M10 2h4v7h4l-6 6-6-6h4Z" fill={main} /></g></>,
     plugin: <><path d="M3 8h6V5a3 3 0 0 1 6 0v3h6v5h-3a3 3 0 0 0 0 6h3v3H3v-6h3a3 3 0 0 0 0-6H3Z" fill={main} /><Face x={12} y={15} /></>,

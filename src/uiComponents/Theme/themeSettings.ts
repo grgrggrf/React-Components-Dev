@@ -1,5 +1,6 @@
 import type { ThemeMode, ThemePalette, ThemeSettings } from "./Theme.types";
 import { themeToggleVariants, type ThemeToggleVariant } from "./Theme.types";
+import { clampFinite } from "../../utils/clampFinite/clampFinite";
 
 export const defaultThemeSettings: ThemeSettings = {
   policy: "manual", manualMode: "light", darkDepth: 50, radius: 12, fontSize: 14, shadowOpacity: 12,
@@ -25,9 +26,6 @@ export function isThemeColor(value: unknown): value is string {
 }
 function record(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === "object" ? value as Record<string, unknown> : {};
-}
-function number(value: unknown, fallback: number, min: number, max: number) {
-  return typeof value === "number" && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
 }
 export function validTime(value: unknown): value is string {
   return typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
@@ -55,8 +53,8 @@ export function normalizeThemeSettings(value: unknown): ThemeSettings {
   for (const key of ["dayTrack", "nightTrack", "sun", "moon", "cloud", "stars"] as const) {
     if (isThemeColor(button[key])) toggle[key] = button[key];
   }
-  toggle.size = number(button.size, 108, 64, 160);
-  toggle.duration = number(button.duration, 500, 0, 2000);
+  toggle.size = clampFinite(button.size, 64, 160, 108);
+  toggle.duration = clampFinite(button.duration, 0, 2000, 500);
   toggle.animated = typeof button.animated === "boolean" ? button.animated : true;
   toggle.showLabel = typeof button.showLabel === "boolean" ? button.showLabel : true;
   const schedule = record(source.schedule);
@@ -67,13 +65,13 @@ export function normalizeThemeSettings(value: unknown): ThemeSettings {
     ...palettes, toggle,
     policy: (["manual", "local", "server", "system"] as unknown[]).includes(source.policy) ? source.policy as ThemeSettings["policy"] : "manual",
     manualMode: source.manualMode === "dark" ? "dark" : "light",
-    darkDepth: number(source.darkDepth, 50, 0, 100), radius: number(source.radius, 12, 0, 32),
-    fontSize: number(source.fontSize, 14, 12, 24), shadowOpacity: number(source.shadowOpacity, 12, 0, 60),
+    darkDepth: clampFinite(source.darkDepth, 0, 100, 50), radius: clampFinite(source.radius, 0, 32, 12),
+    fontSize: clampFinite(source.fontSize, 12, 24, 14), shadowOpacity: clampFinite(source.shadowOpacity, 0, 60, 12),
     schedule: {
       dayStart, nightStart,
       serverUrl: typeof schedule.serverUrl === "string" ? schedule.serverUrl.trim() : "",
       serverTimeZone: typeof schedule.serverTimeZone === "string" && validTimeZone(schedule.serverTimeZone) ? schedule.serverTimeZone : defaults.schedule.serverTimeZone,
-      syncMinutes: number(schedule.syncMinutes, 5, 1, 60),
+      syncMinutes: clampFinite(schedule.syncMinutes, 1, 60, 5),
     },
   };
 }

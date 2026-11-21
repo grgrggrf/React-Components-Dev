@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
-import { Button, Input, InputNumber, Segmented, Select, Switch, theme } from "antd";
-import { ResponsiveTabs } from "../../uiComponents";
+import { Button, Input, InputNumber, Segmented, Switch, theme } from "antd";
+import { DropdownSelect, ResponsiveTabs } from "../../uiComponents";
 import type { ResponsiveTabsProps, TabsVariant } from "../../uiComponents";
 import { mockTabs } from "../../mocks/tabs";
 import { buildTabsCode } from "./tabsCode";
@@ -235,10 +235,12 @@ export default function TabsShowcase() {
           </label>
           <label>
             样式
-            <Select<TabsVariant>
+            <DropdownSelect<TabsVariant>
+              appearance="theme"
+              className="contents"
               value={variant}
               options={variants}
-              onChange={setVariant}
+              onChange={next => { if (next !== undefined) setVariant(next); }}
             />
           </label>
           <label>
@@ -284,14 +286,17 @@ export default function TabsShowcase() {
           </label>
           <label>
             编辑标签
-            <Select
+            <DropdownSelect
+              appearance="theme"
+              className="contents"
               aria-label="编辑标签"
               value={current?.key}
+              placeholder=""
               options={tabs.map((tab) => ({
                 value: tab.key,
                 label: tab.label || "未命名标签",
               }))}
-              onChange={setEditingKey}
+              onChange={key => { if (key !== undefined) setEditingKey(key); }}
             />
           </label>
           <label>

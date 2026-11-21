@@ -57,6 +57,33 @@ export default function ProductReview() {
 
 `Rating` 返回可直接渲染的 React 元素。从组件目录或项目的 `uiComponents` 统一入口均可导入 `Rating`、`RatingProps` 和 `RatingShape`。
 
-切换风格或满分后，组件按当前范围和步长显示最近的合法值，举例说 3.5 在整数模式显示为 4。这种展示调整不会触发业务回调。重新启用半分时，如果期间没有重新选分，仍可显示原先的 3.5。
+### 评分摘要
+
+在 `/rating` 选择「评分摘要」，可修改平均分、参与人数、两行文字颜色和图标位置，然后复制当前配置。摘要图标复用同级的 `CommonIcon` 目录。传入 `summary` 即开启只读摘要，适合展示接口返回的统计结果。
+
+```tsx
+import { Rating } from "./uiComponents/Rating";
+
+export default function Example() {
+  return <Rating summary={{
+    average: 8.5, ratingCount: 5619,
+    showScore: true, showCount: true,
+    scoreColor: "#68584B", countColor: "#375077",
+    scoreIcon: "star", scoreSide: "left",
+    countIcon: "users", countSide: "left",
+  }} />;
+}
+```
+
+| 摘要参数 | 含义 |
+| --- | --- |
+| `average`、`ratingCount` | 十分制平均分，显示一位小数；参与评分的人数，显示非负整数。 |
+| `showScore`、`showCount` | 各行独立显示，默认均开启。两行均隐藏时组件不占位。 |
+| `scoreColor`、`countColor` | 两行的文字和图标颜色，各自接受 CSS 颜色。 |
+| `scoreIcon` | 星星 `star`（默认）、爱心 `heart`、奖章 `award` 或 `none`。 |
+| `countIcon` | 人群 `users`（默认）、用户 `user`、评论 `speech-bubble` 或 `none`。 |
+| `scoreSide`、`countSide` | 图标在文字左侧 `left`（默认）或右侧 `right`。 |
+
+切换风格或满分后，组件按当前范围和步长显示最近的合法值，举例说 3.5 在整数模式显示为 4。这种展示调整不会触发业务回调。重新启用半分时，如果期间没有重新选分，仍可显示原先的 3.5。回显和悬停预览共用 [normalizeRating](../../utils/normalizeRating/README.md)。单独迁移组件时请一并引入该工具及其依赖。
 
 累计填充复用 Ant Design Rate，键盘左右方向键可调分。表情和数字按钮支持方向键选档、Enter 或空格确认。配色可随主题通过 CSS 变量传入；自定义浅色时应同时检查日夜背景下的可读性。迁移到其他项目需要 React、Ant Design 和 CSS Modules。

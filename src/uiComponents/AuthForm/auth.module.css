@@ -1,0 +1,423 @@
+.card,
+.gate,
+.recover {
+  --accent: #216655;
+  --surface: light-dark(#fff, #192724);
+  --muted: light-dark(#526b62, #b1c2ba);
+  --line: light-dark(#c5d3cd, #536a60);
+  --wash: light-dark(#f2f6f4, #253530);
+  color: var(--ink, light-dark(#193731, #ecf4f1));
+  font:
+    14px/1.5 "DM Sans",
+    "Microsoft YaHei",
+    system-ui,
+    sans-serif;
+  min-width: 0;
+}
+.card {
+  box-sizing: border-box;
+  width: min(100%, 455px);
+  background: var(--surface);
+  border: var(--edge-width, 1px) var(--edge-style, solid) var(--edge, var(--line));
+  border-radius: 14px;
+  box-shadow: 0 8px 26px #15322815;
+}
+.card[data-preset="mobile"] {
+  --accent: #9b421a;
+  width: min(100%, 350px);
+  border-radius: 22px;
+}
+.card[data-preset="paper"] {
+  --accent: #63508d;
+  width: min(100%, 410px);
+  border-radius: 6px;
+}
+.card button,
+.gate button {
+  cursor: pointer;
+}
+.card button:disabled,
+.gate button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.card :focus-visible,
+.gate :focus-visible {
+  outline: 2px solid light-dark(#39796a, #9adebc);
+  outline-offset: 2px;
+}
+.brand {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+  padding: 18px 24px;
+  overflow-wrap: anywhere;
+  border-radius: inherit;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  font-weight: 700;
+}
+.brand > button {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: inherit;
+}
+.brand img,
+.brand canvas {
+  display: block;
+  object-fit: contain;
+  max-width: 100%;
+}
+.card[data-preset="landscape"] .brand {
+  overflow: hidden;
+  min-height: 96px;
+  background: linear-gradient(120deg, #1f5348, #538875);
+  color: #fff;
+}
+.card[data-preset="landscape"] .brand::before,
+.card[data-preset="landscape"] .brand::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #9ac6af59;
+  clip-path: polygon(36% 100%, 58% 27%, 70% 58%, 85% 9%, 100% 39%, 100% 100%);
+}
+.card[data-preset="landscape"] .brand::after {
+  background: #143c3566;
+  clip-path: polygon(25% 100%, 51% 54%, 63% 72%, 79% 37%, 100% 73%, 100% 100%);
+}
+.card[data-preset="mobile"] .brand {
+  background: light-dark(#fff0df, #382c26);
+  color: light-dark(#99471f, #ffbd98);
+}
+.card[data-preset="paper"] .brand {
+  border-top: 5px solid #735d9b;
+  border-bottom: 1px solid var(--line);
+  color: light-dark(#63508d, #cbbbf1);
+  font-family: Georgia, "Songti SC", serif;
+}
+.body {
+  position: relative;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 18px clamp(12px, 4%, 26px) 22px;
+}
+.modes {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--wash);
+}
+.modes button {
+  flex: 1;
+  padding: 5px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+}
+.modes button[aria-pressed="true"] {
+  background: var(--surface);
+  color: inherit;
+  font-weight: 650;
+  box-shadow: 0 1px 4px #12352a26;
+}
+.heading,
+.demo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+.heading h2 {
+  margin: 0;
+  font-size: clamp(20px, 3vw, 26px);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.card[data-preset="paper"] h2 {
+  font-family: Georgia, "Songti SC", "SimSun", serif;
+  font-weight: 500;
+}
+.heading select,
+.recover input {
+  min-width: 0;
+  max-width: 100%;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: inherit;
+}
+.body form,
+.recover,
+.field,
+.challenge,
+.gate {
+  display: grid;
+  gap: 12px;
+}
+.field {
+  min-width: 0;
+  gap: 4px;
+}
+.field > label {
+  font-size: 13px;
+  font-weight: 600;
+}
+.inputRow,
+.inputShell {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 7px;
+}
+.inputShell {
+  flex: 1;
+  gap: 6px;
+  min-height: 40px;
+  padding: 5px 9px;
+  border: var(--edge-width, 1px) var(--edge-style, solid) var(--edge, var(--line));
+  border-radius: var(--radius, 8px);
+  background: var(--field-bg, var(--surface));
+}
+.inputShell:focus-within {
+  outline: 2px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  outline-offset: 1px;
+}
+.inputShell[data-invalid="true"] {
+  border-color: var(--error, light-dark(#a13c34, #ffaea4));
+}
+.inputShell input,
+.edit {
+  min-width: 0;
+  width: 100%;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+}
+.inputShell input {
+  flex: 1;
+  padding: 0;
+  border: 0;
+  outline: none;
+}
+.inputShell input[hidden] {
+  display: none;
+}
+.inputShell > span,
+.action > span {
+  display: inline-flex;
+  color: inherit;
+}
+.inputShell > span:first-child {
+  color: var(--muted);
+}
+.link {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 3px;
+  padding: 2px;
+  background: transparent;
+  border: 0;
+  color: light-dark(var(--accent), #b7d9c9);
+  font-size: 12px;
+}
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.action > span:empty,
+.inputShell > span:empty {
+  display: none;
+}
+.action[data-kind="outline"] {
+  border-color: var(--accent);
+  color: light-dark(var(--accent), #e5ede8);
+  background: transparent;
+}
+.action[data-kind="soft"] {
+  color: light-dark(var(--accent), #e5ede8);
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+}
+.inputRow .action {
+  max-width: 45%;
+  min-height: 40px;
+  padding: 6px 8px;
+  font-size: 12px;
+}
+.edit {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 1px 3px;
+}
+.demo,
+.notice {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.demo {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.error,
+.recover p[role="alert"],
+.challenge p[role="alert"] {
+  color: var(--error, light-dark(#a13c34, #ffaea4));
+  font-size: 13px;
+}
+.error[data-look="bubble"],
+.error[data-look="banner"] {
+  padding: 6px 9px;
+  background: var(--error-bg, light-dark(#fff1ee, #482925));
+  border-radius: 6px;
+}
+.error[data-look="bubble"] {
+  position: relative;
+  justify-self: start;
+  margin-top: 4px;
+}
+.error[data-look="bubble"]::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 12px;
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
+  background: inherit;
+}
+.error[data-look="inline"] {
+  background: var(--error-bg, transparent);
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.veil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  background: rgb(16 30 27 / var(--shade, 0));
+}
+.inlineGate {
+  position: relative;
+  z-index: 2;
+  border-radius: 10px;
+  padding: 13px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.gate {
+  gap: 14px;
+}
+.challenge {
+  gap: 10px;
+  align-items: start;
+}
+.challenge p {
+  margin: 0;
+}
+.challenge button,
+.recover input {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  color: inherit;
+  padding: 5px 10px;
+}
+.challenge button:not(:disabled):hover {
+  background: var(--wash);
+}
+.scene {
+  position: relative;
+  height: 148px;
+  overflow: hidden;
+  border-radius: 8px;
+  background:
+    linear-gradient(154deg, transparent 37%, #7fa490 38% 48%, transparent 49%),
+    linear-gradient(35deg, #497268 35%, #8eafa2 36% 53%, #cfe1d4 54%);
+}
+.scene button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 40px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+}
+.scene button b {
+  position: absolute;
+  right: -5px;
+  top: -6px;
+  background: #1d5143;
+  color: #fff;
+  border-radius: 50%;
+  width: 17px;
+  font-size: 11px;
+}
+.cells {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.cells button[data-lit="true"] {
+  background: #32705b;
+  color: white;
+  opacity: 1;
+}
+.rail {
+  position: relative;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--wash);
+}
+.rail i {
+  position: absolute;
+  inset-block: 0;
+  width: 17%;
+  background: repeating-linear-gradient(45deg, #70ab90 0 4px, #b5d5c6 4px 8px);
+}
+.rail span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: light-dark(#182d28, #f9db83);
+}
+.letters {
+  display: block;
+  text-align: center;
+  padding: 8px;
+  letter-spacing: 0.4em;
+  background: var(--wash);
+  font:
+    bold italic 26px/1.5 Georgia,
+    serif;
+}

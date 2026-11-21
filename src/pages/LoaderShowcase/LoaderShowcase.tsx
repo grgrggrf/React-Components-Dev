@@ -4,12 +4,11 @@ import {
   Button,
   Input,
   Segmented,
-  Select,
   Slider,
   Switch,
   theme,
 } from "antd";
-import { CartoonLoader, CartoonLoadingButton, ResponsiveTabs } from "../../uiComponents";
+import { CartoonLoader, CartoonLoadingButton, DropdownSelect, ResponsiveTabs } from "../../uiComponents";
 import { getLoaderOptions, loaderStyles } from "../../uiComponents";
 import type {
   LoaderShape,
@@ -287,12 +286,14 @@ function LoaderPlayground({
               )}
               <div>
                 <p className="mb-3 text-sm font-medium">01 · 图标形状</p>
-                <Select<LoaderShape>
-                  className="w-full"
+                <DropdownSelect<LoaderShape>
+                  appearance="theme"
+                  className="contents"
                   aria-label="图标形状"
                   options={shapes.map(({ value, label }) => ({ value, label }))}
                   value={shape}
                   onChange={(value) => {
+                    if (value === undefined) return;
                     setShape(value);
                     const selected = shapes.find(
                       (item) => item.value === value,

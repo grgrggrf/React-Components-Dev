@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Button, Segmented } from "antd";
 import { CommonIcon } from "../../uiComponents";
 import type { WebsiteIconName, WebsiteIconPalette } from "../../uiComponents";
+import { downloadBlob } from "../../utils/downloadBlob/downloadBlob";
 import { IconColorPicker } from "./IconColorPicker";
 
 interface Props {
@@ -47,12 +48,7 @@ export function WebsiteIconPreview({ name, label, palette, defaultPalette, onPal
       if (nonScalingStroke) shape.setAttribute("vector-effect", "non-scaling-stroke");
     });
     const blob = new Blob([new XMLSerializer().serializeToString(svg)], { type: "image/svg+xml" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "favicon.svg";
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadBlob(blob, "favicon.svg");
   }
 
   return <section className="space-y-2" aria-label="网站图标场景与配色">

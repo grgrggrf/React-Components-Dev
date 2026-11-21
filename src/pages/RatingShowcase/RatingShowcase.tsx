@@ -1,7 +1,9 @@
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button, ColorPicker, Input, InputNumber, Segmented, Switch, message } from "antd";
 import { Rating } from "../../uiComponents/Rating";
-import type { RatingProps, RatingShape } from "../../uiComponents/Rating";
+import type { RatingProps, RatingShape, RatingSummaryOptions } from "../../uiComponents/Rating";
+import { DropdownSelect } from "../../uiComponents/DropdownSelect";
+import type { DropdownOption } from "../../uiComponents/DropdownSelect";
 import { copyText } from "../../utils/copyText/copyText";
 import styles from "./RatingShowcase.module.css";
 
@@ -16,17 +18,37 @@ const colorFields: { key: ColorKey; label: string }[] = [
 ];
 const presets = [{ label: "预设颜色", colors: ["#7654D6", "#DFDCE8", "#9677F0", "#4179CE", "#13866C", "#DA657D", "#DC951D", "#788393"] }];
 
-function ColorField({ label, value, onChange, onFocus }: { label: string; value: string; onChange: (color: string) => void; onFocus: () => void }) {
+function ColorField({ label, value, onChange, onFocus, onPreview }: {
+  label: string; value: string; onChange: (color: string) => void; onFocus?: () => void; onPreview?: (color: string) => void;
+}) {
   const id = useId();
   const [draft, setDraft] = useState<string>();
+  const [pickerColor, setPickerColor] = useState<string>();
+  const frame = useRef<number | undefined>(undefined);
+  const pending = useRef("");
+  useEffect(() => () => { if (frame.current !== undefined) cancelAnimationFrame(frame.current); }, []);
+  function preview(hex: string) {
+    pending.current = hex;
+    if (frame.current !== undefined) return;
+    frame.current = requestAnimationFrame(() => {
+      frame.current = undefined;
+      setPickerColor(pending.current);
+      onPreview?.(pending.current);
+    });
+  }
   const invalid = draft !== undefined && !/^#[\da-f]{6}$/i.test(draft);
   function apply(hex: string) {
+    if (frame.current !== undefined) cancelAnimationFrame(frame.current);
+    frame.current = undefined;
+    setPickerColor(undefined);
+    onPreview?.("");
     setDraft(undefined);
     onChange(hex.toUpperCase());
   }
   return <div className={styles.colorField} onFocus={onFocus}>
-    <ColorPicker value={value} format="hex" disabledAlpha presets={presets} onChange={color => apply(color.toHexString())}>
-      <button type="button" aria-label={label + "取色器"} className={styles.swatch} style={{ backgroundColor: value }} />
+    <ColorPicker value={pickerColor ?? value} format="hex" disabledAlpha presets={presets}
+      onChange={color => preview(color.toHexString())} onChangeComplete={color => apply(color.toHexString())}>
+      <button type="button" aria-label={label + "取色器"} className={styles.swatch} style={{ backgroundColor: pickerColor ?? value }} />
     </ColorPicker>
     <label htmlFor={id}>{label}</label>
     <Input id={id} value={draft ?? value} maxLength={7} status={invalid ? "error" : undefined} aria-invalid={invalid}
@@ -36,8 +58,57 @@ function ColorField({ label, value, onChange, onFocus }: { label: string; value:
   </div>;
 }
 
+const initialSummary: Required<RatingSummaryOptions> = {
+  average: 8.5, ratingCount: 5619, showScore: true, showCount: true,
+  scoreColor: "#68584B", countColor: "#375077", scoreIcon: "star", countIcon: "users", scoreSide: "left", countSide: "left",
+};
+const scoreIcons: DropdownOption<typeof initialSummary.scoreIcon>[] = [
+  { value: "star", label: "星星" }, { value: "heart", label: "爱心" }, { value: "award", label: "奖章" }, { value: "none", label: "无" },
+];
+const countIcons: DropdownOption<typeof initialSummary.countIcon>[] = [
+  { value: "users", label: "人群" }, { value: "user", label: "用户" }, { value: "speech-bubble", label: "评论" }, { value: "none", label: "无" },
+];
+const sides: DropdownOption<"left" | "right">[] = [{ value: "left", label: "文字左侧" }, { value: "right", label: "文字右侧" }];
+
+function SummaryEditor({ config, change }: { config: typeof initialSummary; change: (patch: Partial<RatingSummaryOptions>) => void }) {
+  const preview = useRef<HTMLDivElement>(null);
+  return <div className={styles.columns}>
+    <section className={styles.panel}><h2>组件预览</h2>
+      <div ref={preview} className="grid min-h-40 place-items-center rounded-b-lg bg-app-page p-5">
+        {config.showScore || config.showCount ? <div className="rounded-lg bg-white px-6 py-4 shadow-sm">
+          <Rating summary={{ ...config, scoreColor: "var(--preview-score, " + config.scoreColor + ")", countColor: "var(--preview-count, " + config.countColor + ")" }} />
+        </div> : <span className="text-sm text-app-secondary">评分与人数均已隐藏</span>}
+      </div></section>
+    <section className={styles.panel}><h2>显示参数</h2>
+      {(["score", "count"] as const).map(row => {
+        const scoreRow = row === "score", label = scoreRow ? "评分" : "人数";
+        const visibleKey = scoreRow ? "showScore" : "showCount", colorKey = scoreRow ? "scoreColor" : "countColor";
+        const sideKey = scoreRow ? "scoreSide" : "countSide";
+        return <fieldset key={row} className="m-4 grid min-w-0 gap-3">
+          <legend className="mb-2"><Switch checked={config[visibleKey]} aria-label={"显示" + label}
+            onChange={checked => change({ [visibleKey]: checked })} />　显示{label}</legend>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="grid gap-1">{scoreRow ? "平均分" : "参与人数"}
+              <InputNumber className="w-full" aria-label={scoreRow ? "平均分" : "参与人数"} min={0} max={scoreRow ? 10 : Number.MAX_SAFE_INTEGER}
+                precision={scoreRow ? 1 : 0} step={scoreRow ? 0.1 : 1} value={scoreRow ? config.average : config.ratingCount}
+                onChange={v => { if (v !== null) change(scoreRow ? { average: v } : { ratingCount: v }); }} /></label>
+            <div className="grid gap-1"><span>图标</span>{scoreRow ?
+              <DropdownSelect animation="none" aria-label="评分图标" options={scoreIcons} value={config.scoreIcon} onChange={v => v && change({ scoreIcon: v })} /> :
+              <DropdownSelect animation="none" aria-label="人数图标" options={countIcons} value={config.countIcon} onChange={v => v && change({ countIcon: v })} />}</div>
+            <div className="grid gap-1"><span>图标位置</span><DropdownSelect animation="none" aria-label={label + "图标位置"}
+              disabled={(scoreRow ? config.scoreIcon : config.countIcon) === "none"} options={sides} value={config[sideKey]}
+              onChange={v => v && change({ [sideKey]: v })} /></div>
+          </div>
+          <ColorField label={label + "文字色"} value={config[colorKey]} onChange={color => change({ [colorKey]: color })}
+            onPreview={color => preview.current?.style.setProperty("--preview-" + row, color)} />
+        </fieldset>;
+      })}
+    </section></div>;
+}
+
 export default function RatingShowcase() {
   const [messageApi, messageContext] = message.useMessage();
+  const scalePreview = useRef<HTMLDivElement>(null);
   const codeDetails = useRef<HTMLDetailsElement>(null);
   const [colors, setColors] = useState(initialColors);
   const [editingColor, setEditingColor] = useState(colorFields[0]);
@@ -50,11 +121,20 @@ export default function RatingShowcase() {
   const [allowClear, setAllowClear] = useState(true);
   const [showValue, setShowValue] = useState(true);
   const [mode, setMode] = useState("可编辑");
+  const [view, setView] = useState("交互评分");
+  const [summary, setSummary] = useState(initialSummary);
   const discrete = shape === "face" || shape === "number";
   const props: RatingProps = { ...colors, shape, count, size, gap, allowHalf, allowClear, showValue, readOnly: mode === "只读", disabled: mode === "禁用" };
+  const previewColors = {
+    activeColor: `var(--preview-activeColor, ${colors.activeColor})`,
+    inactiveColor: `var(--preview-inactiveColor, ${colors.inactiveColor})`,
+    hoverColor: `var(--preview-hoverColor, ${colors.hoverColor})`,
+  };
   const attributes = Object.entries(props).map(([key, value]) =>
     "    " + key + "=" + (typeof value === "string" ? JSON.stringify(value) : "{" + value + "}"));
-  const snippet = `import { Rating } from "./uiComponents/Rating";\n\nexport default function Example() {\n  return <Rating\n    defaultValue={${score}}\n${attributes.join("\n")}\n  />;\n}`;
+  const usage = view === "评分摘要" ? "<Rating summary={" + JSON.stringify(summary, null, 2) + "} />" :
+    `<Rating\n    defaultValue={${score}}\n${attributes.join("\n")}\n  />`;
+  const snippet = `import { Rating } from "./uiComponents/Rating";\n\nexport default function Example() {\n  return ${usage};\n}`;
 
   async function copyComponent() {
     if (await copyText(snippet)) {
@@ -67,12 +147,15 @@ export default function RatingShowcase() {
 
   return <main className={styles.page}>
     {messageContext}
-    <header><h1>评分组件</h1><p>颜色与样式</p></header>
-    <div className={styles.columns}>
+    <header className="flex flex-wrap items-center justify-between gap-3"><h1>评分组件</h1>
+      <Segmented aria-label="评分展示方式" options={["交互评分", "评分摘要"]} value={view} onChange={setView} /></header>
+    {view === "评分摘要" ? <SummaryEditor config={summary} change={patch => setSummary(current => ({ ...current, ...patch }))} /> : <>
+    <div className={styles.columns} ref={scalePreview}>
       <section className={styles.panel}>
         <h2>自定义颜色</h2>
         <div className={styles.colors}>{colorFields.map(field =>
           <ColorField key={field.key} label={field.label} value={colors[field.key]} onFocus={() => setEditingColor(field)}
+            onPreview={color => scalePreview.current?.style.setProperty("--preview-" + field.key, color)}
             onChange={color => setColors(current => ({ ...current, [field.key]: color }))} />)}
           <p>点击色块打开取色器，或输入六位 HEX 色值。</p>
           <div className={styles.presets} role="group" aria-label={editingColor.label + "色预设"}>
@@ -83,7 +166,7 @@ export default function RatingShowcase() {
           </div>
         </div>
         <h2>评分预览</h2>
-        <div className={styles.preview}><Rating {...props} value={score} onChange={setScore} aria-label="评分预览" /></div>
+        <div className={styles.preview}><Rating {...props} {...previewColors} value={score} onChange={setScore} aria-label="评分预览" /></div>
       </section>
       <section className={styles.panel}>
         <h2>样式对照</h2>
@@ -92,7 +175,7 @@ export default function RatingShowcase() {
             <span className={styles.cardTitle}>{option.title}<input type="radio" name="rating-showcase-shape"
               value={option.shape} checked={shape === option.shape} onChange={() => setShape(option.shape)} /></span>
             <span aria-hidden="true" className={styles.sample}>
-              <Rating {...colors} shape={option.shape} value={score} size={size} gap={gap} allowHalf={allowHalf}
+              <Rating {...previewColors} shape={option.shape} value={score} size={size} gap={gap} allowHalf={allowHalf}
                 count={count} readOnly labels={[]} />
             </span>
           </label>)}
@@ -113,6 +196,7 @@ export default function RatingShowcase() {
         <Segmented aria-label="评分状态" value={mode} onChange={setMode} options={["可编辑", "只读", "禁用"]} />
       </div>
     </section>
+    </>}
     <section className={styles.code}>
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3">
         <h2 className="font-semibold">当前配置的 React 用法</h2>

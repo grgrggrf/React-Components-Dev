@@ -1,0 +1,5 @@
+.schedule { max-height: 210px; overflow-y: auto; }
+.schedule[data-scrollbar="false"] { scrollbar-width: none; }
+.schedule[data-scrollbar="false"]::-webkit-scrollbar { display: none; }
+.schedule[data-scrollbar="true"] { scrollbar-color: var(--app-secondary) var(--app-page); }
+.schedule [data-current="true"] { color: var(--app-primary); }

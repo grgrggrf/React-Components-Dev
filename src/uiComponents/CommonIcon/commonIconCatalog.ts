@@ -1,3 +1,6 @@
+import { characterIcons } from "./characterIcons";
+import { cartoonMascots } from "./cartoonMascots";
+
 export type CommonIconCategory = "video" | "shopping" | "reading" | "social" | "ai" | "comics" | "art" | "automotive" | "theme" | "website" | "task";
 
 export const websiteIconPalette = {
@@ -32,6 +35,9 @@ export function isWebsiteIcon(name: string): name is WebsiteIconName {
 /** 常用图标清单：两种外观共用名称；categories 支持一个图标属于多个使用场景。 */
 export const commonIconCatalog = [
   { name: "search", label: "搜索", color: "#8ed7ed", description: "放大镜查找内容，动画时轻轻探寻" },
+  { name: "star", label: "五角星", color: "#efbf67", description: "小星星、收藏和滚动滑块 star" },
+  { name: "leaf", label: "叶子", color: "#80bc98", description: "自然、绿叶和滚动滑块 leaf" },
+  { name: "rocket", label: "火箭", color: "#e4a478", description: "启动、加速和滚动滑块 rocket" },
   { name: "settings", label: "设置", color: "#b5a4ed", description: "齿轮配置选项，动画时缓慢旋转" },
   { name: "plus", label: "加号", color: "#8ad4ac", description: "新增与添加，动画时轻轻弹起" },
   { name: "minus", label: "减号", color: "#f4cc7b", description: "减少与收起，动画时轻轻伸缩" },
@@ -43,6 +49,12 @@ export const commonIconCatalog = [
   { name: "microphone", label: "麦克风", color: "#d2adeb", description: "语音输入与录音，动画时轻柔律动" },
   { name: "arrow-up", label: "上箭头", color: "#98d8b3", description: "向上移动与返回顶部，动画向上提示" },
   { name: "arrow-down", label: "下箭头", color: "#a5c9f4", description: "向下移动与展开内容，动画向下提示" },
+  { name: "chevron-down", label: "下拉折角", color: "#a5c9f4", description: "用于展开菜单和折叠面板，旋转半圈表示收起" },
+  { name: "back-top", label: "回到顶部", color: "#95bff0", description: "返回页面或滚动容器顶部，back to top" },
+  { name: "menu-direction", label: "切换方向", color: "#9ed6c6", description: "切换悬浮菜单的弹出方向，swap direction" },
+  { name: "customer-service", label: "客服", color: "#b5a4ed", description: "耳机客服与帮助入口，customer service" },
+  { name: "unlock", label: "解锁", color: "#a5b8d4", description: "打开挂锁，允许重新移动或编辑" },
+  { name: "lock", label: "锁定", color: "#a5b8d4", description: "闭合的挂锁，表示按钮位置或编辑状态已锁定" },
   { name: "speaker", label: "喇叭", color: "#f5cc83", description: "扬声器与音量播放，动画时声波起伏", categories: ["video", "reading"] },
   { name: "download", label: "下载", color: "#8dd5c6", description: "保存文件到本地，动画箭头向下移动" },
   { name: "plugin", label: "插件", color: "#bda9ee", description: "扩展功能与拼图模块，动画时轻轻摇摆" },
@@ -81,7 +93,22 @@ export const commonIconCatalog = [
   { name: "moon", label: "夜间模式", color: "#b7b0ec", description: "黑夜与深色主题切换、夜间阅读，动画时轻轻摇摆", categories: ["reading", "theme"] },
   { name: "sun", label: "日间模式", color: "#f5d47e", description: "白天与浅色主题切换、屏幕亮度，动画时阳光旋转", categories: ["reading", "theme"] },
   { name: "font", label: "字体设置", color: "#a3d4d8", description: "调整阅读字体与字号，动画时轻轻伸缩", categories: ["reading"] },
-  { name: "eye", label: "浏览", color: "#9dcadf", description: "阅读量、播放量与内容预览，动画时眨眼", categories: ["reading", "video", "shopping"] },
+  { name: "eye", label: "浏览", color: "#9dcadf", description: "眼睛、显示密码、阅读量、播放量与内容预览，动画时眨眼", categories: ["reading", "video", "shopping"] },
+  { name: "eye-off", label: "隐藏内容", description: "斜线眼睛，隐藏密码、账号和验证码", color: "#334155", categories: ["common"], businessOnly: true },
+  { name: "log-in", label: "登录", description: "账号登陆，进入工作台", color: "#334155", categories: ["common"], businessOnly: true },
+  { name: "award", label: "奖章", description: "评分、荣誉与奖励", color: "#334155", categories: ["common"], businessOnly: true },
+  { name: "users", label: "人群", description: "用户组、参与人数与评分人数", color: "#334155", categories: ["common", "social"], businessOnly: true },
+  { name: "user-plus", label: "注册账号", description: "添加用户，创建账户", color: "#334155", categories: ["common"], businessOnly: true },
+  { name: "send", label: "发送", description: "发送短信或邮箱验证码", color: "#334155", categories: ["common"], businessOnly: true },
+  { name: "mail", label: "邮箱", description: "信封，邮件登录和找回密码", color: "#334155", categories: ["common"], businessOnly: true },
+  { name: "key", label: "钥匙", description: "通行密钥、验证码和密码重置", color: "#334155", categories: ["common"], businessOnly: true },
+  { name: "smartphone", label: "手机", description: "手机号登录与短信验证", color: "#334155", categories: ["common"], businessOnly: true },
+  { name: "shield-check", label: "安全验证", description: "盾牌勾选，身份与托管式验证", color: "#334155", categories: ["common"], businessOnly: true },
+  { name: "circle-alert", label: "圆形提醒", description: "表单校验，圆形感叹号", color: "#334155", categories: ["common"], businessOnly: true },
+  { name: "triangle-alert", label: "三角提醒", description: "校验警告与错误提示", color: "#334155", categories: ["common"], businessOnly: true },
+  { name: "mountain", label: "山峰", description: "山岚工作台登录页标识", color: "#334155", categories: ["common"], businessOnly: true },
+  { name: "umbrella", label: "雨伞", description: "顺序点图验证，伞面与弯形伞柄", color: "#334155", categories: ["common"], businessOnly: true },
+  { name: "fish", label: "小鱼", description: "顺序点图验证，鱼身与尾鳍", color: "#334155", categories: ["common"], businessOnly: true },
   { name: "history", label: "历史记录", color: "#d1b9e8", description: "最近观看、阅读与浏览历史，动画时轻轻浮动", categories: ["video", "reading", "shopping"] },
   { name: "playback-speed", label: "倍速", color: "#9ccfeb", description: "播放速度与听书倍速，动画时仪表指针摆动", categories: ["video", "reading"] },
   { name: "hot", label: "热门", color: "#f5ac7e", description: "热度、热榜、爆款与热门推荐，动画时火苗轻轻跳动", categories: ["video", "shopping", "reading", "social"] },
@@ -115,15 +142,17 @@ export const commonIconCatalog = [
   { name: "milestone", label: "里程碑", description: "任务管理，时间线上的菱形标记关键节点", color: "#285c4c", categories: ["task"], businessOnly: true },
   { name: "dependency", label: "前置依赖", description: "任务管理，折线箭头连接需要先后完成的两项任务", color: "#285c4c", categories: ["task"], businessOnly: true },
   { name: "blocked", label: "受阻", description: "任务管理，八边形中的横杠标记当前无法推进的任务", color: "#285c4c", categories: ["task"], businessOnly: true },
+  ...cartoonMascots.map(icon => ({ ...icon, group: "cartoon" as const, categories: ["common"] as const, color: "currentColor" })),
+  ...characterIcons.map(icon => ({ ...icon, categories: ["ai"] as const, color: "currentColor" })),
   ...websiteIcons.map(icon => {
     const palette: WebsiteIconPalette = "palette" in icon ? icon.palette : websiteIconPalette;
     return { ...icon, palette, color: palette.lightOutline, group: "website" as const, categories: ["website"] as const };
   }),
 ] as const satisfies readonly {
   name: string; label: string; color: string; description: string;
-  group?: "website";
+  group?: "cartoon" | "website" | "anime" | "chibi";
   businessOnly?: boolean;
-  categories?: readonly CommonIconCategory[];
+  categories?: readonly (CommonIconCategory | "common")[];
 }[];
 
 export type CommonIconName = (typeof commonIconCatalog)[number]["name"];

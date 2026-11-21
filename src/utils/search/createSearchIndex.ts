@@ -83,7 +83,10 @@ export function createSearchIndex<T>(
       if (limit === 0) return [];
 
       const query = normalize(keyword);
-      if (!query) return entries.slice(0, limit).map(entry => entry.item);
+      if (!query) {
+        const selected = limit < entries.length ? entries.slice(0, limit) : entries;
+        return selected.map(entry => entry.item);
+      }
 
       // 按固定优先级分组，省去全量排序，每组最多保留 limit 条。
       const buckets: T[][] = Array.from({ length: 6 }, () => []);
@@ -93,7 +96,9 @@ export function createSearchIndex<T>(
           buckets[rank].push(entry.item);
         }
       }
-      return buckets.flat().slice(0, limit);
+      const matches = buckets.flat();
+      if (matches.length > limit) matches.length = limit;
+      return matches;
     },
   };
 }
