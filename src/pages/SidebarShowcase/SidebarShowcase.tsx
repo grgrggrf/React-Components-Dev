@@ -27,10 +27,11 @@ export default function SidebarShowcase() {
   const [collapsed, setCollapsed] = useState(false);
   const [selectedKey, setSelectedKey] = useState("design");
   const [openKeys, setOpenKeys] = useState(["projects", "website"]);
+  const [note, setNote] = useState("");
   const [feedback, setFeedback] = useState({ code: "", text: "" });
   const codeRef = useRef<HTMLElement>(null);
   const content = sidebarPages[selectedKey] ?? sidebarPages.home;
-  const code = buildSidebarCode(settings, collapsed, selectedKey, openKeys, items);
+  const code = buildSidebarCode(settings, collapsed, selectedKey, openKeys, items, note);
   function update(patch: Partial<SidebarSettings>) {
     setSettings(previous => ({ ...previous, ...patch }));
   }
@@ -93,7 +94,7 @@ export default function SidebarShowcase() {
             <section className="space-y-4 p-4 sm:p-6">
               <h2 className="text-xl font-semibold">{content.title}</h2>
               <ul className="space-y-3">{content.files.map(file => <li className="rounded-lg border border-app-border bg-app-page px-4 py-3 text-sm" key={file}>{file}</li>)}</ul>
-              <Input aria-label="页面备注" placeholder="输入备注，切换侧栏位置后保留" />
+              <Input aria-label="页面备注" placeholder="输入备注，切换侧栏位置后保留" value={note} onChange={event => setNote(event.target.value)} />
             </section>
           </ResponsiveSidebar>
         </div>

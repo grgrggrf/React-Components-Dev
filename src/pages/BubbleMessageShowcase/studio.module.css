@@ -1,0 +1,23 @@
+.stage {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: 175px;
+  padding: 4px 0;
+  border-radius: 8px;
+  background-color: var(--app-page);
+  background-image: radial-gradient(color-mix(in srgb, currentColor 12%, transparent) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+.stage[data-placement="bottom"] {
+  justify-content: flex-end;
+}
+/* 预览区随消息栈撑高，使多行和常驻消息都能被关闭。 */
+.stage > :global(.ant-message-list) {
+  position: relative !important;
+  inset: auto !important;
+  transform: none !important;
+  max-height: none;
+  z-index: 1;
+}

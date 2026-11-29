@@ -12,8 +12,7 @@ const tabNames = Object.keys(tabs) as (keyof typeof tabs)[];
 function example(config: AuthConfig, demo: boolean) {
   return [
     'import { useState } from "react";',
-    'import { AuthForm, createDemoAuthAdapter } from "./uiComponents";',
-    'import type { AuthConfig } from "./uiComponents";',
+    'import { AuthForm, createDemoAuthAdapter, type AuthConfig } from "./uiComponents/AuthForm";',
     "",
     "const config: AuthConfig = " + JSON.stringify(config, null, 2) + ";",
     "",

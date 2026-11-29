@@ -1,0 +1,228 @@
+.directory {
+  --line: var(--app-border, #d8e3e7);
+  box-sizing: border-box;
+  min-width: 0;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font: inherit;
+}
+.mast,
+.toolbar,
+.tools,
+.tools form,
+.controls,
+.sort {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mast {
+  gap: 14px;
+  padding: 18px;
+  border-radius: 11px 11px 0 0;
+  background: var(--pale);
+  border-bottom: 1px solid var(--line);
+}
+.mast h2 {
+  margin: 0;
+  font:
+    600 1.55rem/1.45 Georgia,
+    "Songti SC",
+    SimSun,
+    serif;
+  letter-spacing: 0.07em;
+}
+.body {
+  padding: 14px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.directory small,
+.controls {
+  font-size: 0.81rem;
+  color: var(--ed-secondary);
+}
+.toolbar,
+.controls {
+  justify-content: space-between;
+}
+.sort {
+  gap: 2px;
+  padding: 3px;
+  background: var(--pale);
+  border-radius: 8px;
+}
+.directory :is(.sort, .tools form, .controls) button,
+.tools input,
+.body > div[role="alert"] button {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px 9px;
+  color: inherit;
+  background: var(--paper);
+  font: inherit;
+}
+.directory .sort button {
+  background: transparent;
+  border-color: transparent;
+  font-size: 0.85rem;
+}
+.directory .sort button[aria-pressed="true"] {
+  background: var(--paper);
+  border-color: var(--line);
+}
+.directory button:not(:disabled) {
+  cursor: pointer;
+}
+.directory button:disabled {
+  opacity: 0.5;
+}
+.directory button:focus-visible,
+.tools input:focus-visible {
+  outline: 2px solid var(--app-primary, #087991);
+  outline-offset: -2px;
+}
+.tools:empty {
+  display: none;
+}
+.tools input {
+  width: 8ch;
+}
+.list,
+.row {
+  min-width: 0;
+}
+.loadingFeedback {
+  min-height: 48px;
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  color: var(--app-secondary, currentColor);
+  font-size: 0.875rem;
+}
+.loadingFeedback .inlineLoader {
+  flex-direction: row;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.customLoader {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.customIcon {
+  flex: none;
+  display: inline-grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  line-height: 1;
+}
+.customIcon > img,
+.customIcon > svg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.pendingPage {
+  display: grid;
+  align-items: start;
+}
+.pendingPage > .loadingFeedback {
+  align-self: center;
+}
+.row {
+  display: grid;
+  grid-template-columns: repeat(var(--ed-cols), minmax(0, var(--ed-column, 1fr)));
+  grid-template-rows: minmax(0, 1fr);
+  gap: 6px;
+  height: var(--ed-row);
+  padding-bottom: 6px;
+  box-sizing: border-box;
+}
+.entry {
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 14px 5px 4px;
+  background: var(--ed-bg, var(--pale));
+  color: var(--ed-text, var(--ink));
+  font: inherit;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.entry[aria-current="true"] {
+  background: var(--ed-selected, #087991);
+  color: var(--ed-selected-text, #fff);
+  border-color: var(--ed-selected, #087991);
+}
+.entry[data-located="true"] {
+  outline: 2px dashed var(--app-primary, #087991);
+  outline-offset: -3px;
+}
+.directory[data-media="novel"] .entry:not([aria-current="true"]) {
+  background: var(--ed-bg, var(--paper));
+}
+.directory:not([data-media="video"]) .entry {
+  justify-content: flex-start;
+  padding-inline: 10px;
+}
+.itemName,
+.badge {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  max-width: 100%;
+  border-radius: 0 7px 0 7px;
+  padding: 0 5px;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+}
+.badge[data-shape="pill"] {
+  top: 2px;
+  right: 2px;
+  border-radius: 1em;
+}
+.controls > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.body footer {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.body p {
+  margin: 0;
+  font-size: 0.88rem;
+}
+@media (pointer: coarse) {
+  .directory :is(.sort, .controls, .tools form) button,
+  .tools input {
+    min-height: 44px;
+  }
+}

@@ -66,10 +66,11 @@ export default function DropdownShowcase() {
   function update<K extends keyof typeof initial>(key: K, next: typeof initial[K]) {
     setSettings(previous => previous[key] === next ? previous : { ...previous, [key]: next });
   }
-  const config = { ...settings, ...colors };
+  const config = { ...settings, ...fallbackColors, ...colors };
   const snippet = [
     'import { useState } from "react";',
-    'import { CommonIcon, DropdownSelect } from "./uiComponents";',
+    'import { DropdownSelect } from "./uiComponents/DropdownSelect";',
+    'import { CommonIcon } from "./uiComponents/CommonIcon";',
     '',
     'const options = [',
     ...priorities.map(({ level, ...option }) =>

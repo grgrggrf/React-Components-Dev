@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { CommonIcon } from "../CommonIcon";
-import type { CommonIconName } from "../CommonIcon";
+import { IconGlyph } from "../../shared/icons/IconGlyph";
+import type { CommonIconName } from "../../shared/icons/commonIconCatalog";
 import { pointLabels } from "./adapter";
 import type { AuthAnswer, AuthChallenge } from "./adapter";
 import { challengeNames } from "./config";
@@ -87,7 +87,7 @@ export function ChallengePanel({
                     style={{ left: [15, 48, 83, 30, 70][i] + "%", top: [34, 21, 32, 77, 75][i] + "%" }}
                     onClick={() => setMarks([...marks, x])}
                   >
-                    {x in pointLabels ? <CommonIcon name={x as CommonIconName} /> : x}
+                    {x in pointLabels ? <IconGlyph name={x as CommonIconName} /> : x}
                     {marks.includes(x) && <b>{marks.indexOf(x) + 1}</b>}
                   </button>
                 ))}
@@ -141,7 +141,7 @@ export function ChallengePanel({
                       aria-pressed={visible}
                       onClick={() => setVisible(!visible)}
                     >
-                      {style !== "text" && <CommonIcon size={16} name={visible ? "eye-off" : "eye"} />}{" "}
+                      {style !== "text" && <IconGlyph size={16} name={visible ? "eye-off" : "eye"} />}{" "}
                       {style !== "icon" &&
                         (visible ? config.appearance.hideLabel : config.appearance.showLabel)}
                     </button>

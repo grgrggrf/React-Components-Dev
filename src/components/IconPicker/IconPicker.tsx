@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Button, Input } from "antd";
 import { DropdownSelect, Pagination, SearchInput } from "../../uiComponents";
-import { iconGroups, searchLibraryIcons } from "../IconLibrary/iconLibraryCatalog";
+import { iconGroups, searchLibraryIcons } from "./iconLibraryCatalog";
 import { getLibraryIcon, libraryArtwork, readLibraryIcon } from "./libraryArtwork";
 import type { IconChoice } from "./libraryArtwork";
 

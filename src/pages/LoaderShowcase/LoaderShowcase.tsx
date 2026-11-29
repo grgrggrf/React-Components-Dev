@@ -78,11 +78,6 @@ function LoaderPlayground({
         desktop: size,
       }
     : size;
-  // 用 JSON.stringify 转义引号、换行和反斜杠，复制后仍是合法的 JSX 字符串。
-  const code =
-    status === "loading"
-      ? `import { CartoonLoadingButton } from "./uiComponents";\n\nexport default function SaveButton() {\n  async function handleSave() {\n    // 替换为实际请求，并 await 请求完成\n    await new Promise((resolve) => setTimeout(resolve, 2000));\n  }\n\n  return (\n    <CartoonLoadingButton\n      visualStyle="${visualStyle}"\n      onAction={handleSave}\n      label={${JSON.stringify(buttonLabel)}}\n      loadingLabel={${JSON.stringify(label)}}\n      buttonSize="${buttonSize}"\n      buttonShape="${buttonShape}"\n      backgroundColor="${backgroundColor}"\n      iconShape="${shape}"\n      iconSize={${JSON.stringify(loaderSize)}}\n      iconColor="${color}"\n      accentColor="${accentColor}"\n      showIcon={${showIcon}}\n      showLabel={${showLabel}}\n      fullWidth={${fullWidth}}\n      animated={${animated}}\n      labelFontSize={${labelFontSize}}\n      labelColor="${labelColor}"\n      labelFontFamily={${JSON.stringify(labelFontFamily)}}\n      labelOpacity={${labelOpacity}}\n    />\n  );\n}`
-      : `<CartoonLoader\n  visualStyle="${visualStyle}"\n  status="${status}"\n  shape="${shape}"\n  color="${color}"\n  accentColor="${accentColor}"\n  size={${responsive ? `{ mobile: 64, tablet: 88, desktop: ${size} }` : size}}\n  animated={${animated}}\n  showLabel={${showLabel}}\n  label={${JSON.stringify(label)}}\n  labelFontSize={${labelFontSize}}\n  labelColor="${labelColor}"\n  labelFontFamily={${JSON.stringify(labelFontFamily)}}\n  labelOpacity={${labelOpacity}}\n/>`;
   const buttonSettings = {
     visualStyle,
     label: buttonLabel,
@@ -118,6 +113,24 @@ function LoaderPlayground({
     labelFontFamily,
     labelOpacity,
   };
+  // 预览与复制使用同一组属性，保留特殊字符和响应式尺寸。
+  const button = status === "loading";
+  const component = button ? "CartoonLoadingButton" : "CartoonLoader";
+  const attributes = Object.entries(button ? buttonSettings : previewProps)
+    .map(([key, value]) => `      ${key}={${JSON.stringify(value)}}`).join("\n");
+  const code = [
+    `import { ${component} } from "./uiComponents/${component}";`, "",
+    "export default function Example() {",
+    ...(button ? [
+      "  async function handleSave() {",
+      "    // 在这里等待业务请求完成。",
+      "    await new Promise(resolve => setTimeout(resolve, 2000));",
+      "  }", "",
+    ] : []),
+    "  return (", "    <" + component, attributes,
+    ...(button ? ["      onAction={handleSave}"] : []),
+    "    />", "  );", "}",
+  ].join("\n");
   const currentFeedback = copyFeedback?.code === code ? copyFeedback : null;
 
   /** 复制当前配置；浏览器禁止剪贴板时选中代码，方便用户手动复制。 */

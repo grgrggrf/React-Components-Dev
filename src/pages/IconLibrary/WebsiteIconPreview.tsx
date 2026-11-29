@@ -3,7 +3,7 @@ import { Button, Segmented } from "antd";
 import { CommonIcon } from "../../uiComponents";
 import type { WebsiteIconName, WebsiteIconPalette } from "../../uiComponents";
 import { downloadBlob } from "../../utils/downloadBlob/downloadBlob";
-import { IconColorPicker } from "./IconColorPicker";
+import { IconColorPicker } from "../../components/IconPicker/IconColorPicker";
 
 interface Props {
   name: WebsiteIconName;

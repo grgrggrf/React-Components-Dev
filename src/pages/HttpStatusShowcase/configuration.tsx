@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { CommonIcon, httpStatusCodes } from "../../uiComponents";
 import type { CommonIconName, HttpStatusCode, HttpStatusPageProps } from "../../uiComponents";
-import { getLibraryIcon, libraryArtwork } from "./libraryArtwork";
-import type { IconChoice } from "./libraryArtwork";
+import { getLibraryIcon, libraryArtwork } from "../../components/IconPicker/libraryArtwork";
+import type { IconChoice } from "../../components/IconPicker/libraryArtwork";
 
 export type ArtSource = HttpStatusCode | "default" | "cartoon" | "library" | "custom" | "none";
 export interface PageSettings extends Pick<HttpStatusPageProps, "title" | "description" | "primaryLabel" | "secondaryLabel" | "retryAfter" | "appearance"> {

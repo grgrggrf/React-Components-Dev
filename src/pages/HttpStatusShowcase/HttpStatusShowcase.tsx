@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import { Button, Segmented, message } from "antd";
 import { CommonIcon, httpStatusCodes, httpStatusPresets } from "../../uiComponents";
 import type { HttpStatusCode, HttpStatusPageProps } from "../../uiComponents";
+import { libraryIconImport } from "../../components/IconPicker/libraryArtwork";
 import { copyText } from "../../utils/copyText/copyText";
 import { configuredArtwork, selectedPreset } from "./configuration";
 import type { PageSettings } from "./configuration";
@@ -65,11 +66,18 @@ export default function HttpStatusShowcase() {
     }
   }
   function snippet() {
-    const source = exampleSource.replaceAll('"../../uiComponents"', '"./uiComponents"')
-      .replace("import { HttpStatusPage,", "import { " + (artwork.component ? artwork.component + ", " : "") + "HttpStatusPage,");
+    const source = exampleSource.replaceAll("../../uiComponents/", "./uiComponents/").trimEnd();
     const iconProp = artwork.jsx === undefined ? "" : " icon={" + artwork.jsx() + "}";
-    return source + "\nconst config = " + JSON.stringify(config, null, 2) + ' satisfies Omit<HttpStatusPageProps, "onAction" | "icon">;\n' +
-      "\nexport default function Example() {\n  return <StatusExample {...config}" + iconProp + " />;\n}\n";
+    return [
+      ...(artwork.component ? [libraryIconImport(artwork.component)] : []),
+      source,
+      "",
+      "const config = " + JSON.stringify(config, null, 2) + ' satisfies Omit<HttpStatusPageProps, "onAction" | "icon">;',
+      "",
+      "export default function Example() {",
+      "  return <StatusExample {...config}" + iconProp + " />;",
+      "}",
+    ].join("\n");
   }
   async function copy() {
     if (await copyText(snippet())) messageApi.success("已复制 HTTP " + code + " 的组件用法");

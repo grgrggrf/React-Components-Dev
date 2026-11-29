@@ -13,7 +13,7 @@ type Navigation = NonNullable<PaginationProps["navigation"]>;
 const shapeOptions = [{ value: "rounded", label: "圆角矩形" }, { value: "square", label: "方形" }, { value: "circle", label: "圆形 / 胶囊" }] as const;
 const navigationOptions = [{ value: "icon", label: "左右箭头" }, { value: "text", label: "上一条 / 下一条" }, { value: "both", label: "图标和文字" }] as const;
 const triggerOptions = [{ value: "auto", label: "滚动到底部" }, { value: "manual", label: "点击加载更多" }] as const;
-const baseCode = previewCode.replaceAll('"../../uiComponents"', '"./uiComponents"');
+const baseCode = previewCode.replaceAll('from "../../', 'from "./');
 function validQuantity(value: string) {
   return /^[0-9]+$/.test(value) && Number.isSafeInteger(Number(value)) && Number(value) > 0;
 }

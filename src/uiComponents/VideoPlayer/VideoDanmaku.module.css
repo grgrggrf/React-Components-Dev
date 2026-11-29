@@ -1,0 +1,109 @@
+.layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: white;
+  text-align: start;
+}
+
+.item {
+  position: absolute;
+  left: 0;
+  max-width: 85%;
+  margin-top: 4%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 600;
+  line-height: 1.4;
+  text-shadow: 0 1px 3px #0b1b25, 1px 0 2px #0b1b25;
+  will-change: transform;
+  pointer-events: auto;
+  cursor: default;
+}
+
+.item[data-held] {
+  border-radius: 4px;
+  outline: 1px solid #ffffff70;
+  background: #122332a8;
+}
+
+.sender, .rules {
+  --field-border: color-mix(in srgb, currentColor 19%, transparent);
+  --field-bg: color-mix(in srgb, currentColor 6%, transparent);
+  padding: 10px 3.6%;
+  border-bottom: 1px solid var(--field-border);
+}
+
+.sender, .rules form, .words {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sender input, .rules input {
+  flex: 1;
+  min-width: 0;
+  border-radius: 6px;
+  padding: 7px 9px;
+  background: var(--field-bg);
+  color: inherit;
+  font: inherit;
+}
+
+.sender input { border: 1px solid transparent; }
+.rules input { border: 1px solid var(--field-border); }
+.sender button, .rules button {
+  border-radius: 6px;
+  padding: 6px 11px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sender button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex: none;
+  border: 0;
+  background: var(--vp-button-bg, #29444e);
+  color: var(--vp-button-color, #fff2db);
+  white-space: nowrap;
+  font-size: 0.875rem;
+}
+
+.sender button:disabled, .rules button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.sender :focus-visible, .rules :focus-visible {
+  outline: 2px solid var(--vp-accent, #72d6f2);
+  outline-offset: 2px;
+}
+
+.sendNote, .rules small, .rules p, .rules summary span {
+  color: color-mix(in srgb, currentColor 75%, transparent);
+  font-size: 0.8rem;
+}
+
+.sendNote:not(:empty) { padding: 6px 3.6% 0; }
+.rules summary { width: fit-content; cursor: pointer; font-weight: 600; }
+.rules summary span { margin-left: 6px; font-weight: 400; }
+.rules form { margin-block: 10px; }
+.rules p { margin: 4px 0; }
+.rules small { display: block; margin-block: 6px; }
+.rules button { border: 1px solid var(--field-border); background: var(--field-bg); }
+.words { flex-wrap: wrap; gap: 6px; }
+.words button { max-width: 100%; overflow-wrap: anywhere; }
+
+@media (pointer: coarse) {
+  .sender button, .rules button, .rules summary, .sender input, .rules input { min-height: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item { left: 8%; transform: none !important; }
+}

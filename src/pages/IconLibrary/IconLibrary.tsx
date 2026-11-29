@@ -2,18 +2,17 @@ import { memo, useEffect, useMemo, useState } from "react";
 import type { ComponentProps } from "react";
 import { Button, Empty, InputNumber, Segmented, Slider, Switch, message, theme } from "antd";
 import {
-  CartoonLoader,
   CommonIcon,
   DropdownSelect,
-  FloatingIcon,
   ResponsiveTabs,
   SearchInput,
 } from "../../uiComponents";
 import type { PriorityLevel, WebsiteIconName, WebsiteIconPalette } from "../../uiComponents";
 import { throttle } from "../../utils/throttle/throttle";
-import { IconColorPicker } from "./IconColorPicker";
-import { iconGroups, iconLibraryCatalog, searchLibraryIcons } from "./iconLibraryCatalog";
-import type { CatalogIcon, IconScene } from "./iconLibraryCatalog";
+import { IconColorPicker } from "../../components/IconPicker/IconColorPicker";
+import { libraryArtwork, libraryIconImport } from "../../components/IconPicker/libraryArtwork";
+import { iconGroups, iconLibraryCatalog, searchLibraryIcons } from "../../components/IconPicker/iconLibraryCatalog";
+import type { CatalogIcon, IconScene } from "../../components/IconPicker/iconLibraryCatalog";
 import { WebsiteIconPreview } from "./WebsiteIconPreview";
 
 type IconState = "normal" | "unselected" | "animated" | "unselectedAnimated";
@@ -85,20 +84,7 @@ function OpacityControl({ value, onChange }: { value: number; onChange: (value: 
   </div>;
 }
 
-/** 页面专用预览：未选中只改变外观；失败图标的动效使用轻柔呼吸。 */
-const IconPreview = memo(function IconPreview({
-  icon,
-  scene,
-  appearance,
-  size,
-  color,
-  opacity,
-  strokeWidth,
-  nonScalingStroke,
-  websitePalette,
-  backgroundColor,
-  level,
-}: {
+interface PreviewProps {
   icon: CatalogIcon;
   scene?: IconScene;
   appearance: (typeof statePresets)[number];
@@ -110,51 +96,22 @@ const IconPreview = memo(function IconPreview({
   websitePalette?: WebsiteIconPalette;
   backgroundColor?: string;
   level?: PriorityLevel;
-}) {
-  if (icon.kind === "illustration") return <CommonIcon name={icon.name} size={size} label={icon.label}
-    backgroundColor={backgroundColor} animated={appearance.animated} selected={!appearance.muted} unselectedOpacity={opacity} />;
-  if (icon.kind === "floating") return <span role="img" aria-label={icon.label}
-    className={appearance.animated ? "inline-flex motion-safe:animate-pulse" : "inline-flex"}
-    style={{ fontSize: size, color, opacity: appearance.muted ? opacity : 1 }}>
-    <FloatingIcon name={icon.name} variant={icon.variant} />
-  </span>;
-  if (icon.kind === "common") return <CommonIcon
-    name={icon.name} visualStyle={icon.style === "website" ? undefined : icon.style} size={size}
-    color={icon.style === "website" ? undefined : color} websitePalette={websitePalette}
-    selected={!appearance.muted} unselectedOpacity={opacity}
-    animated={appearance.animated} level={level}
-    label={icon.name === "priority" ? `${priorityLevels[level ?? "normal"]}优先级` : icon.label}
-    strokeWidth={strokeWidth} nonScalingStroke={nonScalingStroke}
-  />;
-  return (
-    <div
-      style={{
-        opacity: appearance.muted ? opacity : 1,
-        filter: appearance.muted ? "grayscale(1)" : "none",
-      }}
-    >
-      <div
-        className={
-          appearance.animated && scene === "error"
-            ? "motion-safe:animate-pulse"
-            : undefined
-        }
-      >
-        <CartoonLoader
-          visualStyle={icon.style}
-          shape={icon.value}
-          status={scene === "loading" || scene === "error" ? scene : "normal"}
-          size={size}
-          color={color}
-          strokeWidth={strokeWidth}
-          nonScalingStroke={nonScalingStroke}
-          animated={appearance.animated && scene !== "error"}
-          showLabel={false}
-          label={icon.label}
-        />
-      </div>
-    </div>
-  );
+}
+
+function previewArtwork({ icon, scene, appearance, size, color, opacity, strokeWidth, nonScalingStroke, websitePalette, backgroundColor, level }: PreviewProps) {
+  const status = scene === "error" || scene === "loading" ? scene : "normal";
+  const pulse = appearance.animated && (icon.kind === "floating" || (icon.kind === "loader" && status === "error"));
+  const label = icon.kind === "common" && icon.name === "priority" ? priorityLevels[level ?? "normal"] + "优先级" : icon.label;
+  return libraryArtwork(icon, {
+    id: icon.value, color, background: backgroundColor, selected: !appearance.muted,
+    opacity: icon.kind === "common" || icon.kind === "illustration" || appearance.muted ? opacity : 1,
+    animated: appearance.animated && !pulse, pulse, status, level,
+    strokeWidth, nonScalingStroke, palette: websitePalette,
+  }, size, label);
+}
+
+const IconPreview = memo(function IconPreview(props: PreviewProps) {
+  return previewArtwork(props).node;
 });
 
 const CatalogCard = memo(function CatalogCard({ active, background, ...preview }: ComponentProps<typeof IconPreview> & {
@@ -240,94 +197,16 @@ export default function IconLibrary() {
   }
   /** 直接用本次点击的图标生成代码，不等待选中状态更新，避免复制到上一个图标。 */
   function buildCode(icon: CatalogIcon, iconColor: string) {
-    const opacity = opacityFor(icon);
-    if (icon.kind === "illustration") return [
-      'import { CommonIcon } from "./uiComponents";', "",
-      "export default function IllustrationIcon() {",
-      "  return <CommonIcon",
-      `    name="${icon.name}" label="${icon.label}" size={${standardSize}}`,
-      ...(hasBackground(icon) ? [`    backgroundColor="${backgroundSwatch(icon, iconColor)}"`] : []),
-      `    selected={${!appearance.muted}} unselectedOpacity={${opacity}} animated={${appearance.animated}}`,
-      "  />;", "}",
-    ].join("\n");
-    if (icon.kind === "floating") return [
-      'import { FloatingIcon } from "./uiComponents";', "",
-      "export default function ActionIcon() {",
-      `  return <span role="img" aria-label="${icon.label}" className="${appearance.animated ? "inline-flex motion-safe:animate-pulse" : "inline-flex"}"`,
-      `    style={{ fontSize: ${standardSize}, color: "${iconColor}", background: "${background(icon, iconColor)}", opacity: ${appearance.muted ? opacity : 1} }}>`,
-      `    <FloatingIcon name="${icon.name}" variant="${icon.variant}" />`,
-      "  </span>;", "}",
-    ].join("\n");
-    if (icon.style === "website") return [
-      'import { CommonIcon } from "./uiComponents";',
-      "",
-      "export default function SiteMark() {",
-      "  return (",
-      "    <CommonIcon",
-      `      name="${icon.name}"`,
-      `      label="${icon.label}"`,
-      `      size={${siteSize}}`,
-      ...(strokeWidth === undefined ? [] : [`      strokeWidth={${strokeWidth}}`]),
-      `      nonScalingStroke={${nonScalingStroke}}`,
-      `      selected={${!appearance.muted}}`,
-      `      unselectedOpacity={${opacity}}`,
-      `      animated={${appearance.animated}}`,
-      "      websitePalette={{",
-      ...Object.entries(sitePalettes[icon.name] ?? icon.palette).map(([key, value]) => `        ${key}: "${value}",`),
-      "      }}",
-      "    />",
-      "  );",
-      "}",
-    ].join("\n");
-    if (icon.kind === "common") return [
-      'import { CommonIcon } from "./uiComponents";',
-      "",
-      "// 放在组件的 JSX 中；未选中只改变外观，不禁用按钮。",
-      `<div style={{ background: ${JSON.stringify(background(icon, iconColor))}, padding: 16 }}>`,
-      "  <CommonIcon",
-      `    name="${icon.name}"`,
-      ...(icon.name === "priority" ? [`    level="${priorityLevel}"`] : []),
-      `    visualStyle="${icon.style}"`,
-      `    size={${standardSize}}`,
-      ...(strokeWidth === undefined ? [] : [`    strokeWidth={${strokeWidth}}`]),
-      `    nonScalingStroke={${nonScalingStroke}}`,
-      `    color=${JSON.stringify(iconColor)}`,
-      `    selected={${!appearance.muted}}`,
-      `    unselectedOpacity={${opacity}}`,
-      `    animated={${appearance.animated}}`,
-      `    label=${JSON.stringify(icon.name === "priority" ? priorityLevels[priorityLevel] + "优先级" : icon.label)}`,
-      "  />",
-      "</div>",
-    ].join("\n");
-    const iconScene = scene === "all" ? icon.scenes[0]
-      : scene === "loading" || scene === "error" ? scene : "normal";
-    const pulse = appearance.animated && iconScene === "error";
-    return [
-      'import { CartoonLoader } from "./uiComponents";',
-      "",
-      "// 放在组件的 JSX 中；未选中为灰度外观，不会禁用点击。",
-      ...(pulse
-        ? ["// 呼吸动画使用项目已有的 Tailwind CSS，并遵循减少动画设置。"]
-        : []),
-      `<div style={{ background: ${JSON.stringify(background(icon, iconColor))}, padding: 16 }}>`,
-      `  <div style={{ opacity: ${appearance.muted ? opacity : 1}, filter: "${appearance.muted ? "grayscale(1)" : "none"}" }}>`,
-      `    <div${pulse ? ' className="motion-safe:animate-pulse"' : ""}>`,
-      "      <CartoonLoader",
-      `        visualStyle="${icon.style}"`,
-      `        shape="${icon.value}"`,
-      `        status="${iconScene}"`,
-      `        size={${standardSize}}`,
-      ...(strokeWidth === undefined ? [] : [`        strokeWidth={${strokeWidth}}`]),
-      `        nonScalingStroke={${nonScalingStroke}}`,
-      `        color=${JSON.stringify(iconColor)}`,
-      `        animated={${appearance.animated && iconScene !== "error"}}`,
-      "        showLabel={false}",
-      `        label=${JSON.stringify(icon.label)}`,
-      "      />",
-      "    </div>",
-      "  </div>",
-      "</div>",
-    ].join("\n");
+    const site = icon.style === "website";
+    const art = previewArtwork({
+      icon, appearance, scene: scene === "all" ? icon.scenes[0] : scene,
+      size: site ? siteSize : standardSize, color: iconColor, opacity: opacityFor(icon),
+      strokeWidth, nonScalingStroke, level: icon.kind === "common" && icon.name === "priority" ? priorityLevel : undefined,
+      backgroundColor: !site && hasBackground(icon) ? backgroundSwatch(icon, iconColor) : undefined,
+      websitePalette: site ? sitePalettes[icon.name] ?? icon.palette : undefined,
+    });
+    return [libraryIconImport(art.component), "", "export default function ExampleIcon() {",
+      "  return (" + art.jsx() + ");", "}"].join("\n");
   }
   const code = current ? buildCode(current, currentColor) : "";
 

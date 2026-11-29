@@ -1,7 +1,7 @@
 import { useEffectEvent, useId, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import { CommonIcon } from "../CommonIcon";
-import type { CommonIconName } from "../CommonIcon";
+import { IconGlyph } from "../../shared/icons/IconGlyph";
+import type { CommonIconName } from "../../shared/icons/commonIconCatalog";
 import styles from "./ScrollArea.module.css";
 
 export interface ScrollAreaProps {
@@ -148,7 +148,7 @@ export function ScrollArea({ children, label = "滚动内容", heading, height =
       </div>
       <div ref={track} className={styles.rail} aria-hidden="true"><div ref={thumb} className={styles.thumb}>
         {variant === "icon" && <span className={styles.glyph} data-plate={pressed ? pressedShape : undefined}>
-          <CommonIcon name={pressed && pressedIcon ? pressedIcon : icon} size={Math.max(14, Math.min(32, iconSize))} />
+          <IconGlyph name={pressed && pressedIcon ? pressedIcon : icon} size={Math.max(14, Math.min(32, iconSize))} />
         </span>}
       </div></div>
     </div>

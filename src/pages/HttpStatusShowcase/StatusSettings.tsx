@@ -2,8 +2,8 @@ import { useId, useState } from "react";
 import { Button, Input, Segmented } from "antd";
 import { DropdownSelect, httpStatusCodes, httpStatusPresets, useAppTheme } from "../../uiComponents";
 import type { HttpStatusAppearance, HttpStatusCode } from "../../uiComponents";
-import { IconColorPicker } from "../IconLibrary/IconColorPicker";
-import { IconPicker } from "./IconPicker";
+import { IconColorPicker } from "../../components/IconPicker/IconColorPicker";
+import { IconPicker } from "../../components/IconPicker/IconPicker";
 import { defaultChoice } from "./configuration";
 import type { ArtSource, PageSettings } from "./configuration";
 

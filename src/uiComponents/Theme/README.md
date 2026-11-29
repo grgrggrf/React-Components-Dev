@@ -2,7 +2,7 @@
 
 用途：提供独立的太阳／月亮动画按钮，以及可配置的白天／黑夜主题。支持手动、本地时间、服务器时间、系统外观四种切换方式。
 
-组件复用 Ant Design 的 ConfigProvider 和配色算法；动画使用原生按钮与 CSS，无新增依赖。复制整个 `Theme` 文件夹即可用于支持 CSS Modules 的 React + TypeScript + Ant Design 项目，不依赖本项目的 store、路由、请求封装或其他公共组件。服务器请求通过回调注入。
+组件复用 Ant Design 的 ConfigProvider 和配色算法，动画使用原生按钮与 CSS。在支持 CSS Modules 的 React + TypeScript + Ant Design 项目中保留 `src/uiComponents/Theme` 和 `src/utils/clampFinite` 的相对位置即可接入。服务器时间请求通过回调注入。
 
 ## 在本项目中使用
 

@@ -5,7 +5,7 @@ import { DropdownSelect, ResponsiveTabs, SearchInput } from "../../uiComponents"
 import type { SearchInputProps, SearchVariant } from "../../uiComponents";
 import { getSearchSuggestions, mockSearch } from "../../mocks/search";
 import { buildSearchCode } from "./searchCode";
-import { IconColorPicker } from "../IconLibrary/IconColorPicker";
+import { IconColorPicker } from "../../components/IconPicker/IconColorPicker";
 
 const variants: { value: SearchVariant; label: string }[] = [
   { value: "basic", label: "基础型" }, { value: "pill", label: "胶囊型" },
@@ -41,7 +41,10 @@ export default function SearchShowcase() {
   const request = useMutation({ mutationFn: mockSearch });
   const suggestions = getSearchSuggestions(value);
   const settings = { variant, placeholder, size, color, allowClear, showIcon, iconPosition, showButton, buttonPosition, buttonText, disabled, enableShortcut,
-    ...(enableShortcut && { shortcutBackgroundColor, shortcutTextColor }) };
+    ...(enableShortcut && {
+      shortcutBackgroundColor: shortcutBackgroundColor ?? token.colorFillSecondary,
+      shortcutTextColor: shortcutTextColor ?? token.colorTextSecondary,
+    }) };
   const code = buildSearchCode(settings, value);
   /** 每次输入新关键词，自动释放上一轮搜索状态，再由当前文字生成联想列表。 */
   function resetSearchState(nextValue: string) {

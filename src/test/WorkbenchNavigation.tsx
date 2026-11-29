@@ -4,7 +4,10 @@ import { CommonIcon, SearchInput, ThemeToggle, useAppTheme } from "../uiComponen
 import { createSearchIndex } from "../utils/search/createSearchIndex";
 import { categoryColors, showcaseCatalog, type ShowcaseEntry } from "../routes/showcaseCatalog";
 
-const categories = Object.keys(categoryColors) as ShowcaseEntry["category"][];
+const categories = (Object.keys(categoryColors) as ShowcaseEntry["category"][]).filter(
+  category => showcaseCatalog.some(item => item.category === category),
+);
+const brandLink = showcaseCatalog.some(item => item.path === "/theme") ? "/theme" : "/";
 const index = createSearchIndex(showcaseCatalog, {
   getText: item => item.label,
   getAliases: item => [item.path.slice(1), item.category, ...(item.aliases ?? [])],
@@ -46,7 +49,7 @@ export default function WorkbenchNavigation({ active }: { active: ShowcaseEntry 
     onKeyDown={event => { if (open && event.key === "Escape") { event.preventDefault(); close(); } }}
     onBlur={event => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
     <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-3 sm:px-5 lg:grid lg:grid-cols-[1fr_minmax(16rem,38%)_1fr]">
-      <Link to="/theme" aria-label="组件工作台，进入主题设置" onClick={() => setOpen(false)}
+      <Link to={brandLink} aria-label={brandLink === "/theme" ? "组件工作台，进入主题设置" : "组件工作台首页"} onClick={() => setOpen(false)}
         className="inline-flex w-fit items-center gap-2 font-semibold text-app-heading">
         <CommonIcon name="site-workbench" size={24} />组件工作台
       </Link>

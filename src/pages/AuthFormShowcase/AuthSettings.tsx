@@ -1,9 +1,9 @@
 import { useId } from "react";
 import { Button, Popover } from "antd";
 import { CommonIcon } from "../../uiComponents/CommonIcon";
-import { IconPicker } from "../HttpStatusShowcase/IconPicker";
-import { getLibraryIcon } from "../HttpStatusShowcase/libraryArtwork";
-import { IconColorPicker } from "../IconLibrary/IconColorPicker";
+import { IconPicker } from "../../components/IconPicker/IconPicker";
+import { getLibraryIcon } from "../../components/IconPicker/libraryArtwork";
+import { IconColorPicker } from "../../components/IconPicker/IconColorPicker";
 import {
   actionNames,
   buttonIcons,

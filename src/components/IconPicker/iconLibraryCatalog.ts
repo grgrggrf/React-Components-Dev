@@ -1,7 +1,7 @@
 import { commonIconCatalog, loaderCatalog, loaderStyles } from "../../uiComponents";
 import type { CommonIconCategory, LoaderStatus, FloatingIconName, FloatingIconStyle } from "../../uiComponents";
-import { createSearchIndex } from "../../utils";
-import type { SearchIndex } from "../../utils";
+import { createSearchIndex } from "../../utils/search/createSearchIndex";
+import type { SearchIndex } from "../../utils/search/createSearchIndex";
 
 export type IconScene = LoaderStatus | "common" | "floating" | Exclude<CommonIconCategory, "website">;
 export const iconGroups = { ...loaderStyles, website: { label: "网站图标" }, anime: { label: "动漫" }, chibi: { label: "Q版" } };

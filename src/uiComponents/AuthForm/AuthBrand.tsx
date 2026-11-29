@@ -1,8 +1,10 @@
 import { useEffect, useRef } from "react";
-import { CommonIcon, commonIconCatalog, isWebsiteIcon } from "../CommonIcon";
-import { CartoonLoader, loaderCatalog } from "../CartoonLoader";
-import { FloatingIcon } from "../FloatingActionButton/FloatingIcon";
-import type { FloatingIconName, FloatingIconStyle } from "../FloatingActionButton/FloatingIcon";
+import { IconGlyph } from "../../shared/icons/IconGlyph";
+import { commonIconCatalog, isWebsiteIcon } from "../../shared/icons/commonIconCatalog";
+import { LoaderGlyph } from "../../shared/loader/LoaderGlyph";
+import { loaderCatalog } from "../../shared/loader/loaderCatalog";
+import { FloatingIcon } from "../../shared/floatingIcons/FloatingIcon";
+import type { FloatingIconName, FloatingIconStyle } from "../../shared/floatingIcons/FloatingIcon";
 import type { AuthConfig } from "./config";
 
 function Portrait({
@@ -63,7 +65,7 @@ export function AuthBrand({ brand }: { brand: AuthConfig["brand"] }) {
   if (entry && "src" in entry) return <Portrait {...brand} src={entry.src} />;
   if (entry && id.startsWith("common-"))
     return (
-      <CommonIcon
+      <IconGlyph
         name={entry.name}
         size={size}
         visualStyle={id.startsWith("common-cartoon-") ? "cartoon" : "business"}
@@ -76,7 +78,7 @@ export function AuthBrand({ brand }: { brand: AuthConfig["brand"] }) {
   const loader = loaderCatalog.find((x) => x.value === id);
   if (loader)
     return (
-      <CartoonLoader
+      <LoaderGlyph
         shape={loader.value}
         visualStyle={loader.style}
         status={loader.scenes[0]}

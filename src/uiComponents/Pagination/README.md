@@ -15,7 +15,7 @@
 
 ## 懒加载
 
-`LazyPagination` 使用 TanStack Query，渲染在 `QueryClientProvider` 内。本项目入口已配置。传入 `batchSize`、`queryKey`、`loadPage`、`itemKey` 和 `renderItem`。可选的 `total` 用于展示总量，`maxHeight` 控制列表滚动区域的高度。
+`LazyPagination` 使用 TanStack Query。提供 `QueryClientProvider` 时会复用项目的查询客户端，独立使用时组件会创建自己的客户端。传入 `batchSize`、`queryKey`、`loadPage`、`itemKey` 和 `renderItem`。可选的 `total` 用于展示总量，`maxHeight` 控制列表滚动区域的高度。
 
 - `trigger="auto"` 在底部进入可视区域时追加，首批未填满时继续加载。设为 `manual` 则显示「加载更多」。
 - `loadPage(offset, limit, signal)` 返回包含 `items` 和 `nextOffset` 的 Promise。首批从 0 开始，后续使用接口返回的偏移量，结束时返回 `nextOffset: null`。将 signal 传给实际请求以支持取消。

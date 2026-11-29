@@ -39,7 +39,7 @@
 
 联想型的自定义 Input 由 AutoComplete 注入 value 和 onChange，不能显式传 undefined 覆盖它们。候选只按组件当前 text 筛选一次；空字符串恢复传入的完整 suggestions，输入新关键词后重新筛选。清空事件同时通知页面移除旧搜索结果。
 
-测试页入口 /search，使用 Mock 数据和 TanStack Query 演示加载与结果；复制代码需放在 QueryClientProvider 内，本项目已有 QueryProvider。
+测试页入口为 `/search`。复制的 TSX 带有示例数据。它复用宿主已有的 `QueryClientProvider`，独立使用时自行提供查询客户端。示例通过 `utils/search/createSearchIndex.ts` 和 `pinyin-pro` 提供拼音与别名搜索。
 
 测试页默认展示联想型，输入 `xg`、`xigua` 或 `watermelon` 可看到西瓜相关建议。页面使用 `src/utils/search/createSearchIndex.ts` 预生成名称和别名的拼音索引，通过 `filterSuggestions={false}` 展示匹配结果。通用接入方式见 [搜索算法文档](../../utils/search/README.md)。
 

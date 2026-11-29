@@ -13,7 +13,7 @@ const glyphs = { star: "星星", leaf: "叶子", rocket: "火箭" };
 const shapes = { pill: "胶囊", rounded: "圆角矩形", square: "直角矩形" };
 const plates = { same: "沿用原样", circle: "圆形底托", rounded: "圆角方形底托", diamond: "菱形底托" };
 const pressedGlyphs = { same: "沿用原图标", ...glyphs };
-const baseCode = previewSource.replaceAll('"../../uiComponents"', '"./uiComponents"');
+const baseCode = previewSource.replaceAll('from "../../uiComponents/', 'from "./uiComponents/');
 const row = "flex items-center justify-between gap-2";
 
 function Choice<T extends string>({ label, options, value, onChange }: {

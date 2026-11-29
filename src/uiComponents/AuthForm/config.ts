@@ -1,4 +1,4 @@
-import type { CommonIconName } from "../CommonIcon";
+import type { CommonIconName } from "../../shared/icons/commonIconCatalog";
 
 export const actionNames = { login: "登录", register: "注册账号", sendCode: "获取验证码" };
 export const channelNames = {
@@ -37,7 +37,7 @@ export const buttonIcons = {
   lock: "锁",
   smartphone: "手机",
   user: "用户",
-} satisfies Partial<Record<CommonIconName | "none", string>>;
+} satisfies Partial<Record<IconGlyphName | "none", string>>;
 
 export type AuthAction = keyof typeof actionNames;
 export type AuthMode = Exclude<AuthAction, "sendCode">;

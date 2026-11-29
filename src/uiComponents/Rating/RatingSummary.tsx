@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { CommonIcon } from "../CommonIcon";
+import { IconGlyph } from "../../shared/icons/IconGlyph";
 import styles from "./Rating.module.css";
 
 export interface RatingSummaryOptions {
@@ -24,11 +24,11 @@ export function RatingSummary({ summary, label, className, style }: {
   const people = Number.isFinite(ratingCount) ? Math.max(0, Math.min(Number.MAX_SAFE_INTEGER, Math.trunc(ratingCount))) : 0;
   return <div role="group" aria-label={label ?? "评分摘要"} className={`${styles.summary} ${className ?? ""}`} style={style}>
     {showScore && <div className={styles.summaryRow} data-side={summary.scoreSide} style={{ color: summary.scoreColor ?? "#ff9945" }}>
-      {scoreIcon !== "none" && <CommonIcon name={scoreIcon} color="currentColor" size={17} className={scoreIcon === "star" ? styles.solidStar : undefined} />}
+      {scoreIcon !== "none" && <IconGlyph name={scoreIcon} color="currentColor" size={17} className={scoreIcon === "star" ? styles.solidStar : undefined} />}
       <span><b>{score.toFixed(1)}</b>分</span>
     </div>}
     {showCount && <div className={styles.summaryRow} data-side={summary.countSide} style={{ color: summary.countColor ?? "var(--app-secondary, #59616d)" }}>
-      {countIcon !== "none" && <CommonIcon name={countIcon} color="currentColor" size={14} />}
+      {countIcon !== "none" && <IconGlyph name={countIcon} color="currentColor" size={14} />}
       <span>{people}人评分</span>
     </div>}
   </div>;

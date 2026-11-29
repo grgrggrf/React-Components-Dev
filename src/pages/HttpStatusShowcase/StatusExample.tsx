@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button, Result } from "antd";
-import { HttpStatusPage, httpStatusPresets } from "../../uiComponents";
-import type { HttpStatusPageProps } from "../../uiComponents";
+import { HttpStatusPage, type HttpStatusPageProps } from "../../uiComponents/HttpStatusPage/HttpStatusPage";
+import { httpStatusPresets } from "../../uiComponents/HttpStatusPage/presets";
 
 type Outcome = { title: string; description: string; items?: string[]; next?: "login" | "account" };
 const workspace: Outcome = { title: "我的工作台", description: "项目和最近访问的内容已就绪。", items: ["团队项目", "组件开发指南"] };
@@ -48,6 +48,8 @@ export function StatusExample(props: Omit<HttpStatusPageProps, "onAction">) {
       </Button>}
       <Button onClick={() => setOutcome(undefined)}>返回状态页</Button>
     </div>}>
-    {outcome.items && <ul>{outcome.items.map(item => <li key={item}>{item}</li>)}</ul>}
+    {outcome.items && <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
+      {outcome.items.map(item => <li key={item}>{item}</li>)}
+    </ul>}
   </Result>;
 }

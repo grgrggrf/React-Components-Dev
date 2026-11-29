@@ -2,7 +2,7 @@ import { useEffect, useId, useImperativeHandle, useRef, useState } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
 import { Button, Modal } from "antd";
 import { useForm } from "react-hook-form";
-import { CommonIcon } from "../CommonIcon";
+import { IconGlyph } from "../../shared/icons/IconGlyph";
 import { AuthBrand } from "./AuthBrand";
 import { ChallengePanel } from "./ChallengePanel";
 import type { ManagedProps } from "./ChallengePanel";
@@ -29,7 +29,7 @@ const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const isEmail = (v: string) => emailPattern.test(v.trim());
 const errText = (e: unknown) => (e instanceof Error ? e.message : "操作失败，请重试。");
 function Icon({ name, size = 17 }: { name: IconName; size?: number }) {
-  return name === "none" ? null : <CommonIcon name={name} size={size} />;
+  return name === "none" ? null : <IconGlyph name={name} size={size} />;
 }
 function strategy(policy: AuthPolicy) {
   return JSON.stringify([policy.mode, policy.mode === "random" ? policy.pool : policy.fixed]);
@@ -565,19 +565,32 @@ export function AuthForm({
     );
   }
   const variables = {
+    "--surface": "light-dark(#fff, #192724)",
+    "--muted": "light-dark(#526b62, #b1c2ba)",
+    "--line": "light-dark(#c5d3cd, #536a60)",
+    "--wash": "light-dark(#f2f6f4, #253530)",
+    "--auth-focus": "light-dark(#39796a, #9adebc)",
+    "--auth-mobile-brand-bg": "light-dark(#fff0df, #382c26)",
+    "--auth-mobile-brand-ink": "light-dark(#99471f, #ffbd98)",
+    "--auth-paper-brand-ink": "light-dark(#63508d, #cbbbf1)",
+    "--auth-link": "light-dark(var(--accent), #b7d9c9)",
+    "--auth-action-ink": "light-dark(var(--accent), #e5ede8)",
+    "--auth-error-surface": "light-dark(#fff1ee, #482925)",
+    "--auth-rail-marker": "light-dark(#182d28, #f9db83)",
     "--edge": a.borderColor || undefined,
     "--edge-width": a.width + "px",
     "--edge-style": a.border,
     "--radius": a.radius + "px",
-    "--ink": a.text || undefined,
+    "--ink": a.text || "light-dark(#193731, #ecf4f1)",
     "--field-bg": a.fieldBg || undefined,
-    "--error": v.color || undefined,
+    "--error": v.color || "light-dark(#a13c34, #ffaea4)",
     "--error-bg": v.bg || undefined,
     "--shade": policy?.mask ? policy.maskOpacity / 100 : 0,
   } as CSSProperties;
   const gate = panel && active && (
     <div
       className={styles.gate}
+      style={variables}
       ref={gateContainer}
       tabIndex={-1}
       role="group"
@@ -706,7 +719,7 @@ export function AuthForm({
         mask={{ enabled: policy?.mask ?? false, closable: false, blur: false }}
         styles={{ mask: { backgroundColor: "rgba(16,30,27," + (policy?.maskOpacity ?? 0) / 100 + ")" } }}
       >
-        <div style={variables}>{policy?.placement === "dialog" && gate}</div>
+        {policy?.placement === "dialog" && gate}
       </Modal>
       <Modal title="找回密码" open={resetOpen} onCancel={closeReset} footer={null}>
         {resetDone ? (
@@ -715,6 +728,7 @@ export function AuthForm({
           <form
             noValidate
             className={styles.recover}
+            style={variables}
             onSubmit={(e) => {
               e.preventDefault();
               void requestReset();

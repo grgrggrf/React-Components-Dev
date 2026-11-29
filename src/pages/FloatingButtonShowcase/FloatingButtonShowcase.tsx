@@ -54,7 +54,7 @@ export default function FloatingButtonShowcase() {
     menuDirection, menuDuration, defaultMenuFlipped: flipped,
     defaultPosition: position, defaultLocked: locked };
   const snippet = [
-    'import { FloatingActionButton } from "./uiComponents";', "",
+    'import { FloatingActionButton } from "./uiComponents/FloatingActionButton/FloatingActionButton";', "",
     "export default function FloatingShortcut() {", "  return <FloatingActionButton",
     ...Object.entries(config).map(([key, value]) => `    ${key}={${JSON.stringify(value)}}`),
     "  />;", "}",

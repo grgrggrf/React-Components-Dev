@@ -1,9 +1,9 @@
 import { useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import { CartoonLoader } from "../CartoonLoader";
+import { LoaderGlyph } from "../../shared/loader/LoaderGlyph";
 import type { CartoonLoadingButtonProps } from "./CartoonLoadingButton.types";
 import styles from "./CartoonLoadingButton.module.css";
-import { resolveLoaderShape } from "../CartoonLoader/loaderCatalog";
+import { resolveLoaderShape } from "../../shared/loader/loaderCatalog";
 
 /**
  * 卡通加载按钮：点击后立即禁用，等待 onAction 返回的 Promise 结束后恢复。
@@ -90,7 +90,7 @@ export function CartoonLoadingButton({
       >
         {showIcon && (
           <span aria-hidden="true" className={styles.icon}>
-            <CartoonLoader
+            <LoaderGlyph
               visualStyle={visualStyle}
               status={busy ? "loading" : "normal"}
               shape={resolveLoaderShape(visualStyle, iconShape, "loading")}

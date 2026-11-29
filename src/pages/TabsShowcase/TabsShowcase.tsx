@@ -37,7 +37,7 @@ export default function TabsShowcase() {
   const [addable, setAddable] = useState(true);
   const [copyFeedback, setCopyFeedback] = useState({ code: "", message: "" });
   const codeRef = useRef<HTMLElement>(null);
-  const nextId = useRef(0);
+  const [lastAddedId, setLastAddedId] = useState(0);
   const current = tabs.find((tab) => tab.key === editingKey);
   const settings = {
     variant,
@@ -50,7 +50,7 @@ export default function TabsShowcase() {
     tabBarGutter: gap,
     closable,
   };
-  const code = buildTabsCode(tabs, activeKey, settings, addable);
+  const code = buildTabsCode(tabs, activeKey, settings, addable, lastAddedId);
   const items = tabs.map((tab) => ({
     key: tab.key,
     label: tab.label,
@@ -80,12 +80,14 @@ export default function TabsShowcase() {
     }
   }
   function addTab() {
-    const key = "extra-" + ++nextId.current;
+    const id = lastAddedId + 1;
+    const key = "extra-" + id;
+    setLastAddedId(id);
     setTabs((previous) => [
       ...previous,
       {
         key,
-        label: "新标签 " + nextId.current,
+        label: "新标签 " + id,
         title: "新内容",
         content: "在这里放入业务组件。",
         disabled: false,

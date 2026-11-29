@@ -67,6 +67,12 @@ export function CommonIconArtwork({ entry, selected, visualStyle, level = "norma
     return <image className={styles.character} href={src} width="24" height="24" />;
   }
   const { name } = entry;
+  if (name === "circle-info" || name === "circle-x") return (
+    <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+      <circle cx="12" cy="12" r="9" />
+      {name === "circle-info" ? <path d="M12 11v5m0-8v.1" /> : <path d="m9 9 6 6m0-6-6 6" />}
+    </g>
+  );
   if (name === "award" || name === "users") return (
     <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       {name === "award" ? <><path d="m7.5 13-2 8 4-1.8 2 2.4 1-6m1-.5 1.8 6.3 1.8-2.4 3.8 1.7-2.5-8" /><circle cx="12" cy="8.5" r="6" /></> :

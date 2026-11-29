@@ -53,7 +53,7 @@ export default function LayoutShowcase() {
   };
   const code = [
     'import { ConfigProvider } from "antd";',
-    'import { ResponsiveLayout } from "./uiComponents";',
+    'import { ResponsiveLayout } from "./uiComponents/ResponsiveLayout";',
     "",
     `const theme = ${JSON.stringify(diagramTheme, null, 2)};`,
     "",

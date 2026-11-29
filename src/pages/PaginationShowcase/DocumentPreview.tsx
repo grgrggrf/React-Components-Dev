@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { CommonIcon, LazyPagination, Pagination } from "../../uiComponents";
-import type { PaginationProps } from "../../uiComponents";
+import type { CSSProperties } from "react";
+import { CommonIcon } from "../../uiComponents/CommonIcon";
+import { LazyPagination } from "../../uiComponents/Pagination/LazyPagination";
+import { Pagination, type PaginationProps } from "../../uiComponents/Pagination/Pagination";
 import { delay } from "../../utils/delay/delay";
 
 const groups = [
@@ -14,10 +16,32 @@ const documents = Array.from({ length: 24 }, (_, index) => {
   return { id: index + 1, name: group[Math.floor(index / groups.length) + 1], category: group[0] };
 });
 
+const muted = "var(--app-secondary, #64748b)";
+const primary = "var(--app-primary, #1677ff)";
+const styles = {
+  panel: {
+    minWidth: 0, overflow: "hidden", borderRadius: 12, border: "1px solid var(--app-border, #dce4ee)",
+    color: "var(--app-text, #26344a)", background: "var(--app-surface, #fff)",
+  },
+  header: { display: "flex", justifyContent: "space-between", alignItems: "center", padding: "1rem" },
+  title: { margin: 0, fontSize: "1rem", fontWeight: 600 },
+  badge: { borderRadius: 999, padding: ".25rem .5rem", color: primary, background: "var(--app-selected, #e6f4ff)" },
+  columns: {
+    display: "flex", justifyContent: "space-between", padding: ".5rem 1rem", fontSize: ".75rem",
+    background: "var(--app-page, #f5f7fb)", color: muted,
+  },
+  list: { listStyle: "none", margin: 0, padding: 0 },
+  row: {
+    display: "flex", alignItems: "center", justifyContent: "space-between", gap: ".75rem",
+    minHeight: "3rem", padding: ".5rem 1rem", boxSizing: "border-box", borderBottom: "1px solid var(--app-divider, #e8edf4)",
+  },
+  name: { display: "flex", alignItems: "center", gap: ".5rem" },
+} satisfies Record<string, CSSProperties>;
+
 function documentRow(doc: (typeof documents)[number]) {
-  return <div className="flex min-h-12 items-center justify-between gap-3 border-b border-app-divider px-4 py-2">
-    <span className="flex items-center gap-2"><CommonIcon name="file" size={16} className="text-app-primary" />{doc.name}</span>
-    <small className="shrink-0 text-app-secondary">{doc.category}</small>
+  return <div style={styles.row}>
+    <span style={styles.name}><CommonIcon name="file" size={16} color={primary} />{doc.name}</span>
+    <small style={{ flexShrink: 0, color: muted }}>{doc.category}</small>
   </div>;
 }
 
@@ -36,16 +60,16 @@ type DocumentSettings =
 export function DocumentPreview(props: DocumentSettings) {
   const [page, setPage] = useState(1);
   const offset = props.mode === "basic" ? (page - 1) * props.pageSize : 0;
-  return <section className="min-w-0 overflow-hidden rounded-xl border border-app-border bg-app-surface">
-    <div className="flex items-center justify-between px-4 py-4">
-      <div><small className="text-app-secondary">工作空间</small><h2 className="font-semibold">设计文档</h2></div>
-      <small className="rounded-full bg-app-selected px-2 py-1 text-app-primary">{documents.length} 篇</small>
+  return <section style={styles.panel}>
+    <div style={styles.header}>
+      <div><small style={{ color: muted }}>工作空间</small><h2 style={styles.title}>设计文档</h2></div>
+      <small style={styles.badge}>{documents.length} 篇</small>
     </div>
-    <div className="flex justify-between bg-app-page px-4 py-2 text-xs text-app-secondary"><span>文档名称</span><span>所属分类</span></div>
+    <div style={styles.columns}><span>文档名称</span><span>所属分类</span></div>
     {props.mode === "lazy"
       ? <LazyPagination queryKey={["pagination-design-documents"]} batchSize={props.batchSize} trigger={props.trigger}
           total={documents.length} loadPage={loadDocuments} itemKey={doc => doc.id} renderItem={documentRow} />
-      : <><ul>{documents.slice(offset, offset + props.pageSize).map(doc => <li key={doc.id}>{documentRow(doc)}</li>)}</ul>
+      : <><ul style={styles.list}>{documents.slice(offset, offset + props.pageSize).map(doc => <li key={doc.id}>{documentRow(doc)}</li>)}</ul>
           <Pagination {...props} total={documents.length} page={page} onPageChange={setPage} /></>}
   </section>;
 }

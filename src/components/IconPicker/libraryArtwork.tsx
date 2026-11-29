@@ -1,8 +1,9 @@
 import type { CSSProperties, ReactElement } from "react";
-import { CartoonLoader, CommonIcon, FloatingIcon } from "../../uiComponents";
-import type { LoaderStatus, PriorityLevel, WebsiteIconPalette } from "../../uiComponents";
-import { iconLibraryCatalog } from "../IconLibrary/iconLibraryCatalog";
-import type { CatalogIcon } from "../IconLibrary/iconLibraryCatalog";
+import { CartoonLoader, type LoaderStatus } from "../../uiComponents/CartoonLoader";
+import { CommonIcon, type PriorityLevel, type WebsiteIconPalette } from "../../uiComponents/CommonIcon";
+import { FloatingIcon } from "../../uiComponents/FloatingActionButton/FloatingIcon";
+import { iconLibraryCatalog } from "./iconLibraryCatalog";
+import type { CatalogIcon } from "./iconLibraryCatalog";
 
 export interface IconChoice {
   id: CatalogIcon["value"];
@@ -21,6 +22,13 @@ export interface IconChoice {
 const icons = new Map<string, CatalogIcon>(iconLibraryCatalog.map(item => [item.value, item]));
 export const getLibraryIcon = (id: string) => icons.get(id);
 
+export function libraryIconImport(component: string) {
+  if (component === "FloatingIcon") return 'import { FloatingIcon } from "./uiComponents/FloatingActionButton/FloatingIcon";';
+  if (component === "CommonIcon" || component === "CartoonLoader")
+    return `import { ${component} } from "./uiComponents/${component}";`;
+  return "";
+}
+
 // 仅识别图标库生成的组件标签和字面量属性，不运行粘贴内容。
 export function readLibraryIcon(text: string): IconChoice | undefined {
   const exact = icons.get(text.trim());
@@ -29,11 +37,11 @@ export function readLibraryIcon(text: string): IconChoice | undefined {
   if (!tag) return;
   const attrs = tag[2];
   function attr(name: string) {
-    const match = attrs.match(new RegExp("\\b" + name + "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|\\{\\s*([\\w.#-]+)\\s*\\})"));
+    const match = attrs.match(new RegExp("\\b" + name + "\\s*=\\s*(?:\\{\\s*)?(?:\"([^\"]*)\"|'([^']*)'|([\\w.#-]+))"));
     return match?.[1] ?? match?.[2] ?? match?.[3];
   }
   function property(name: string) {
-    return text.match(new RegExp("\\b" + name + "\\s*:\\s*[\"']([^\"']+)[\"']"))?.[1];
+    return text.match(new RegExp("\\b" + name + "[\"']?\\s*:\\s*[\"']([^\"']+)[\"']"))?.[1];
   }
   function color(value?: string) {
     return value && CSS.supports("color", value) ? value : undefined;
@@ -53,7 +61,7 @@ export function readLibraryIcon(text: string): IconChoice | undefined {
 
   const level = attr("level");
   const status = attr("status");
-  const opacity = number(attr("unselectedOpacity") ?? text.match(/\bopacity:\s*([\d.]+)/)?.[1]);
+  const opacity = number(attr("unselectedOpacity") ?? text.match(/\bopacity["']?\s*:\s*([\d.]+)/)?.[1]);
   const palette: Partial<WebsiteIconPalette> = {};
   for (const key of ["lightOutline", "lightAccent", "lightDetail", "darkOutline", "darkAccent", "darkDetail"] as const) {
     const value = color(property(key));
@@ -63,7 +71,7 @@ export function readLibraryIcon(text: string): IconChoice | undefined {
     id: item.value, color: color(attr("color") ?? property("color")),
     background: color(attr("backgroundColor") ?? property("background")),
     selected: attr("selected") === undefined ? !text.includes("grayscale(1)") : attr("selected") !== "false",
-    opacity, animated: attr("animated") === "true", pulse: text.includes("motion-safe:animate-pulse"),
+    opacity, animated: attr("animated") === "true", pulse: attr("pulse") === "true" || text.includes("motion-safe:animate-pulse"),
     strokeWidth: number(attr("strokeWidth")), nonScalingStroke: attr("nonScalingStroke") === "true",
     level: level === "low" || level === "normal" || level === "high" ? level : undefined,
     status: status === "normal" || status === "loading" || status === "error" ? status : undefined,
@@ -76,8 +84,8 @@ function jsxAttributes(props: object) {
     .map(([name, value]) => name + "={" + JSON.stringify(value) + "}").join(" ");
 }
 
-function artwork(node: ReactElement, component: string, props: object, style?: CSSProperties, pulse?: boolean) {
-  const wrapper = { style, className: pulse ? "motion-safe:animate-pulse" : undefined };
+function artwork(node: ReactElement, component: string, props: object, style?: CSSProperties, label?: string) {
+  const wrapper = { style, role: label ? "img" : undefined, "aria-label": label };
   return {
     node: style ? <span {...wrapper}>{node}</span> : node,
     component,
@@ -88,23 +96,23 @@ function artwork(node: ReactElement, component: string, props: object, style?: C
   };
 }
 
-export function libraryArtwork(item: CatalogIcon, choice: IconChoice, size: number) {
-  const base = { size, animated: choice.animated ?? false, label: item.label };
+export function libraryArtwork(item: CatalogIcon, choice: IconChoice, size: number, label = item.label) {
+  const base = { size, animated: choice.animated ?? false, label };
   const color = choice.color ?? item.color;
   const stroke = { strokeWidth: choice.strokeWidth, nonScalingStroke: choice.nonScalingStroke };
   if (item.kind === "floating") {
-    const props = { name: item.name, variant: item.variant };
+    const props = { name: item.name, variant: item.variant, pulse: choice.pulse };
     return artwork(<FloatingIcon {...props} />, "FloatingIcon", props, {
       display: "inline-flex", fontSize: size, color, background: choice.background, opacity: choice.opacity,
-    }, choice.pulse);
+    }, label);
   }
   if (item.kind === "loader") {
-    const props = { ...base, ...stroke, visualStyle: item.style, shape: item.value, color,
+    const props = { ...base, ...stroke, visualStyle: item.style, shape: item.value, color, pulse: choice.pulse,
       status: choice.status ?? item.scenes[0], showLabel: false, display: "inline" as const };
     return artwork(<CartoonLoader {...props} />, "CartoonLoader", props, {
       display: "inline-flex", background: choice.background, opacity: choice.opacity,
       filter: choice.selected === false ? "grayscale(1)" : undefined,
-    }, choice.pulse);
+    });
   }
   const props = { ...base, ...stroke, name: item.name, visualStyle: item.style === "cartoon" ? "cartoon" as const : "business" as const,
     selected: choice.selected, unselectedOpacity: choice.opacity, color: item.style === "website" ? undefined : color,

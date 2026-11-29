@@ -2,11 +2,7 @@
 .gate,
 .recover {
   --accent: #216655;
-  --surface: light-dark(#fff, #192724);
-  --muted: light-dark(#526b62, #b1c2ba);
-  --line: light-dark(#c5d3cd, #536a60);
-  --wash: light-dark(#f2f6f4, #253530);
-  color: var(--ink, light-dark(#193731, #ecf4f1));
+  color: var(--ink);
   font:
     14px/1.5 "DM Sans",
     "Microsoft YaHei",
@@ -14,8 +10,19 @@
     sans-serif;
   min-width: 0;
 }
-.card {
+:where(.card, .gate, .recover),
+:where(.card, .gate, .recover) * {
   box-sizing: border-box;
+}
+:where(.card, .gate, .recover) :where(button, input, select) {
+  margin: 0;
+  font: inherit;
+  letter-spacing: inherit;
+}
+:where(.recover) p {
+  margin: 0;
+}
+.card {
   width: min(100%, 455px);
   background: var(--surface);
   border: var(--edge-width, 1px) var(--edge-style, solid) var(--edge, var(--line));
@@ -43,7 +50,7 @@
 }
 .card :focus-visible,
 .gate :focus-visible {
-  outline: 2px solid light-dark(#39796a, #9adebc);
+  outline: 2px solid var(--auth-focus);
   outline-offset: 2px;
 }
 .brand {
@@ -95,13 +102,13 @@
   clip-path: polygon(25% 100%, 51% 54%, 63% 72%, 79% 37%, 100% 73%, 100% 100%);
 }
 .card[data-preset="mobile"] .brand {
-  background: light-dark(#fff0df, #382c26);
-  color: light-dark(#99471f, #ffbd98);
+  background: var(--auth-mobile-brand-bg);
+  color: var(--auth-mobile-brand-ink);
 }
 .card[data-preset="paper"] .brand {
   border-top: 5px solid #735d9b;
   border-bottom: 1px solid var(--line);
-  color: light-dark(#63508d, #cbbbf1);
+  color: var(--auth-paper-brand-ink);
   font-family: Georgia, "Songti SC", serif;
 }
 .body {
@@ -197,7 +204,7 @@
   outline-offset: 1px;
 }
 .inputShell[data-invalid="true"] {
-  border-color: var(--error, light-dark(#a13c34, #ffaea4));
+  border-color: var(--error);
 }
 .inputShell input,
 .edit {
@@ -232,7 +239,7 @@
   padding: 2px;
   background: transparent;
   border: 0;
-  color: light-dark(var(--accent), #b7d9c9);
+  color: var(--auth-link);
   font-size: 12px;
 }
 .action {
@@ -253,11 +260,11 @@
 }
 .action[data-kind="outline"] {
   border-color: var(--accent);
-  color: light-dark(var(--accent), #e5ede8);
+  color: var(--auth-action-ink);
   background: transparent;
 }
 .action[data-kind="soft"] {
-  color: light-dark(var(--accent), #e5ede8);
+  color: var(--auth-action-ink);
   background: color-mix(in srgb, var(--accent) 16%, var(--surface));
 }
 .inputRow .action {
@@ -285,13 +292,13 @@
 .error,
 .recover p[role="alert"],
 .challenge p[role="alert"] {
-  color: var(--error, light-dark(#a13c34, #ffaea4));
+  color: var(--error);
   font-size: 13px;
 }
 .error[data-look="bubble"],
 .error[data-look="banner"] {
   padding: 6px 9px;
-  background: var(--error-bg, light-dark(#fff1ee, #482925));
+  background: var(--error-bg, var(--auth-error-surface));
   border-radius: 6px;
 }
 .error[data-look="bubble"] {
@@ -409,10 +416,12 @@
   top: 0;
   bottom: 0;
   width: 3px;
-  background: light-dark(#182d28, #f9db83);
+  background: var(--auth-rail-marker);
 }
 .letters {
   display: block;
+  max-width: 100%;
+  height: auto;
   text-align: center;
   padding: 8px;
   letter-spacing: 0.4em;

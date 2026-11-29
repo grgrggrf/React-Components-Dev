@@ -1,9 +1,9 @@
 import type { CSSProperties } from "react";
-import type { CartoonLoaderProps } from "../CartoonLoader";
+import type { LoaderGlyphProps } from "../../shared/loader/LoaderGlyph.types";
 
 export interface CartoonLoadingButtonProps {
   /** 图标风格分类，默认 cartoon；支持 business。 */
-  visualStyle?: CartoonLoaderProps["visualStyle"];
+  visualStyle?: LoaderGlyphProps["visualStyle"];
   /** 点击操作。返回请求 Promise，按钮会等待其结束后解除禁用。 */
   onAction: () => unknown | Promise<unknown>;
   /** 可选的外部加载状态，与内部异步状态共同控制禁用。 */
@@ -19,8 +19,8 @@ export interface CartoonLoadingButtonProps {
   labelFontSize?: CSSProperties["fontSize"];
   labelFontFamily?: CSSProperties["fontFamily"];
   labelOpacity?: number;
-  iconShape?: CartoonLoaderProps["shape"];
-  iconSize?: CartoonLoaderProps["size"];
+  iconShape?: LoaderGlyphProps["shape"];
+  iconSize?: LoaderGlyphProps["size"];
   iconColor?: string;
   accentColor?: string;
   animated?: boolean;

@@ -32,8 +32,7 @@ function usage(config: ProgressBarProps, current: number) {
   const adjustable = interactive || config.mode === "measured" || config.mode === "stages";
   const lines = [
     'import { useState } from "react";',
-    'import { ProgressBar } from "./uiComponents";',
-    ...(task ? ['import type { ProgressTaskStatus } from "./uiComponents";'] : []),
+    `import { ProgressBar${task ? ", type ProgressTaskStatus" : ""} } from "./uiComponents/ProgressBar/ProgressBar";`,
     "", "export default function ProgressExample() {",
   ];
   if (adjustable) lines.push(`  const [value, setValue] = useState(${current});`);

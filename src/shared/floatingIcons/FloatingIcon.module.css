@@ -1,0 +1,4 @@
+@media (prefers-reduced-motion: no-preference) {
+  .pulse { animation: pulse 2s ease-in-out infinite; }
+}
+@keyframes pulse { 50% { opacity: .5; } }

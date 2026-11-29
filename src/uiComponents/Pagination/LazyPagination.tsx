@@ -1,6 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import type { Key, ReactNode } from "react";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { QueryClient, QueryClientContext, QueryClientProvider, useInfiniteQuery } from "@tanstack/react-query";
 import { Button } from "antd";
 import styles from "./Pagination.module.css";
 
@@ -15,7 +15,14 @@ export interface LazyPaginationProps<T> {
   total?: number;
 }
 
-export function LazyPagination<T>({ queryKey, batchSize, trigger = "auto", loadPage, itemKey, renderItem,
+export function LazyPagination<T>(props: LazyPaginationProps<T>) {
+  const sharedClient = useContext(QueryClientContext);
+  const [client] = useState(() => sharedClient ?? new QueryClient());
+  if (sharedClient) return <LazyList {...props} />;
+  return <QueryClientProvider client={client}><LazyList {...props} /></QueryClientProvider>;
+}
+
+function LazyList<T>({ queryKey, batchSize, trigger = "auto", loadPage, itemKey, renderItem,
   maxHeight = 220, total }: LazyPaginationProps<T>) {
   const limit = Number.isSafeInteger(batchSize) && batchSize > 0 ? batchSize : 1;
   const viewport = useRef<HTMLDivElement>(null);
