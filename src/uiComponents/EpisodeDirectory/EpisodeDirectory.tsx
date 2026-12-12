@@ -2,9 +2,8 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
 import VirtualList from "@rc-component/virtual-list";
 import type { ListRef } from "@rc-component/virtual-list";
-import { DropdownSelect } from "../DropdownSelect";
-import { Pagination } from "../Pagination/Pagination";
-import { IconGlyph } from "../../shared/icons/IconGlyph";
+import { Pagination, Select } from "antd";
+import { MediaIcon } from "../../shared/icons/MediaIcon";
 import { defaultEpisodeBadges } from "./types";
 import type { EpisodeDirectoryProps, EpisodeItem, EpisodeOrder } from "./types";
 import { useEpisodeWindow } from "./useEpisodeWindow";
@@ -197,10 +196,11 @@ function DirectoryView(p: ViewProps) {
     "--ed-selected-text": p.selectedColor,
   } as CSSProperties;
   const scope = p.badges;
+  const currentPage = Math.floor(range.origin / chunk) + 1;
   return (
     <section className={styles.directory} style={theme} data-media={media} aria-label={p.title ?? heading}>
       <header className={styles.mast}>
-        <IconGlyph name="chapters" size={25} />
+        <MediaIcon name="chapters" size={25} />
         <div>
           <small>
             {heading} · 共 {total.toLocaleString()} {unit}
@@ -231,20 +231,20 @@ function DirectoryView(p: ViewProps) {
         {isLong && total > 0 && (
           <div className={styles.tools}>
             {bands > perArea && (
-              <DropdownSelect
+              <Select<number>
                 aria-label="分区"
-                animation="none"
-                width="auto"
+                transitionName=""
+                menuItemSelectedIcon="✓"
                 value={area}
                 options={ranges(0, Math.ceil(bands / perArea), bandSize * perArea)}
                 onChange={(v) => openBand(v, bandSize * perArea)}
               />
             )}
             {bands > 1 && (
-              <DropdownSelect
+              <Select<number>
                 aria-label="区间"
-                animation="none"
-                width="auto"
+                transitionName=""
+                menuItemSelectedIcon="✓"
                 value={band}
                 options={ranges(area * perArea, Math.min(perArea, bands - area * perArea), bandSize)}
                 onChange={(v) => openBand(v, bandSize)}
@@ -385,15 +385,23 @@ function DirectoryView(p: ViewProps) {
           </div>
         ) : (
           total > chunk && (
-            <Pagination
-              total={total}
-              pageSize={chunk}
-              page={Math.floor(range.origin / chunk) + 1}
-              onPageChange={(page) => navigate((page - 1) * chunk)}
-              navigation="text"
-              previousLabel="上一页"
-              nextLabel="下一页"
-            />
+            <nav aria-label="分页" className={styles.pager}>
+              <small role="status">第 {range.origin + 1}–{Math.min(range.origin + chunk, total)} 条，共 {total} 条</small>
+              <Pagination
+                total={total}
+                pageSize={chunk}
+                current={currentPage}
+                onChange={(page) => navigate((page - 1) * chunk)}
+                showSizeChanger={false}
+                showLessItems
+                itemRender={(page, type, original) => {
+                  if (type === "page") return <span aria-current={page === currentPage ? "page" : undefined}>{page}</span>;
+                  if (type !== "prev" && type !== "next") return original;
+                  const label = type === "prev" ? "上一页" : "下一页";
+                  return <button type="button" tabIndex={-1} aria-label={label}>{label}</button>;
+                }}
+              />
+            </nav>
           )
         )}
         <footer className={styles.controls}>

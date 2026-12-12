@@ -59,7 +59,7 @@ export default function ProductReview() {
 
 ### 评分摘要
 
-在 `/rating` 选择「评分摘要」，可修改平均分、参与人数、两行文字颜色和图标位置，然后复制当前配置。摘要图标复用同级的 `CommonIcon` 目录。传入 `summary` 即开启只读摘要，适合展示接口返回的统计结果。
+在 `/rating` 选择「评分摘要」，可修改平均分、参与人数、两行文字颜色和图标位置，然后复制当前配置。摘要图标从 `src/shared/icons` 读取。传入 `summary` 即开启只读摘要，适合展示接口返回的统计结果。
 
 ```tsx
 import { Rating } from "./uiComponents/Rating";

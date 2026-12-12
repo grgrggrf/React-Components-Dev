@@ -46,7 +46,7 @@ import { axiosPost } from "./services/axios";
 | labelOpacity            | 1                    | 文字透明度，限制到 0–1                                         |
 | className               | 空                   | 最外层样式类                                                   |
 
-需要复制到其他项目时，同时复制 CartoonLoadingButton 和 CartoonLoader 文件夹，二者相对路径保持同级。依赖 React 和 CSS Modules，无需 Ant Design。
+独立迁移时复制 `src/uiComponents/CartoonLoadingButton` 和 `src/shared/loader`，保留相对路径。按钮直接使用共享加载图稿，宿主需要 React 和 CSS Modules 支持。
 
 ## 手动测试
 

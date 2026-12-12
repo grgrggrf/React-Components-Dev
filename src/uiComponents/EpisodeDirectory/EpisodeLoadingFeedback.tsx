@@ -1,7 +1,6 @@
 import { LoaderGlyph } from "../../shared/loader/LoaderGlyph";
 import { loaderCatalog } from "../../shared/loader/loaderCatalog";
-import { ResponsiveSkeleton } from "../ResponsiveSkeleton";
-import type { SkeletonRow } from "../ResponsiveSkeleton";
+import { Skeleton } from "antd";
 import type { EpisodeLoadingIndicator } from "./types";
 import styles from "./EpisodeDirectory.module.css";
 
@@ -43,23 +42,20 @@ export function EpisodeLoadingFeedback({
       1,
       Math.min(rows, Math.ceil(height / rowHeight), Math.ceil(count / columns)),
     );
-    const layout: SkeletonRow[] = Array.from({ length: visibleRows }, (_, r) => ({
-      blocks: Array.from({ length: Math.min(columns, count - r * columns) }, () => ({
-        shape: "rounded",
-        width: Math.max(1, Math.floor(columnWidth)),
-        height: rowHeight - 6,
-        radius: 8,
-      })),
-    }));
     return (
-      <ResponsiveSkeleton
-        variant="custom"
-        layout={layout}
-        gap={6}
-        rowGap={6}
-        label={text}
-        style={{ maxHeight: height, overflow: "hidden" }}
-      />
+      <div className={styles.skeleton} role="status" style={{
+        maxHeight: height,
+        gridTemplateColumns: `repeat(${columns}, minmax(0, ${Math.max(1, Math.floor(columnWidth))}px))`,
+      }}>
+        <span className={styles.srOnly}>{text}</span>
+        {Array.from({ length: Math.min(count, visibleRows * columns) }, (_, index) => (
+          <Skeleton.Node key={index} active aria-hidden="true"
+            styles={{ root: { width: "100%", minWidth: 0 } }}
+            style={{ width: "100%", minWidth: 0, height: rowHeight - 6, borderRadius: 8 }}>
+            {null}
+          </Skeleton.Node>
+        ))}
+      </div>
     );
   }
   if (kind === "text")

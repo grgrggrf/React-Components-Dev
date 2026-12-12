@@ -5,8 +5,7 @@
 ## 使用本地数据
 
 ```tsx
-import { EpisodeDirectory } from "./uiComponents";
-import type { EpisodeItem } from "./uiComponents";
+import { EpisodeDirectory, type EpisodeItem } from "./uiComponents/EpisodeDirectory";
 
 const episodes: EpisodeItem[] = [
   { id: "s1-e1", title: "码头的来信", badge: "free" },
@@ -53,8 +52,7 @@ export default function SeasonOne() {
 传 `source` 可按范围读取数据。下面的接口地址是接入示例，工作台使用本地生成的数据。
 
 ```tsx
-import { EpisodeDirectory } from "./uiComponents";
-import type { EpisodeItem, EpisodeSource } from "./uiComponents";
+import { EpisodeDirectory, type EpisodeItem, type EpisodeSource } from "./uiComponents/EpisodeDirectory";
 import { axiosGet } from "./services/axios";
 
 export default function RemoteSeason({ seasonId, total }: { seasonId: string; total: number }) {
@@ -100,8 +98,8 @@ export default function RemoteSeason({ seasonId, total }: { seasonId: string; to
 业务代码可以直接向 `icon` 传 React 节点。省略时沿用 `shape` 预设。`iconSize` 默认 28 px，`iconColor` 控制预设图标、字符和继承文字颜色的图形。固定配色的图片保留原色。
 
 ```tsx
-import { CommonIcon } from "./uiComponents";
-import type { EpisodeLoadingIndicator } from "./uiComponents";
+import { CommonIcon } from "./uiComponents/CommonIcon";
+import type { EpisodeLoadingIndicator } from "./uiComponents/EpisodeDirectory";
 
 const pageIndicator: EpisodeLoadingIndicator = {
   kind: "icon-text",

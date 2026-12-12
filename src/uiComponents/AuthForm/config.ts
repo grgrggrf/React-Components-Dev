@@ -37,7 +37,7 @@ export const buttonIcons = {
   lock: "锁",
   smartphone: "手机",
   user: "用户",
-} satisfies Partial<Record<IconGlyphName | "none", string>>;
+} satisfies Partial<Record<IconName, string>>;
 
 export type AuthAction = keyof typeof actionNames;
 export type AuthMode = Exclude<AuthAction, "sendCode">;

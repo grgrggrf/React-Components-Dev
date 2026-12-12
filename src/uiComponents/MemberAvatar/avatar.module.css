@@ -1,0 +1,199 @@
+.identity {
+  display: inline-flex;
+  position: relative;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  gap: 3px;
+}
+.identity small {
+  font:
+    12px/1.45 system-ui,
+    sans-serif;
+  color: var(--app-text-secondary, inherit);
+}
+.trigger,
+.static {
+  position: relative;
+  display: inline-flex;
+  width: var(--av-size);
+  height: var(--av-size);
+  border-radius: var(--av-radius);
+}
+button.trigger {
+  cursor: pointer;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+}
+.trigger:focus-visible {
+  outline: 2px solid var(--app-primary, #287b70);
+  outline-offset: 3px;
+}
+.hint {
+  opacity: 0;
+  pointer-events: none;
+  position: absolute;
+  left: calc(100% + 6px);
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 3;
+  width: max-content;
+  max-width: min(16em, 45vw);
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: #233833;
+  color: white;
+  font:
+    500 var(--av-font)/1.4 system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.trigger[data-mask="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: rgb(0 0 0 / var(--av-mask));
+  opacity: 0;
+  border-radius: inherit;
+}
+.trigger[data-inside="true"] .hint {
+  display: grid;
+  place-content: center;
+  left: 0;
+  top: 0;
+  transform: none;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  max-width: none;
+  background: transparent;
+  padding: 0 8%;
+  line-height: 1.2;
+  text-shadow: 0 1px 3px #171717;
+}
+.trigger:is(:focus-visible, :hover) .hint,
+.trigger:is(:focus-visible, :hover)::after {
+  opacity: 1;
+}
+@media (hover: none) {
+  .trigger .hint,
+  .trigger::after {
+    opacity: 1;
+  }
+}
+.dot {
+  position: absolute;
+  z-index: 2;
+  right: 2%;
+  bottom: 2%;
+  box-sizing: border-box;
+  width: clamp(8px, 22%, 18px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid var(--app-surface, white);
+}
+.group {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.group > span {
+  display: inline-flex;
+}
+.overlap:not(:first-child),
+.stacked .surplus:not(:first-child) {
+  margin-inline-start: -8px;
+}
+.group .static,
+.surplus {
+  box-shadow: 0 0 0 2px var(--app-surface, #fff);
+}
+.group .surplus {
+  position: relative;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--app-text, #233833);
+  color: var(--app-surface, white);
+}
+.names {
+  padding-inline-start: 18px;
+  margin: 0;
+}
+.editor,
+.crop {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.editor p {
+  margin: 0;
+}
+.buttons,
+.preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.preview img {
+  width: 54px;
+  height: 54px;
+  object-fit: cover;
+}
+.camera {
+  display: block;
+  width: 100%;
+  max-height: 210px;
+  background: #111;
+}
+.camera[hidden] {
+  display: none;
+}
+.file {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid var(--app-border, #bbc9c2);
+  cursor: pointer;
+}
+.file input {
+  opacity: 0;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.file:focus-within {
+  outline: 2px solid var(--app-primary, #287b70);
+}
+.crop {
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--app-border, #bbc9c2);
+}
+.crop canvas {
+  display: block;
+  width: min(160px, 100%);
+  height: auto;
+  justify-self: center;
+}
+.crop label {
+  display: grid;
+  gap: 4px;
+}
+.crop input {
+  width: 100%;
+  accent-color: var(--app-primary, #287b70);
+}
+.editor [role="alert"] {
+  color: var(--app-danger, #b43542);
+}

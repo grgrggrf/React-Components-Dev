@@ -95,6 +95,7 @@ export const commonIconCatalog = [
   { name: "font", label: "字体设置", color: "#a3d4d8", description: "调整阅读字体与字号，动画时轻轻伸缩", categories: ["reading"] },
   { name: "eye", label: "浏览", color: "#9dcadf", description: "眼睛、显示密码、阅读量、播放量与内容预览，动画时眨眼", categories: ["reading", "video", "shopping"] },
   { name: "eye-off", label: "隐藏内容", description: "斜线眼睛，隐藏密码、账号和验证码", color: "#334155", categories: ["common"], businessOnly: true },
+  { name: "tv", label: "小电视", description: "带天线的小电视，视频轮播和选中指示点 television", color: "#334155", categories: ["video"], businessOnly: true },
   { name: "log-in", label: "登录", description: "账号登陆，进入工作台", color: "#334155", categories: ["common"], businessOnly: true },
   { name: "award", label: "奖章", description: "评分、荣誉与奖励", color: "#334155", categories: ["common"], businessOnly: true },
   { name: "users", label: "人群", description: "用户组、参与人数与评分人数", color: "#334155", categories: ["common", "social"], businessOnly: true },

@@ -1,3 +1,4 @@
+import { readStoredJson } from "../../utils/readStoredJson/readStoredJson";
 import type { BlockedWord, BlockedWordsApi } from "./types";
 
 /** 弹幕和屏蔽词按相同规则比较，兼容大小写以及全角、半角输入。 */
@@ -13,18 +14,13 @@ export function createMockBlockedWordsApi(
 
   function read() {
     if (!useStorage || typeof window === "undefined") return rows;
-    try {
-      const stored = window.localStorage.getItem(storageKey);
-      if (stored !== null) {
-        const data: unknown = JSON.parse(stored);
-        if (Array.isArray(data) && data.every(row =>
-          row && typeof row.id === "string" && typeof row.text === "string",
-        )) rows = data;
-      }
-    } catch {
-      // 浏览器禁用存储时，本次会话仍可管理屏蔽词。
-      useStorage = false;
-    }
+    const data = readStoredJson(storageKey, {
+      fallback: null,
+      onError: () => { useStorage = false; },
+    });
+    if (Array.isArray(data) && data.every(row =>
+      row && typeof row.id === "string" && typeof row.text === "string",
+    )) rows = data;
     return rows;
   }
 

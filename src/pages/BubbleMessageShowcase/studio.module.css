@@ -13,6 +13,16 @@
 .stage[data-placement="bottom"] {
   justify-content: flex-end;
 }
+.sample {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  min-width: 0;
+  padding: 16px;
+}
+.sample[hidden] { display: none; }
+.sample [data-field]:hover { outline: 1px dashed currentColor; outline-offset: 2px; cursor: text; }
+.sample [data-field="icon"]:hover { cursor: pointer; }
 /* 预览区随消息栈撑高，使多行和常驻消息都能被关闭。 */
 .stage > :global(.ant-message-list) {
   position: relative !important;

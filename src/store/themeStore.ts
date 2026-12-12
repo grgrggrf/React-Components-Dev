@@ -1,14 +1,11 @@
 import { create } from "zustand";
 import { debounce } from "../utils/debounce/debounce";
+import { readStoredJson } from "../utils/readStoredJson/readStoredJson";
 import { throttle } from "../utils/throttle/throttle";
 import { defaultThemeSettings, normalizeThemeSettings } from "../uiComponents/Theme/themeSettings";
 import type { ThemeSettings } from "../uiComponents/Theme/Theme.types";
 
 export const themeStorageKey = "react-components-theme-v1";
-function readSettings() {
-  try { return normalizeThemeSettings(JSON.parse(localStorage.getItem(themeStorageKey) ?? "null")); }
-  catch { return normalizeThemeSettings(defaultThemeSettings); }
-}
 interface ThemeStore {
   /** 控件订阅草稿中的单个值，整页主题只订阅 settings。 */
   draft: ThemeSettings;
@@ -19,7 +16,7 @@ interface ThemeStore {
   finishPreview: () => void;
 }
 export const useThemeStore = create<ThemeStore>((set, get) => {
-  const initial = readSettings();
+  const initial = normalizeThemeSettings(readStoredJson(themeStorageKey, { fallback: defaultThemeSettings }));
   let pending = false;
   const preview = throttle(() => set({ settings: get().draft }), 80);
   const saveAfterPause = debounce(finishPreview, 250);

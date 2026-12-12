@@ -61,9 +61,9 @@ import { CartoonLoader, CartoonLoadingButton } from "./uiComponents";
 
 ## 以后增加风格
 
-1. 在 loaderCatalog.ts 的 loaderStyles 增加风格名称和说明，LoaderStyle 类型自动更新。
+1. 在 `src/shared/loader/loaderCatalog.ts` 的 loaderStyles 增加风格名称和说明，LoaderStyle 类型自动更新。
 2. 在同文件 loaderCatalog 登记图标、所属风格、适用场景、推荐色和说明。每种风格的 normal、loading、error 场景各保留至少一款，作为默认选项。
-3. 在 LoaderArtwork.tsx 实现 SVG，在 LoaderArtwork.module.css 添加需要的动画，遵守 animated 和减少动态效果设置。
+3. 在同目录的 LoaderArtwork.tsx 实现 SVG，在 LoaderArtwork.module.css 添加需要的动画，遵守 animated 和减少动态效果设置。
 4. 演示页从目录生成风格标签、图标选项及画廊，无需复制整套页面。
 
 ## 自行测试步骤

@@ -8,8 +8,8 @@ type PostConfig<Body> = Omit<
   "url" | "method" | "data"
 >;
 export const axiosInstance = axios.create({
-  //这里只是示例地址,具体接口地址要跟后端协商
-  baseURL: "https://localhost:7234/api",
+  // 默认走同源代理。配置地址仅影响显式发出的请求，不会自动启用真实数据源。
+  baseURL: import.meta.env?.VITE_API_BASE_URL?.trim() || "/api",
   timeout: 10000,
 });
 

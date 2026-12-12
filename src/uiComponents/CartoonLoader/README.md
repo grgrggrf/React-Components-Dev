@@ -4,7 +4,7 @@
 
 首页“加载中”标签已改为点击后禁用的 `CartoonLoadingButton`，按钮背景、尺寸、形状等参数见同级 `../CartoonLoadingButton/README.md`。本组件仍负责正常/失败/加载图标，并保留此前的内容区遮罩 API，现有调用不需要修改。
 
-复制整个 CartoonLoader 文件夹到其他 React + TypeScript 项目即可使用。项目需支持 CSS Modules（如 Vite）。无需 Ant Design、Tailwind、图片资源或额外依赖。
+独立迁移时复制 `src/uiComponents/CartoonLoader` 和 `src/shared/loader`，保留相对路径。图稿使用 SVG 和 CSS Modules，宿主需要 React 和 CSS Modules 支持。
 
 ```tsx
 import { CartoonLoader } from "./uiComponents/CartoonLoader";

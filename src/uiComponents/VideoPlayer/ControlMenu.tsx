@@ -11,10 +11,11 @@ interface Props {
   setActive: (menu: PlayerMenu) => void;
   hover?: boolean;
   disabled?: boolean;
+  keepMounted?: boolean;
   onExpandedClick?: () => void;
   children: ReactNode;
 }
-export function ControlMenu({ name, label, trigger, active, setActive, hover, disabled, onExpandedClick, children }: Props) {
+export function ControlMenu({ name, label, trigger, active, setActive, hover, disabled, keepMounted, onExpandedClick, children }: Props) {
   const group = useRef<HTMLDivElement>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const dragging = useRef(false);
@@ -61,7 +62,7 @@ export function ControlMenu({ name, label, trigger, active, setActive, hover, di
         else if (open && hover && e.detail && matchMedia("(hover:hover)").matches) setActive(name);
         else setActive(open ? null : name);
       }}>{trigger}</button>
-    {open && <div role="group" aria-label={label} className={styles.popover}
+    {(open || keepMounted) && <div hidden={!open} role="group" aria-label={label} className={styles.popover}
       onPointerDown={e => { dragging.current = e.target instanceof HTMLInputElement && e.target.type === "range"; }}
     >{children}</div>}
   </div>;

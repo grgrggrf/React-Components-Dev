@@ -1,0 +1,15 @@
+.bt-dialog .bt-history {
+  display: grid;
+  gap: 12px;
+  overflow-wrap: anywhere;
+  grid-template-columns: minmax(0, 1fr);
+}
+.bt-history article { display: grid; gap: 4px; padding: 12px; border-radius: 8px; background: var(--app-elevated, #f3f6f9); }
+.bt-history article button { justify-self: end; }
+.bt-history small { color: var(--app-secondary, #556475); }
+.bt-history input, .bt-history article button, .bt-history p button {
+  font: inherit; color: inherit; border-radius: 6px; border: 1px solid var(--app-border, #d6dfd8);
+  padding: 6px 10px; background: var(--app-surface, white); min-width: 0;
+}
+.bt-history button, .bt-history summary { cursor: pointer; }
+.bt-history .bt-dialog-actions { flex-wrap: wrap; align-items: center; }

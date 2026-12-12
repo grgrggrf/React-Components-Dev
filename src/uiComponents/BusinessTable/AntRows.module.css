@@ -1,0 +1,70 @@
+.table {
+  min-inline-size: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.striped {
+  background: var(--ant-color-fill-quaternary, rgb(128 140 164 / 6%));
+}
+
+.id {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  color: var(--bt-accent, var(--ant-color-link, var(--app-link, #245da8)));
+  font: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.id:hover {
+  text-decoration: underline;
+}
+
+.table thead th:has(.resize) {
+  overflow: visible;
+}
+.table thead th:has(.resize[data-width]) { z-index: 8; }
+.resize {
+  position: absolute;
+  right: -5px;
+  top: 0;
+  z-index: 3;
+  width: 12px;
+  height: 100%;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+.resize::before {
+  content: "";
+  position: absolute;
+  inset: 26% 5px;
+  border-radius: 2px;
+  background: var(--bt-muted);
+  opacity: .35;
+}
+.resize:is(:hover,:focus-visible,[data-width])::before {
+  inset-block: 0;
+  opacity: 1;
+  background: var(--bt-tone);
+}
+.resize[data-width]::after {
+  content: attr(data-width);
+  position: absolute;
+  top: 50%;
+  right: 9px;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  font-size: 12px;
+  padding: 2px 7px;
+  color: var(--bt-ink);
+  background: var(--bt-paper);
+  border: 1px solid var(--bt-rule);
+  border-radius: 5px;
+}

@@ -1,4 +1,4 @@
-.layer {
+.safe, .layer {
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -6,28 +6,96 @@
   color: white;
   text-align: start;
 }
+.safe { inset: 5px 4px var(--vp-cover, var(--vp-controls-height, 65px)); }
+.repeat {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: baseline;
+  gap: .45em;
+  width: max-content;
+  max-width: calc(100% - 16px);
+  box-sizing: border-box;
+  padding: .2em .65em;
+  border-radius: 999px;
+  color: #fff;
+  background: rgb(12 24 34 / 80%);
+  pointer-events: none;
+}
+.repeat[hidden] { display: none; }
+.repeat span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.repeat strong { flex: none; font-variant-numeric: tabular-nums; }
 
-.item {
+.layer .item {
   position: absolute;
   left: 0;
   max-width: 85%;
-  margin-top: 4%;
+  margin: 0;
+  padding: 2px 5px;
+  border: 0;
+  color: #fff;
+  background: transparent;
+  font: inherit;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.45;
   text-shadow: 0 1px 3px #0b1b25, 1px 0 2px #0b1b25;
   will-change: transform;
   pointer-events: auto;
-  cursor: default;
+  cursor: pointer;
 }
 
-.item[data-held] {
+.layer .item[data-held] {
   border-radius: 4px;
   outline: 1px solid #ffffff70;
   background: #122332a8;
 }
+.item[data-liked]::after { content: " ♥"; color: #a6edd3; }
+.safe .actions {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  max-width: 100%;
+  padding: 3px;
+  border: 1px solid #91abae88;
+  border-radius: 8px;
+  background: #14282e;
+  box-shadow: 0 3px 12px #07151d55;
+  pointer-events: auto;
+  font-size: 13px;
+}
+.safe .actions button {
+  display: inline-flex; align-items: center; gap: 5px; padding: 6px 8px;
+  border: 0; border-radius: 5px; background: transparent; color: #f3f8f9;
+}
+.safe .actions button[aria-pressed=true] { background: #24504a; color: #c1f4df; }
+.actions button + button { border-inline-start: 1px solid #cadae244; }
+.actions small { flex-basis: 100%; padding: 2px 6px; }
+.areaPicker { margin: 8px 0; padding: 5px 3.6%; min-width: 0; border: 0; }
+.areaPicker legend { padding: 0; font-weight: 600; }
+.areaButtons, .areaRanges { display: flex; flex-wrap: wrap; gap: 6px; }
+.areaButtons button, .undo button {
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-radius: 6px; padding: 4px 10px; color: inherit; background: transparent; cursor: pointer;
+}
+.areaButtons button[aria-pressed=true] { color: var(--vp-button-color); background: var(--vp-button-bg); }
+.areaRanges label { flex: 1 1 120px; min-width: 0; margin-top: 6px; }
+.areaRanges input { display: block; width: 100%; accent-color: var(--vp-accent); }
+.undo, .hiddenRow { display: flex; align-items: center; gap: 6px; }
+.undo { padding: 5px 3.6%; }
+.fullscreenUndo {
+  position: absolute; inset-inline-start: 8px; bottom: 8px; z-index: 2; pointer-events: auto;
+  padding: 5px 8px; border-radius: 6px; color: white; background: #14282e; font-size: 13px;
+}
+.fullscreenUndo button { padding: 5px 8px; border-radius: 5px; }
+.hiddenRow { justify-content: space-between; padding-top: 6px; overflow-wrap: anywhere; }
+.hiddenRow button { flex: none; }
 
 .sender, .rules {
   --field-border: color-mix(in srgb, currentColor 19%, transparent);
@@ -101,6 +169,7 @@
 .words button { max-width: 100%; overflow-wrap: anywhere; }
 
 @media (pointer: coarse) {
+  .actions button, .areaButtons button, .undo button { min-height: 44px; }
   .sender button, .rules button, .rules summary, .sender input, .rules input { min-height: 44px; }
 }
 

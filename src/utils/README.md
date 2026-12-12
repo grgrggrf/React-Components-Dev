@@ -1,5 +1,7 @@
 # 工具函数
 
+复制到其他项目时，参阅[迁移指南](./MIGRATION.md)，按函数查看需要复制的目录、npm 安装命令和浏览器环境要求。
+
 | 函数 | 适用场景 |
 | --- | --- |
 | [debounce（防抖）](./debounce/README.md) | 输入暂停后，用最新关键词执行搜索。 |
@@ -15,6 +17,8 @@
 | [formatBytes（字节数格式化）](./formatBytes/README.md) | 将字节数转换为易读的 B、KiB、MiB 等单位。 |
 | [copyText（复制文本）](./copyText/README.md) | 将链接、订单号或工单号写入系统剪贴板，返回写入结果。 |
 | [compressImage（图片压缩）](./compressImage/README.md) | 在浏览器中按画质、最长边与字节目标压缩静态图片，保留动画及透明背景。[测试页](/compress-image) |
+| [compressVideo（视频压缩）](./compressVideo/README.md) | 在 Worker 中按时长和目标体积转码视频，支持进度和取消。 |
+| [prepareAttachmentForUpload（附件上传预处理）](./prepareAttachmentForUpload/README.md) | 自动处理图片和视频，返回最终文件、前后大小及单文件上限检查结果。 |
 | [isHexColor6（六位颜色校验）](./isHexColor6/README.md) | 判断字幕、阅读背景、看板或店铺配置的颜色是否符合 `#RRGGBB`。 |
 | [createSearchIndex（搜索索引）](./search/README.md) | 按中文、拼音、首字母和别名搜索，输入 xg、xigua 或 watermelon 获取西瓜相关建议。 |
 

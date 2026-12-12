@@ -90,7 +90,6 @@ export function FloatingActionButton({
   const flipped = menuFlipped ?? innerFlipped;
   const reposition = useRef<(() => void) | null>(null);
   const close = useCallback(() => setOpen(false), []);
-  useLayoutEffect(() => { if (mode !== "menu") close(); }, [mode, close]);
   useLayoutEffect(() => { reposition.current?.(); }, [position]);
 
   function toggleLock() {
@@ -115,6 +114,9 @@ export function FloatingActionButton({
       if (button.hasPointerCapture(drag.id)) button.releasePointerCapture(drag.id);
     };
   }, [scope]);
+
+  // 离开菜单模式时重置展开状态，切回菜单时从收起状态开始。
+  if (mode !== "menu" && open) setOpen(false);
 
   function commit(next: FloatingPosition) {
     setPosition(next);

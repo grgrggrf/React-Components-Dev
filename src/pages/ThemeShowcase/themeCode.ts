@@ -2,7 +2,7 @@ import type { ThemeSettings } from "../../uiComponents/Theme";
 
 /** 完整入口示例：复制 Theme 文件夹后，无须依赖本项目的 store 或请求封装。 */
 export function createThemeCode(settings: ThemeSettings) {
-  const server = settings.policy === "server";
+  const server = settings.policy === "server" && !!settings.schedule.serverUrl.trim();
   return `import { useState } from "react";
 import { Button, Input } from "antd";
 ${server ? 'import axios from "axios";\n' : ""}import { ThemeProvider, ThemeToggle, useAppTheme } from "./uiComponents/Theme";

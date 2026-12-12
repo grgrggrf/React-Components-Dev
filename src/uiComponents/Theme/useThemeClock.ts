@@ -78,8 +78,10 @@ export function useThemeClock(settings: ThemeSettings, getServerTime: ThemeProvi
   let clockStatus = "手动选择";
   if (policy === "system") clockStatus = "跟随系统外观";
   if (policy === "local") clockStatus = "使用设备时间和设备时区";
-  if (serverEnabled) {
-    const message = !schedule.serverUrl ? "尚未填写服务器时间接口" : !getServerTime ? "尚未提供服务器请求函数" : syncState.url === schedule.serverUrl ? syncState.message : "等待服务器时间校准";
+  if (serverEnabled && !schedule.serverUrl) {
+    clockStatus = `前端模拟 · 使用设备时间 · ${schedule.serverTimeZone}`;
+  } else if (serverEnabled) {
+    const message = !getServerTime ? "尚未提供服务器请求函数" : syncState.url === schedule.serverUrl ? syncState.message : "等待服务器时间校准";
     clockStatus = `${message} · ${activeSample ? "使用已校准时间" : "回退到设备时间"} · ${schedule.serverTimeZone}`;
   }
   return { mode, clockStatus, syncFailed: serverEnabled && syncState.url === schedule.serverUrl && syncState.failed };

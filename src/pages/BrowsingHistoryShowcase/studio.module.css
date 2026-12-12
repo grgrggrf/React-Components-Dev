@@ -1,0 +1,13 @@
+.studio { max-width: 1240px; margin: auto; display: grid; gap: 18px; padding: clamp(4px, 2vw, 24px); color: var(--app-text); }
+.top, .copy > div, .caption { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.studio h1 { margin: 0; font-size: 26px; font-weight: 680; color: var(--app-heading); }
+.studio h2 { margin: 0; font-size: 17px; font-weight: 650; }
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(210px, 270px); align-items: start; gap: 18px; }
+.settings, .copy { display: grid; gap: 15px; min-width: 0; background: var(--app-surface); border: 1px solid var(--app-border); border-radius: 14px; padding: 19px; }
+.settings label { display: grid; gap: 5px; font-size: 13px; color: var(--app-secondary); }
+.settings select { width: 100%; font: inherit; color: var(--app-text); background: var(--app-input); border: 1px solid var(--app-border); border-radius: 8px; min-height: 34px; padding: 4px 8px; }
+.caption output { font-variant-numeric: tabular-nums; color: var(--app-text); }
+.copy summary { cursor: pointer; color: var(--app-secondary); }
+.copy pre { overflow: auto; padding: 12px; border-radius: 8px; background: var(--app-page); font-size: 12px; }
+.detailImage { display: block; width: 100%; max-height: 320px; object-fit: contain; margin-bottom: 12px; }
+@media (max-width: 780px) { .workspace { grid-template-columns: minmax(0, 1fr); } }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useId, useRef, useState } from "react";
-import { Button, Input, Slider, Switch } from "antd";
+import { Button, Input, Modal, Slider, Switch } from "antd";
 import { BubbleMessage, bubblePresets, useBubbleMessage } from "../../uiComponents/BubbleMessage";
-import type { BubbleKind, BubbleOptions } from "../../uiComponents/BubbleMessage";
+import type { BubbleAnimation, BubbleEditorHandle, BubbleKind, BubbleOptions } from "../../uiComponents/BubbleMessage";
 import { DropdownSelect } from "../../uiComponents/DropdownSelect";
 import { IconColorPicker } from "../../components/IconPicker/IconColorPicker";
 import { IconPicker } from "../../components/IconPicker/IconPicker";
@@ -47,6 +47,7 @@ function Range({
   max,
   step = 1,
   unit = "px",
+  disabled = false,
   onChange,
 }: {
   label: string;
@@ -55,6 +56,7 @@ function Range({
   max: number;
   step?: number;
   unit?: string;
+  disabled?: boolean;
   onChange: (v: number) => void;
 }) {
   return (
@@ -65,33 +67,61 @@ function Range({
           {unit === "秒" && value === 0 ? "常驻" : value + " " + unit}
         </span>
       </div>
-      <Slider ariaLabelForHandle={label} value={value} min={min} max={max} step={step} onChange={onChange} />
+      <Slider ariaLabelForHandle={label} value={value} min={min} max={max} step={step} disabled={disabled} onChange={onChange} />
     </div>
   );
 }
-const defaults = { duration: 6, placement: "bottom", merge: true, closable: true } satisfies BubbleOptions;
+const animationOptions: Record<BubbleAnimation, string> = {
+  fade: "渐显 / 渐隐",
+  "slide-up": "向上滑入 / 滑出",
+  "slide-down": "向下滑入 / 滑出",
+  scale: "缩放出现 / 消失",
+};
+const defaults = {
+  duration: 6, placement: "bottom", merge: true, closable: true, pauseOnHover: false,
+  animated: true, animation: "fade", animationDuration: 220,
+} satisfies BubbleOptions;
 export default function BubbleMessageShowcase() {
   const [settings, setSettings] = useState(initialSettings);
-  const [kind, setKind] = useState<BubbleKind>("error");
+  const [kind, setKind] = useState<BubbleKind>("custom");
   const [behavior, setBehavior] = useState<Required<Omit<BubbleOptions, "getContainer">>>(defaults);
   const [picker, setPicker] = useState(false),
     [codeOpen, setCodeOpen] = useState(false),
     [notice, setNotice] = useState("");
+  const [tab, setTab] = useState<"内容" | "外观" | "弹出行为">("内容");
+  const editor = useRef<BubbleEditorHandle>(null);
+  const [sampleVisible, setSampleVisible] = useState(true);
+  const [pickerForPopup, setPickerForPopup] = useState(false);
+  const custom = kind === "custom";
   const uploadVersions = useRef<Partial<Record<BubbleKind, number>>>({});
   const stage = useRef<HTMLDivElement>(null);
   const getContainer = useCallback(() => stage.current ?? document.body, []);
-  const { holder, show, refresh } = useBubbleMessage({ ...behavior, getContainer });
+  const { holder, show, refresh, clear } = useBubbleMessage({ ...behavior, getContainer });
   const id = useId();
   const s = settings[kind],
     lib = getLibraryIcon(s.library.id);
-  const refreshPreview = useEffectEvent(() => refresh(messageProps(kind, s)));
+  function previewProps(showSampleOnEdit = true) {
+    const props = messageProps(kind, s);
+    if (!custom) return props;
+    return {
+      ...props,
+      onTextChange: (field: "text" | "description", value: string) => patch({ [field]: value }, kind, showSampleOnEdit),
+      onEditIcon: () => openIconPicker(!showSampleOnEdit),
+    };
+  }
+  const refreshPreview = useEffectEvent(() => refresh(previewProps(false)));
   useEffect(() => {
     refreshPreview();
   }, [kind, s]);
   const usesIcon = s.mode !== "none";
   const tintable = usesIcon && s.mode !== "image" && (s.mode !== "library" || lib?.style === "business");
-  function patch(p: Partial<MessageSettings>, target = kind) {
+  function patch(p: Partial<MessageSettings>, target = kind, showSample = true) {
+    if (target === "custom" && showSample) setSampleVisible(true);
     setSettings((previous) => ({ ...previous, [target]: { ...previous[target], ...p } }));
+  }
+  function openIconPicker(forPopup = false) {
+    setPickerForPopup(forPopup);
+    setPicker(true);
   }
   async function upload(file: File) {
     const target = kind,
@@ -118,78 +148,35 @@ export default function BubbleMessageShowcase() {
     }
   }
   async function copy() {
-    if (await copyText(componentCode(settings, behavior))) setNotice("已复制四种消息及弹出配置。");
+    if (await copyText(componentCode(settings, behavior))) setNotice("已复制五种消息及弹出配置。");
     else {
       setCodeOpen(true);
       setNotice("请手动复制下方组件代码。");
     }
   }
-  return (
-    <main className="mx-auto grid max-w-6xl gap-4 text-app-text">
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">气泡消息</h1>
-        <Button type="primary" onClick={copy}>
-          复制组件
-        </Button>
-      </header>
-      <div className="grid items-start rounded-xl border border-app-border bg-app-surface lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,.85fr)]">
-        <section className="grid min-w-0 gap-3 p-4">
-          <h2 className="font-semibold">状态样式</h2>
-          <div role="group" aria-label="选择消息状态" className="grid gap-2">
-            {kinds.map((k) => (
-              <button
-                key={k}
-                type="button"
-                aria-pressed={kind === k}
-                className="grid w-full cursor-pointer grid-cols-[3.5em_minmax(0,1fr)] items-center gap-2 rounded-lg border border-transparent p-1.5 text-left aria-pressed:border-app-border aria-pressed:bg-app-page"
-                onClick={() => {
-                  setKind(k);
-                  setPicker(false);
-                }}
-              >
-                <span className="text-xs text-app-secondary">{bubblePresets[k].label}</span>
-                <BubbleMessage {...messageProps(k, settings[k])} />
-              </button>
-            ))}
-          </div>
-          <div className="mt-2 flex items-center justify-between">
-            <h2 className="font-semibold">弹出预览</h2>
-            <Button disabled={!s.text.trim()} type="primary" onClick={() => show(messageProps(kind, s))}>
-              弹出消息
-            </Button>
-          </div>
-          <div ref={stage} className={styles.stage} data-placement={behavior.placement}>
-            {holder}
-          </div>
-        </section>
-        <aside className="grid min-w-0 gap-3 border-t border-app-border p-4 text-sm lg:border-t-0 lg:border-l">
-          <h2 className="font-semibold">{bubblePresets[kind].label}消息参数</h2>
-          <label className="grid gap-1">
-            消息文字
-            <Input value={s.text} maxLength={120} onChange={(e) => patch({ text: e.target.value })} />
-          </label>
+  const iconControls = <>
           <Choice
             label="图标"
             value={s.mode}
             options={iconModes}
             onChange={(mode) => {
               patch({ mode });
-              setPicker(mode === "library");
+              if (!custom) setPicker(mode === "library");
             }}
           />
           {s.mode === "library" && (
             <>
-              <Button aria-expanded={picker} onClick={() => setPicker(!picker)}>
+              {!custom && <Button aria-expanded={picker} onClick={() => setPicker(!picker)}>
                 选择图标 · {lib?.label ?? "图标库"}
-              </Button>
-              {picker && (
+              </Button>}
+              {(custom || picker) && (
                 <IconPicker
                   searchLabel="搜索消息图标"
                   choice={s.library}
                   onChange={(library) => {
                     const item = getLibraryIcon(library.id);
-                    patch(item?.style === "business" && library.color ? { library, iconColor: library.color } : { library });
-                    setPicker(false);
+                    patch(item?.style === "business" && library.color ? { library, iconColor: library.color } : { library }, kind, !pickerForPopup);
+                    if (!custom) setPicker(false);
                   }}
                 />
               )}
@@ -216,6 +203,82 @@ export default function BubbleMessageShowcase() {
               <small>{s.filename || "PNG、JPG、WebP 或 SVG"}</small>
             </label>
           )}
+  </>;
+  function beginEdit(field: "text" | "description" | "icon") {
+    clear();
+    setSampleVisible(true);
+    if (field === "icon") openIconPicker();
+    else editor.current?.editText(field);
+  }
+  return (
+    <main className="mx-auto grid max-w-6xl gap-4 text-app-text">
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-semibold">气泡消息</h1>
+        <Button type="primary" onClick={copy}>
+          复制组件
+        </Button>
+      </header>
+      <div className="grid items-start rounded-xl border border-app-border bg-app-surface lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,.85fr)]">
+        <section className="grid min-w-0 gap-3 p-4">
+          <h2 className="font-semibold">状态样式</h2>
+          <div role="group" aria-label="选择消息状态" className="grid gap-2">
+            {kinds.map((k) => (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={kind === k}
+                className="grid w-full cursor-pointer grid-cols-[3.5em_minmax(0,1fr)] items-center gap-2 rounded-lg border border-transparent p-1.5 text-left aria-pressed:border-app-border aria-pressed:bg-app-page"
+                onClick={() => {
+                  if (kind !== k) clear();
+                  if (k === "custom") setSampleVisible(true);
+                  setKind(k);
+                  setPicker(false);
+                }}
+              >
+                <span className="text-xs text-app-secondary">{bubblePresets[k].label}</span>
+                <BubbleMessage {...messageProps(k, settings[k])} />
+              </button>
+            ))}
+          </div>
+          <div className="mt-2 flex items-center justify-between">
+            <h2 className="font-semibold">弹出预览</h2>
+            <Button disabled={!s.text.trim() && !(custom && s.description.trim())} type="primary" onClick={() => {
+              if (custom) setSampleVisible(false);
+              show(previewProps(false));
+            }}>
+              弹出消息
+            </Button>
+          </div>
+          <div ref={stage} className={styles.stage} data-placement={behavior.placement}>
+            {custom && <div className={styles.sample} hidden={!sampleVisible}>
+              <BubbleMessage {...previewProps()} ref={editor} onClose={behavior.closable ? () => setSampleVisible(false) : undefined} />
+            </div>}
+            {holder}
+          </div>
+          {custom && <div className="flex flex-wrap items-center gap-2">
+            <Button onClick={() => beginEdit("icon")}>更换图标</Button>
+            <Button onClick={() => beginEdit("text")}>编辑文字</Button>
+            <span className="text-xs text-app-secondary">双击预览中的文字或图标即可编辑</span>
+          </div>}
+        </section>
+        <aside className="grid min-w-0 gap-3 border-t border-app-border p-4 text-sm lg:border-t-0 lg:border-l">
+          <h2 className="font-semibold">{bubblePresets[kind].label}消息参数</h2>
+          {custom && <div className="flex flex-wrap gap-2" role="group" aria-label="自定义消息参数">
+            {(["内容", "外观", "弹出行为"] as const).map(t => <Button key={t} aria-pressed={tab === t}
+              type={tab === t ? "primary" : "default"} onClick={() => setTab(t)}>{t}</Button>)}
+          </div>}
+          <div className="grid gap-3" hidden={custom && tab !== "内容"}>
+          <label className="grid gap-1">
+            消息文字
+            <Input value={s.text} maxLength={custom ? 180 : 120} onChange={(e) => patch({ text: e.target.value })} />
+          </label>
+          {custom && <label className="grid gap-1">补充说明（选填）
+            <Input.TextArea value={s.description} maxLength={360} rows={2} onChange={e => patch({ description: e.target.value })} />
+          </label>}
+          {custom ? <Button onClick={() => openIconPicker()}>编辑图标 · {s.mode === "library" ? lib?.label : iconModes[s.mode]}</Button> : iconControls}
+          {custom && usesIcon && <Choice label="图标位置" value={s.iconPosition} options={{ left: "文字左侧", right: "文字右侧" }} onChange={iconPosition => patch({ iconPosition })} />}
+          </div>
+          <div className="grid gap-3" hidden={custom && tab !== "外观"}>
           {usesIcon && (
             <Range
               label="图标大小"
@@ -230,11 +293,12 @@ export default function BubbleMessageShowcase() {
               [
                 ["color", "文字颜色"],
                 ["background", "背景颜色"],
+                ["borderColor", "边框颜色"],
                 ["iconColor", "图标颜色"],
               ] as const
             ).map(
               ([key, name]) =>
-                (key !== "iconColor" || tintable) && (
+                (key !== "iconColor" || tintable) && (key !== "borderColor" || custom) && (
                   <div key={kind + key} className="grid gap-1">
                     <label htmlFor={id + key}>{name}</label>
                     <IconColorPicker
@@ -267,10 +331,17 @@ export default function BubbleMessageShowcase() {
             label="最小高度"
             min={32}
             max={100}
-            step={2}
+            step={custom ? 1 : 2}
             value={s.minHeight}
             onChange={(minHeight) => patch({ minHeight })}
           />
+          {custom && <>
+            {([["fontSize","文字大小",12,26],["gap","内容间距",0,24],["radius","圆角",0,36],["borderWidth","边框粗细",0,4]] as const).map(([key,label,min,max]) =>
+              <Range key={key} label={label} min={min} max={max} value={s[key]} onChange={value => patch({ [key]: value })} />)}
+            <label className="flex items-center gap-2"><Switch aria-label="投影" checked={s.shadow} onChange={shadow => patch({ shadow })} />投影</label>
+          </>}
+          </div>
+          <div className="grid gap-3" hidden={custom && tab !== "弹出行为"}>
           <h2 className="border-t border-app-border pt-3 font-semibold">弹出行为</h2>
           <Range
             label="停留时间"
@@ -305,8 +376,22 @@ export default function BubbleMessageShowcase() {
             />
             合并相同消息并重新计时
           </label>
+          <label className="flex items-center gap-2"><Switch aria-label="悬停时暂停计时" checked={behavior.pauseOnHover}
+            onChange={pauseOnHover => setBehavior(b => ({ ...b, pauseOnHover }))} />悬停时暂停计时</label>
+          <h2 className="border-t border-app-border pt-3 font-semibold">出现与消失动画</h2>
+          <label className="flex items-center gap-2"><Switch aria-label="启用气泡动画" checked={behavior.animated}
+            onChange={animated => setBehavior(b => ({ ...b, animated }))} />启用动画</label>
+          <Choice label="动画效果" value={behavior.animation} options={animationOptions}
+            onChange={animation => setBehavior(b => ({ ...b, animation }))} />
+          <Range label="动画时长" min={0} max={1000} step={20} unit="ms" disabled={!behavior.animated}
+            value={behavior.animationDuration} onChange={animationDuration => setBehavior(b => ({ ...b, animationDuration }))} />
+          </div>
         </aside>
       </div>
+      {custom && <Modal title="编辑气泡图标" open={picker} onCancel={() => { setPicker(false); setPickerForPopup(false); }}
+        maskClosable footer={<Button type="primary" onClick={() => { setPicker(false); setPickerForPopup(false); }}>完成</Button>}>
+        <div className="grid gap-3">{picker && iconControls}</div>
+      </Modal>}
       {notice && (
         <p role="status" className="text-sm text-app-secondary">
           {notice}

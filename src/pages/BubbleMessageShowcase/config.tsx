@@ -4,7 +4,7 @@ import type { BubbleKind, BubbleMessageProps, BubbleOptions } from "../../uiComp
 import { getLibraryIcon, libraryArtwork, libraryIconImport } from "../../components/IconPicker/libraryArtwork";
 import type { IconChoice } from "../../components/IconPicker/libraryArtwork";
 
-export const kinds = Object.keys(bubblePresets) as BubbleKind[];
+export const kinds: BubbleKind[] = ["info", "success", "warning", "error", "custom"];
 export const iconModes = {
   auto: "随消息状态",
   library: "从图标库组件选择",
@@ -18,6 +18,14 @@ export const iconModes = {
 };
 export interface MessageSettings {
   text: string;
+  description: string;
+  iconPosition: "left" | "right";
+  fontSize: number;
+  radius: number;
+  gap: number;
+  borderWidth: number;
+  borderColor: string;
+  shadow: boolean;
   color: string;
   background: string;
   iconColor: string;
@@ -37,6 +45,8 @@ export function initialSettings(): Settings {
     const { text, color, background, iconColor } = bubblePresets[kind];
     return {
       text,
+      description: "", iconPosition: "left", fontSize: 13, radius: 10, gap: 9,
+      borderWidth: 0, borderColor: "#a3cbb9", shadow: false,
       color,
       background,
       iconColor,
@@ -52,6 +62,8 @@ export function initialSettings(): Settings {
     };
   }
   return {
+    custom: { ...create("custom"), mode: "symbol", iconSize: 16, fontSize: 14, radius: 6, gap: 14,
+      minHeight: 41, width: 320, shadow: true },
     info: { ...create("info"), mode: "none" },
     success: create("success"),
     warning: create("warning"),
@@ -104,6 +116,10 @@ function artwork(s: MessageSettings) {
 function appearance(kind: BubbleKind, s: MessageSettings) {
   return {
     kind,
+    ...(kind === "custom" && {
+      description: s.description, iconPosition: s.iconPosition, fontSize: s.fontSize, radius: s.radius,
+      gap: s.gap, borderWidth: s.borderWidth, borderColor: s.borderColor, shadow: s.shadow,
+    }),
     text: s.text,
     color: s.color,
     background: s.background,
@@ -141,7 +157,7 @@ export function componentCode(settings: Settings, options: BubbleOptions) {
     "    {holder}",
     ...kinds.map(
       (k) =>
-        '    <Button disabled={!messages.' + k + '.text.trim()} onClick={() => show(messages.' +
+        '    <Button disabled={!messages.' + k + '.text.trim()' + (k === "custom" ? ' && !messages.custom.description?.trim()' : '') + '} onClick={() => show(messages.' +
         k +
         ")}>" +
         bubblePresets[k].label +

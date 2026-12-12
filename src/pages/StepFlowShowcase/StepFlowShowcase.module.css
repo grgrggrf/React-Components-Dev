@@ -1,0 +1,21 @@
+.preview, .settings, .copy { min-width: 0; border: 1px solid var(--app-border); border-radius: var(--app-radius); background: var(--app-surface); }
+.preview { display: grid; gap: 28px; padding: 20px; }
+.preview h2, .settings h2, .copy h2, .editor h3 { margin: 0; font-size: 1rem; font-weight: 650; }
+.preview p { margin: 5px 0 0; color: var(--app-secondary); }
+.eyebrow { color: var(--app-primary) !important; font-size: .75rem; font-weight: 700; letter-spacing: .12em; }
+.settings { display: grid; gap: 14px; padding: 16px; }
+.settings > div, .editor { display: grid; gap: 6px; }
+.settings label { color: var(--app-secondary); font-size: .875rem; }
+.range output { float: inline-end; color: var(--app-text); }
+.colorField, .switch { display: flex !important; align-items: center; justify-content: space-between; gap: 12px; }
+.colorField button { width: 40px; height: 32px; border: 1px solid var(--app-border); border-radius: 8px; }
+.switch { min-height: 32px; color: var(--app-text) !important; }
+.editor { margin-top: 4px; padding-top: 14px; border-top: 1px solid var(--app-divider); }
+.editor input { width: 100%; min-height: 34px; border: 1px solid var(--app-border); border-radius: 8px; padding: 0 9px; color: var(--app-text); background: var(--app-page); font: inherit; }
+.contentCard { display: grid; gap: 5px; padding: 14px; border-radius: 10px; color: var(--app-secondary); background: color-mix(in srgb, var(--app-primary) 7%, var(--app-surface)); }
+.contentCard strong { color: var(--app-text); }
+.copy { padding: 16px; }
+.copy > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.copy summary { margin-top: 10px; cursor: pointer; }
+.copy pre { max-height: 360px; overflow: auto; margin: 10px 0 0; padding: 12px; border-radius: 8px; background: var(--app-elevated); font-size: .75rem; }
+@media (max-width: 640px) { .preview { padding: 16px; } .settings { padding: 14px; } }

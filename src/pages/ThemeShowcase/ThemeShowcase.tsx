@@ -211,12 +211,12 @@ function ServerSettings({ settings, onChange }: { settings: ThemeSettings; onCha
     if (!validTimeZone(zone.trim())) { setError("请输入有效时区，例如 Asia/Shanghai 或 UTC。"); return; }
     try {
       const parsed = new URL(url.trim(), window.location.origin);
-      if (!url.trim() || !["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password) throw new Error();
+      if (url.trim() && (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password)) throw new Error();
     } catch { setError("请输入有效的 HTTP(S) 时间接口或 /api/time 这样的相对地址。"); return; }
     setError(""); onChange({ ...settings.schedule, serverUrl: url.trim(), serverTimeZone: zone.trim() });
   }
   return <div className="grid gap-4 border-t border-app-divider pt-4">
-    <Field label="服务器时间接口"><Input aria-label="服务器时间接口" placeholder="/api/time" value={url} onChange={event => setUrl(event.target.value)} /></Field>
+    <Field label="服务器时间接口"><Input aria-label="服务器时间接口" allowClear placeholder="留空使用设备时间模拟，或填写 /api/time" value={url} onChange={event => setUrl(event.target.value)} /></Field>
     <div className="grid gap-4 sm:grid-cols-2"><Field label="时间判定时区"><Input aria-label="服务器时间判定时区" placeholder="Asia/Shanghai" value={zone} onChange={event => setZone(event.target.value)} /></Field><Field label="校准间隔（1–60 分钟）"><InputNumber aria-label="服务器校准间隔" min={1} max={60} value={settings.schedule.syncMinutes} onChange={value => value !== null && onChange({ ...settings.schedule, syncMinutes: value })} /></Field></div>
     <Button className="w-fit" onClick={apply}>应用接口与时区</Button>
     {error && <p role="alert" className="text-sm">{error}</p>}

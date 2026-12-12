@@ -31,11 +31,13 @@
   white-space: pre-wrap;
 }
 .bubble small {
+  order: 2;
   flex: none;
   font-size: 11px;
   font-weight: 600;
 }
 .close {
+  order: 3;
   display: inline-grid;
   box-sizing: border-box;
   flex: none;
@@ -47,3 +49,44 @@
   padding: 3px;
   cursor: pointer;
 }
+.text > span { display: block; }
+.text > [data-field="description"] { opacity: .78; font-size: .85em; }
+.bubble[data-custom] .text > [data-field="text"] { font-weight: 600; }
+.bubble[data-custom] .icon { border-radius: 32%; background: color-mix(in srgb, currentColor 12%, transparent); }
+.bubble[data-custom] .icon img { width: 1em; height: 1em; }
+.editor { display: block; width: 100%; min-width: 0; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 4px; font: inherit; }
+.bubble:has(.editor) { min-width: min(245px, 100%); }
+
+/* Ant Design 的消息堆叠占位层会在退场时单独保留一帧，气泡消息不使用堆叠，因此彻底移除该伪元素。 */
+:global(.bubble-message-list .ant-message-list-content::before),
+:global(.bubble-message-list .ant-message-list-content::after) { display: none; }
+
+:global(.bubble-message-fade-appear-active),
+:global(.bubble-message-fade-enter-active) { animation: bubbleMessageFadeIn var(--bubble-message-animation-duration) ease-out both; }
+:global(.bubble-message-fade-leave-active) { animation: bubbleMessageFadeOut var(--bubble-message-animation-duration) ease-in both; }
+
+:global(.bubble-message-slide-up-appear-active),
+:global(.bubble-message-slide-up-enter-active) { animation: bubbleMessageSlideUpIn var(--bubble-message-animation-duration) cubic-bezier(.22,.8,.24,1) both; }
+:global(.bubble-message-slide-up-leave-active) { animation: bubbleMessageSlideUpOut var(--bubble-message-animation-duration) cubic-bezier(.4,0,.6,1) both; }
+
+:global(.bubble-message-slide-down-appear-active),
+:global(.bubble-message-slide-down-enter-active) { animation: bubbleMessageSlideDownIn var(--bubble-message-animation-duration) cubic-bezier(.22,.8,.24,1) both; }
+:global(.bubble-message-slide-down-leave-active) { animation: bubbleMessageSlideDownOut var(--bubble-message-animation-duration) cubic-bezier(.4,0,.6,1) both; }
+
+:global(.bubble-message-scale-appear-active),
+:global(.bubble-message-scale-enter-active) { animation: bubbleMessageScaleIn var(--bubble-message-animation-duration) cubic-bezier(.22,.8,.24,1) both; }
+:global(.bubble-message-scale-leave-active) { animation: bubbleMessageScaleOut var(--bubble-message-animation-duration) cubic-bezier(.4,0,.6,1) both; }
+
+@keyframes bubbleMessageFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes bubbleMessageFadeOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes bubbleMessageSlideUpIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes bubbleMessageSlideUpOut { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-12px); } }
+@keyframes bubbleMessageSlideDownIn { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes bubbleMessageSlideDownOut { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(12px); } }
+@keyframes bubbleMessageScaleIn { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: scale(1); } }
+@keyframes bubbleMessageScaleOut { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(.92); } }
+
+@media (prefers-reduced-motion: reduce) {
+  :global([class*="bubble-message-"][class*="-active"]) { animation: bubbleMessageStill 1ms linear both; }
+}
+@keyframes bubbleMessageStill { from, to { opacity: 1; transform: none; } }

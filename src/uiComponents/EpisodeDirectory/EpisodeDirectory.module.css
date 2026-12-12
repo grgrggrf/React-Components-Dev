@@ -144,6 +144,23 @@
 .pendingPage > .loadingFeedback {
   align-self: center;
 }
+.skeleton { position: relative; display: grid; gap: 6px; overflow: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .skeleton *, .skeleton *::after { animation: none !important; }
+}
+.pager { padding: 14px 16px; }
+.pager ul { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.pager ul > li { margin-inline-end: 0; }
+.pager :global(.ant-pagination-item), .pager button {
+  min-width: 34px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--paper); color: var(--ink);
+}
+.pager button { min-height: 32px; padding: 0 8px; }
+.pager :global(.ant-pagination-item-active) { background: var(--app-primary, #215dbd); color: var(--app-button-text, white); }
+@media (pointer: coarse) {
+  .pager :global(.ant-pagination-item), .pager button { min-width: 44px; min-height: 44px; line-height: 42px; }
+  .pager :global(.ant-pagination-prev), .pager :global(.ant-pagination-next) { height: auto; }
+}
 .row {
   display: grid;
   grid-template-columns: repeat(var(--ed-cols), minmax(0, var(--ed-column, 1fr)));

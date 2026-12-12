@@ -107,7 +107,7 @@ export function ToolbarThemeButton() {
 | toggle | 见下表 | 切换按钮外观；animated / duration 控制按钮动画，页面大面积配色即时更新 |
 | schedule.dayStart | 07:00 | 白天开始，HH:mm |
 | schedule.nightStart | 19:00 | 黑夜开始，HH:mm；不能与白天相同，支持跨午夜 |
-| schedule.serverUrl | 空字符串 | HTTP(S) 时间接口；空值时服务器模式使用设备时间 |
+| schedule.serverUrl | 空字符串 | 留空用设备时间和配置时区模拟，填写 HTTP(S) 地址或同源路径后才请求服务器 |
 | schedule.serverTimeZone | Asia/Shanghai | IANA 时区，例如 UTC、Europe/London |
 | schedule.syncMinutes | 5 / 1–60 | 服务器时间校准间隔，分钟 |
 

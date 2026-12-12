@@ -3,11 +3,11 @@ import type { PriorityLevel } from "./CommonIcon.types";
 import { isWebsiteIcon } from "./commonIconCatalog";
 import { WebsiteIconArtwork } from "./WebsiteIconArtwork";
 import styles from "./CommonIcon.module.css";
+import { gear, mediaMarks, thumbUp } from "./MediaIcon";
 
 // 商务图形基于 Lucide SVG，来源及 ISC/MIT 许可见同目录 LICENSE.lucide。
-const gear = "M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915";
+
 const bell = "M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326";
-const thumbUp = "M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z";
 const thumbDown = "M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z";
 const moon = "M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401";
 const book = "M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z";
@@ -22,7 +22,7 @@ function Face({ x = 12, y = 12 }: { x?: number; y?: number }) {
 }
 
 const authMarks = {
-  "eye-off": <><path d="m3 3 18 18M9 5.6a12 12 0 0 1 3-.4c5.8 0 9.7 6.8 9.7 6.8a18 18 0 0 1-3.1 3.8M6 6.6A19 19 0 0 0 2.3 12s3.9 6.8 9.7 6.8c2.1 0 3.8-.6 5.2-1.4M9.5 10.2a3 3 0 0 0 4.3 4.3" /></>,
+  "eye-off": mediaMarks["eye-off"],
   "log-in": <path d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5M3 12h12m-5-5 5 5-5 5" />,
   "user-plus": <><circle cx="9" cy="7" r="3.5" /><path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2m3-14v7m-3.5-3.5h7" /></>,
   "send": <path d="m21 3-6.5 18-4.2-7.3L3 9.5 21 3Zm-10.7 10.7L21 3" />,
@@ -67,6 +67,7 @@ export function CommonIconArtwork({ entry, selected, visualStyle, level = "norma
     return <image className={styles.character} href={src} width="24" height="24" />;
   }
   const { name } = entry;
+  if (name === "tv") return <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">{mediaMarks.tv}</g>;
   if (name === "circle-info" || name === "circle-x") return (
     <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
       <circle cx="12" cy="12" r="9" />
@@ -102,8 +103,9 @@ export function CommonIconArtwork({ entry, selected, visualStyle, level = "norma
   );
   if (visualStyle === "business") {
     const artwork = {
+      ...mediaMarks,
+      "ai-chip": <><rect x="5" y="5" width="14" height="14" rx="2" /><path d="M8 2v3M12 2v3M16 2v3M8 19v3M12 19v3M16 19v3M2 8h3M2 12h3M2 16h3M19 8h3M19 12h3M19 16h3" /><rect className={styles.waves} x="9" y="9" width="6" height="6" rx="1" /></>,
       search: <><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></>,
-      settings: <><path d={gear} /><circle cx="12" cy="12" r="3" /></>,
       plus: <><path d="M5 12h14" /><path d="M12 5v14" /></>,
       minus: <path d="M5 12h14" />,
       close: <><path d="M18 6 6 18" /><path d="m6 6 12 12" /></>,
@@ -120,10 +122,6 @@ export function CommonIconArtwork({ entry, selected, visualStyle, level = "norma
       "customer-service": <><path d="M4 15v-3a8 8 0 0 1 16 0v3" /><rect x="3" y="12" width="5" height="8" rx="2" /><rect x="16" y="12" width="5" height="8" rx="2" /></>,
       unlock: <><path d="M8 11V7a4 4 0 0 1 8 0" /><rect x="5" y="11" width="14" height="10" rx="2" /></>,
       lock: <><path d="M7.5 10.5v-3a4.5 4.5 0 0 1 9 0v3" /><rect x="4.5" y="10.5" width="15" height="10.5" rx="3" /></>,
-      speaker: <>
-        <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" />
-        <g className={styles.waves}><path d="M16 9a5 5 0 0 1 0 6M19.364 18.364a9 9 0 0 0 0-12.728" /></g>
-      </>,
       download: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><g className={styles.transfer}><path d="M12 15V3m-5 7 5 5 5-5" /></g></>,
       plugin: <path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z" />,
       timer: <><path d="M10 2h4" /><circle cx="12" cy="14" r="8" /><path className={styles.hand} d="m12 14 3-3" /></>,
@@ -139,13 +137,8 @@ export function CommonIconArtwork({ entry, selected, visualStyle, level = "norma
       "arrow-left": <><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></>,
       "arrow-right": <><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></>,
       menu: <path d="M4 5h16M4 12h16M4 19h16" />,
-      "thumbs-up": <><path d={thumbUp} /><path d="M7 10v12" /></>,
       "thumbs-down": <><path d={thumbDown} /><path d="M17 14V2" /></>,
-      play: <path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" />,
-      pause: <><rect x="14" y="3" width="5" height="18" rx="1" /><rect x="5" y="3" width="5" height="18" rx="1" /></>,
       stop: <rect x="3" y="3" width="18" height="18" rx="2" />,
-      "skip-forward": <><path d="M21 4v16" /><path d="M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z" /></>,
-      fullscreen: <path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3" />,
       captions: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M7 15h4M15 15h2M7 11h2M13 11h4" /></>,
       share: <><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98" /><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /></>,
       cart: <><path d="m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25" /><circle cx="18" cy="20" r="2" /><circle cx="8" cy="20" r="2" /></>,
@@ -157,7 +150,6 @@ export function CommonIconArtwork({ entry, selected, visualStyle, level = "norma
       truck: <><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14" /><circle cx="17" cy="18" r="2" /><circle cx="7" cy="18" r="2" /></>,
       "book-open": <><path d={book} /><path d="M12 5v16" /></>,
       bookmark: <path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z" />,
-      chapters: <path d="M11 5h10M11 12h10M11 19h10M4 4h1v5M4 9h2M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02" />,
       moon: <path d={moon} />,
       sun: <><circle cx="12" cy="12" r="4" /><path className={styles.rays} d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></>,
       font: <path d="M12 4v16M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2M9 20h6" />,
@@ -168,13 +160,9 @@ export function CommonIconArtwork({ entry, selected, visualStyle, level = "norma
       "playback-speed": <><path d="M4 20a10 10 0 1 1 16 0ZM5 13h2M7 7l1.5 1.5M12 4v2M17 7l-1.5 1.5M17 13h2" /><path className={styles.speedNeedle} d="m12 15 4-5" /><circle cx="12" cy="15" r="1" /></>,
       hot: <><path d="M12 2q6 5 4 10 3-1 3-5 6 8 1 13-3 3-8 2-9-1-8-9 0-4 4-7-1 5 2 6 4-4 2-10Z" /><path d="M12 13q6 5 1 8-6 0-1-8Z" /></>,
       quality: <><rect x="2" y="5" width="20" height="14" rx="3" /><path d="M6 9v6M10 9v6M6 12h4M14 9v6h2q3 0 3-3t-3-3Z" strokeWidth="1.4" /></>,
-      danmaku: <><path d="M5 3h14q3 0 3 3v10q0 3-3 3H9l-5 3v-3q-2 0-2-3V6q0-3 3-3Z" /><g className={styles.comments}><path d="M6 8h4M13 8h5M7 13h10" /></g></>,
       "picture-in-picture": <><rect x="2" y="3" width="20" height="17" rx="2" /><path d="m5 6 4 4M5 10h4V6" /><rect className={styles.miniWindow} x="12" y="11" width="8" height="7" rx="1" /></>,
       repeat: <><path d="M4 10V7q0-2 2-2h14m-4-3 4 3-4 3M20 14v3q0 2-2 2H4m4-3-4 3 4 3" /></>,
       playlist: <><path d="M3 5h17M3 10h11M3 15h7M3 20h7" /><path d="m15 13 7 4.5-7 4.5Z" /></>,
-      mute: <><path d="M3 8h4l6-5v18l-6-5H3ZM17 9l5 6M22 9l-5 6" /></>,
-      // 按行业补充的本地图形，使用同一套颜色、尺寸和描边接口。
-      "ai-chip": <><rect x="5" y="5" width="14" height="14" rx="2" /><path d="M8 2v3M12 2v3M16 2v3M8 19v3M12 19v3M16 19v3M2 8h3M2 12h3M2 16h3M19 8h3M19 12h3M19 16h3" /><rect className={styles.waves} x="9" y="9" width="6" height="6" rx="1" /></>,
       "neural-network": <><path d="m5 5 7 7-7 7M19 5l-7 7 7 7M12 4v8M12 12v8" /><g className={styles.waves}><circle cx="5" cy="5" r="2" /><circle cx="19" cy="5" r="2" /><circle cx="12" cy="12" r="2.5" /><circle cx="5" cy="19" r="2" /><circle cx="19" cy="19" r="2" /><circle cx="12" cy="3" r="1" /><circle cx="12" cy="21" r="1" /></g></>,
       "ai-chat": <><path d="M5 4h14q3 0 3 3v10q0 3-3 3H9l-5 2v-2q-2 0-2-3V7q0-3 3-3Z" /><rect x="6" y="8" width="12" height="8" rx="2" /><path d="M12 8V6M9 11v1M15 11v1M10 14h4" /></>,
       "magic-wand": <><path d="m3 18 12-12 3 3L6 21ZM12 9l3 3M19 2v4M17 4h4M4 4v4M2 6h4M20 15v4M18 17h4" /></>,
