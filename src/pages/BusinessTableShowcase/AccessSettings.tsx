@@ -3,7 +3,8 @@ import { DropdownSelect } from "../../uiComponents/DropdownSelect";
 import type { TableFieldAccess, TableMask, TablePermissions, TableRowAction } from "../../uiComponents/BusinessTable/types";
 import { tableAccess } from "../../shared/businessTable/access";
 import { initialAccess, presetPermissions, roles, type AccessOptions } from "./accessPresets";
-import { scenes, type SceneKey } from "./scenes";
+import type { SceneKey } from "./scenes";
+import type { TableField } from "../../shared/businessTable/types";
 
 const operations = [
   ["detail", "详情与展开"], ["create", "新增"], ["edit", "编辑"], ["delete", "删除"], ["batch", "批量操作"],
@@ -25,13 +26,13 @@ function select(label: string, value: string, options: { label: string; value: s
   </div>;
 }
 
-export function AccessSettings({ sceneKey, options, onChange }: {
+export function AccessSettings({ sceneKey, options, onChange, fields }: {
+  fields: TableField[];
   sceneKey: SceneKey;
   options: AccessOptions;
   onChange: (options: AccessOptions) => void;
 }) {
   const { actions, permissions, role } = options;
-  const { fields } = scenes[sceneKey];
   const states = fields.find(f => f.key === "state")!.options!.map(value => ({ value, label: value }));
   const access = tableAccess(fields, permissions);
   const allowed = permissions.actions ?? actions.map(a => a.key);
@@ -65,7 +66,7 @@ export function AccessSettings({ sceneKey, options, onChange }: {
       <p className="m-0 text-xs text-app-secondary">有必填字段受限，已暂停新增和导入。恢复这些字段的编辑权限后即可使用。</p>}
     <details className="border-t border-app-divider pt-3">
       <summary className="cursor-pointer text-sm text-app-link">字段权限与脱敏 · {access.locked.size} 个受限字段</summary>
-      <div className={grid + " mt-3"}>{fields.filter(f => f.key !== "id").map(f => {
+      <div className={grid + " mt-3"}>{fields.filter(f => f.key !== "id" && !f.archived).map(f => {
         const mode = permissions.fields?.[f.key] ?? "edit";
         return <div key={f.key}>{select(f.label, typeof mode === "string" ? mode : mode.mask, modes, v => setField(f.key, v))}</div>;
       })}</div>

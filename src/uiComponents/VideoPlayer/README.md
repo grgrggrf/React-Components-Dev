@@ -34,7 +34,9 @@ export default function WatchPage() {
 }
 ```
 
-将示例资源地址替换为自己的片源。独立移植需要 React 和 React DOM 19.2 或更高的兼容版本、`hls.js`、CSS Modules 和静态图片导入支持。保留 `uiComponents/VideoPlayer`、`utils/clampFinite`、`utils/clamp` 以及 `shared/icons` 中的 `MediaIcon.tsx`、`CommonIcon.module.css` 和 `LICENSE.lucide`。在调试页关闭「显示关联选集」后复制，示例只引入播放器，仍能按列表自动连播。开启后，示例另外引入 `EpisodeDirectory` 显示集数网格。
+将示例资源地址替换为自己的片源。独立移植需要 React 和 React DOM 19.2 或更高的兼容版本、`hls.js`、CSS Modules 和静态图片导入支持。保留 `uiComponents/VideoPlayer` 以及 `shared/icons` 中的 `MediaIcon.tsx`、`CommonIcon.module.css` 和 `LICENSE.lucide`。同时复制 `src/utils/` 下的 `formatDuration`、`readStoredJson`、`clampFinite` 和 `clamp` 目录。依赖安装见[工具迁移指南](../../utils/MIGRATION.md)。
+
+在调试页关闭「显示关联选集」后复制，示例只引入播放器，仍能按列表自动连播。开启后，示例另外引入 `EpisodeDirectory` 显示集数网格。
 
 ## 片源与清晰度
 

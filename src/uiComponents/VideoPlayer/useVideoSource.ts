@@ -1,3 +1,4 @@
+import { useRequest } from "../../shared/network/context";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type Hls from "hls.js";
 import type { VideoSource } from "./types";
@@ -49,6 +50,7 @@ export function useVideoSource(
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const hls = useRef<Hls | null>(null);
+  const run = useRequest();
   const pending = useRef<ResumePoint | null>(null);
 
   const kind = source.kind;
@@ -61,6 +63,13 @@ export function useVideoSource(
     : 0;
   const fileIndex = fileChoice.sourceKey === sourceKey ? fileChoice.index : defaultIndex;
   const url = source.kind === "file" ? source.variants[fileIndex]?.src : source.src;
+  const [previous, setPrevious] = useState({ sourceKey, url, attempt });
+  if (previous.sourceKey !== sourceKey || previous.url !== url || previous.attempt !== attempt) {
+    setPrevious({ sourceKey, url, attempt });
+    setError("");
+    setHlsQuality(automatic.id);
+    setHlsChoices([automatic]);
+  }
   const qualities = source.kind === "file"
     ? source.variants.map((variant, index) => ({ id: String(index), label: variant.label }))
     : hlsChoices;
@@ -77,16 +86,11 @@ export function useVideoSource(
     if (!video) return;
     let disposed = false;
     let engine: Hls | null = null;
-    setError("");
-    setHlsQuality(automatic.id);
-    setHlsChoices([automatic]);
+
     if (pending.current?.video !== video || pending.current.sourceKey !== sourceKey) {
       pending.current = null;
     }
-    if (!url?.trim()) {
-      setError("缺少视频播放地址。");
-      return;
-    }
+    if (!url?.trim()) return;
     const media = video;
     const address = url;
 
@@ -175,10 +179,32 @@ export function useVideoSource(
 
     media.addEventListener("loadedmetadata", onMetadata, { once: true });
     media.addEventListener("error", onError);
-    if (kind === "hls") void loadHls();
-    else loadNative();
+    const controller = new AbortController();
+    void run("加载视频", signal => new Promise<void>((resolve, reject) => {
+      const ready = () => { clear(); resolve(); };
+      const fail = () => { clear(); reject(new Error(media.error ? mediaErrorMessage(media.error) : "视频加载失败")); };
+      function clear() {
+        media.removeEventListener("loadedmetadata", ready);
+        media.removeEventListener("error", fail);
+      }
+      signal.addEventListener("abort", clear, {once:true});
+      media.addEventListener("loadedmetadata", ready);
+      media.addEventListener("error", fail);
+      if (kind === "hls") void loadHls();
+      else loadNative();
+    }), {signal:controller.signal, timeoutMs:30000}).catch(error => {
+      if (disposed) return;
+      disposed = true;
+      media.removeEventListener("loadedmetadata", onMetadata);
+      media.pause();
+      engine?.destroy();
+      engine = null;
+      hls.current = null;
+      setError(previous => previous || (error instanceof Error ? error.message : "视频加载失败"));
+    });
     return () => {
       disposed = true;
+      controller.abort();
       media.removeEventListener("loadedmetadata", onMetadata);
       media.removeEventListener("error", onError);
       engine?.destroy();
@@ -186,7 +212,7 @@ export function useVideoSource(
       media.removeAttribute("src");
       media.load();
     };
-  }, [video, sourceKey, url, kind, attempt]);
+  }, [video, sourceKey, url, kind, attempt, run]);
 
   function rememberPosition() {
     if (!video) return;
@@ -218,5 +244,5 @@ export function useVideoSource(
     setAttempt((previous) => previous + 1);
   }
 
-  return { qualities, quality, selectQuality, error, retry };
+  return { qualities, quality, selectQuality, error: url?.trim() ? error : "缺少视频播放地址。", retry };
 }

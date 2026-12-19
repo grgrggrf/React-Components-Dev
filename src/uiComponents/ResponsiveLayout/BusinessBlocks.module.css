@@ -1,0 +1,53 @@
+.panel, .table {
+  container: card / inline-size;
+  min-height: inherit;
+  width: 100%;
+  background: var(--paper);
+  border: 1px solid var(--stroke);
+  border-radius: var(--round, 12px);
+  box-shadow: 0 3px 10px #10254405;
+}
+.panel { padding: 16px; display: flex; flex-direction: column; gap: 9px }
+.table { overflow-x: auto; scrollbar-width: thin }
+.table > section { border: 0; border-radius: inherit; padding: clamp(12px, 2cqw, 20px) }
+.table > section h2 { font-size: 17px; color: var(--ink) }
+.title, .amount, .readout, .trend { display: flex; align-items: center; flex-wrap: wrap; gap: 5px }
+.title { font-weight: 620; font-size: 15px; justify-content: space-between }
+.title small, .amount, .readout { color: var(--muted); font-size: 12px; font-weight: 400 }
+.panel[data-panel="metric"] { gap: 5px; padding: 14px; justify-content: center }
+.panel[data-panel="metric"] .title { font-weight: 500; font-size: 13px }
+.panel[data-panel="metric"] .title::after { content: ""; width: 8px; height: 8px; background: var(--tone); border-radius: 3px }
+.value, .meter strong { font-variant-numeric: tabular-nums; letter-spacing: -.035em; line-height: 1.28; font-size: 26px; font-weight: 650 }
+.value { font-size: var(--value-size, 26px) }
+.trend { font-size: 12px; color: var(--muted); flex-wrap: nowrap }
+.trend > :first-child:not([data-landing-text]) { flex-shrink: 0 }
+.trend[data-trend="up"] { color: #128662 }
+.trend[data-trend="down"] { color: #d65f45 }
+.panel[data-panel="progress"] { justify-content: center; gap: 14px }
+.meter strong { margin: 0 0 8px; color: var(--tone); font-size: 30px }
+.readout { margin-bottom: 5px }
+.readout b { color: var(--tone) }
+.graph {
+  display: flex; gap: 9px; font-size: 11px; color: var(--muted); padding-block: 10px 28px;
+  overflow-x: auto; scrollbar-width: thin;
+}
+.scale { display: flex; flex-direction: column; justify-content: space-between; align-items: end; margin-block: -8px; flex-shrink: 0 }
+.plot {
+  position: relative; display: flex; flex: 1; height: clamp(126px, 32cqw, 210px); color: var(--tone);
+  background: linear-gradient(to bottom, var(--stroke) 1px,transparent 1px) top / 100% 25%;
+  border-bottom: 1px solid var(--stroke);
+}
+.plot svg { position: absolute; inset: 0; height: 100%; width: 100%; pointer-events: none; overflow: visible }
+.plot button { position: relative; flex: 1; padding: 0; color: inherit }
+.plot button:is(:focus-visible,:hover) { background: color-mix(in srgb, currentColor 7%,transparent) }
+.plot button span { position: absolute; inset: calc(100% + 7px) 0 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted) }
+.plot i { position: absolute; left: 50%; transform: translate(-50%,-50%); border: 2px solid currentColor; background: var(--paper); width: 8px; height: 8px; border-radius: 50% }
+.empty { padding: 42px 0; text-align: center; color: var(--muted) }
+.menu { display: grid; gap: 5px }
+.menu button { justify-content: start; padding: 10px; gap: 9px; border-radius: var(--round, 8px); text-align: start }
+.menu button:is(:hover,[aria-current]) { background: var(--tone); color: #fff }
+.menu button[aria-disabled="true"] { opacity: .58; cursor: default; background: none; color: inherit }
+@container card (max-width: 175px) {
+  .value { font-size: min(17cqw, var(--value-size, 26px)) }
+  .graph { gap: 4px }
+}

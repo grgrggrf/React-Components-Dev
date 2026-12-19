@@ -1,5 +1,5 @@
 import { useContext, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { ClipboardEvent, FocusEvent, KeyboardEvent, MouseEvent, RefObject } from 'react'
+import type { ClipboardEvent, FocusEvent, KeyboardEvent, MouseEvent, PointerEvent, RefObject } from 'react'
 import type { FieldValue, RendererProps, TableField, TableRecord } from '../../shared/businessTable/types'
 import { fieldValue } from '../../shared/businessTable/model'
 import { displayValue, summarize } from '../../shared/businessTable/analysis'
@@ -25,12 +25,31 @@ function contains(box: Box, r: number, c: number) {
   return r >= box.top && r <= box.bottom && c >= box.left && c <= box.right
 }
 
+function useSelectionTotals(rows: TableRecord[], fields: TableField[], columns: TableField[],
+  enabled: boolean | undefined, groupBy: string | undefined, top?: number, bottom?: number, left?: number, right?: number) {
+  return useMemo(() => {
+    if (!enabled || top === undefined || bottom === undefined || left === undefined || right === undefined) return
+    const metrics = columns.slice(left, right + 1).filter(field =>
+      field.key !== 'id' && (field.type === 'number' || field.type === 'money'))
+    if (!metrics.length) return <span>选区内没有数字列</span>
+    const groups = summarize(rows.slice(top, bottom + 1), fields, {
+      fields: metrics.map(field => field.key), scope: 'page', groupBy,
+    })
+    if (!groups.length) return <span>分组字段不可用</span>
+    return groups.map(group => <span key={group.group ?? ''}>
+      {group.group && <b>{group.group}</b>}
+      {metrics.map(field => <span key={field.key}>{field.label} <strong>{displayValue(field, group.sums[field.key])}</strong></span>)}
+    </span>)
+  }, [enabled, groupBy, rows, fields, columns, top, bottom, left, right])
+}
+
 export function useRange(grid: RefObject<HTMLDivElement | null>, rows: TableRecord[], fields: TableField[], view: RendererProps['columnsView'], disabled: boolean) {
   const sheet = useContext(SheetContext)
   const { editing, onSelectionSumChange } = useContext(WorksheetLayout)
   const [area, setArea] = useState<Range>()
   const [fill, setFill] = useState<Point>()
   const drag = useRef<'select' | 'fill' | null>(null)
+  const shiftAnchor = useRef<Point | undefined>(undefined)
   const [batchValue, setBatchValue] = useState('')
   const multi = editing?.rangeSelection !== false
   const batch = !disabled && sheet?.allowBatch
@@ -57,21 +76,8 @@ export function useRange(grid: RefObject<HTMLDivElement | null>, rows: TableReco
     return { top: Math.min(r, s), bottom: Math.max(r, s), left: Math.min(c, d), right: Math.max(c, d) }
   }
   const box = bounds(area)
-  const { top, bottom, left, right } = box ?? {}
-  const totals = useMemo(() => {
-    if (!editing?.selectionSum || top === undefined || bottom === undefined || left === undefined || right === undefined) return
-    const metrics = columns.slice(left, right + 1).filter(field =>
-      field.key !== 'id' && (field.type === 'number' || field.type === 'money'))
-    if (!metrics.length) return <span>选区内没有数字列</span>
-    const groups = summarize(rows.slice(top, bottom + 1), fields, {
-      fields: metrics.map(field => field.key), scope: 'page', groupBy: editing.sumGroupBy,
-    })
-    if (!groups.length) return <span>分组字段不可用</span>
-    return groups.map(group => <span key={group.group ?? ''}>
-      {group.group && <b>{group.group}</b>}
-      {metrics.map(field => <span key={field.key}>{field.label} <strong>{displayValue(field, group.sums[field.key])}</strong></span>)}
-    </span>)
-  }, [editing?.selectionSum, editing?.sumGroupBy, rows, fields, columns, top, bottom, left, right])
+  const totals = useSelectionTotals(rows, fields, columns, editing?.selectionSum, editing?.sumGroupBy,
+    box?.top, box?.bottom, box?.left, box?.right)
   const height = box ? box.bottom - box.top + 1 : 0
   const width = box ? box.right - box.left + 1 : 0
   const handle = box && canFill && columns.slice(box.left, box.right + 1).every(isWritable)
@@ -134,6 +140,7 @@ export function useRange(grid: RefObject<HTMLDivElement | null>, rows: TableReco
       }, box)
     }
     drag.current = null
+    shiftAnchor.current = undefined
     setFill(undefined)
   })
   useEffect(() => {
@@ -145,6 +152,10 @@ export function useRange(grid: RefObject<HTMLDivElement | null>, rows: TableReco
     return () => { window.removeEventListener('mouseup', up); window.removeEventListener('blur', cancel) }
   }, [enabled])
 
+  function onPointerDownCapture(e: PointerEvent) {
+    // AG Grid 可在 mousedown 前先把焦点移到终点，提前保留 Shift 选区的起点。
+    shiftAnchor.current = multi && e.button === 0 && e.shiftKey && box && targetCell(e.target) ? area?.start : undefined
+  }
   function onMouseDownCapture(e: MouseEvent) {
     if (e.button !== 0) return
     const cell = targetCell(e.target)
@@ -157,7 +168,7 @@ export function useRange(grid: RefObject<HTMLDivElement | null>, rows: TableReco
       return
     }
     drag.current = 'select'
-    setArea({ start: multi && e.shiftKey && area && box ? area.start : p, end: p })
+    setArea({ start: multi && e.shiftKey && area && box ? shiftAnchor.current ?? area.start : p, end: p })
   }
   function onMouseMoveCapture(e: MouseEvent) {
     if (!multi || !drag.current || !(e.buttons & 1)) return
@@ -209,5 +220,5 @@ export function useRange(grid: RefObject<HTMLDivElement | null>, rows: TableReco
     <small>{disabled ? '只读' : '双击编辑'}{editing?.clipboard !== false && (disabled ? ' · Ctrl+C' : ' · Ctrl+C / V')}{canFill && ' · 拖动右下角填充'}</small>
   </div>
   const summary = totals && <div className={styles.selectionSum} role="status"><b>选区合计</b>{totals}</div>
-  return { toolbar, summary, bindings: sheet ? { onMouseDownCapture, onMouseMoveCapture, onFocusCapture, onCopyCapture, onPasteCapture, onKeyDownCapture } : {} }
+  return { toolbar, summary, bindings: sheet ? { onPointerDownCapture, onMouseDownCapture, onMouseMoveCapture, onFocusCapture, onCopyCapture, onPasteCapture, onKeyDownCapture } : {} }
 }

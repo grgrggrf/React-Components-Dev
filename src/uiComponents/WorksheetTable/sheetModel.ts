@@ -67,7 +67,8 @@ export function applyEdits(state: SheetState, edits: Edit[], direction: 'edit' |
   for (const [index, edit] of input.entries()) {
     const { id, key } = edit
     const field = schema.get(key)
-    if (!field || !isWritable(field)) throw new Error((field?.label ?? key) + '不可编辑，已取消本次操作')
+    if (!field || !isWritable(field) || (field.editableRows && !field.editableRows.includes(id)))
+      throw new Error((field?.label ?? key) + '不可编辑，已取消本次操作')
     const old = drafts.get(id)
     const base = old?.base ?? edit.snapshot ?? records.get(id)
     if (!base) throw new Error('请先加载记录 ' + id + ' 再操作')

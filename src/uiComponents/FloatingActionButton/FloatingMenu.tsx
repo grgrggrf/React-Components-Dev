@@ -16,18 +16,18 @@ const folds = { right: "inset(0 100% 0 0 round 24px)", left: "inset(0 0 0 100% r
 
 interface MenuProps {
   id: string; open: boolean; locked: boolean; flipped: boolean; preferred: FloatingMenuDirection; duration: number;
-  anchor: RefObject<HTMLButtonElement | null>; reposition: RefObject<(() => void) | null>;
+  anchor: RefObject<HTMLButtonElement | null>; registerLayout: (layout: (() => void) | null) => void;
   onFlip: () => void; onClose: () => void; onLock: () => void; onScroll: (bottom: boolean) => void;
 }
 
-export function FloatingMenu({ id, open, locked, flipped, preferred, duration, anchor, reposition,
+export function FloatingMenu({ id, open, locked, flipped, preferred, duration, anchor, registerLayout,
   onFlip, onClose, onLock, onScroll }: MenuProps) {
   const menu = useRef<HTMLDivElement>(null);
   const turn = useRef<HTMLButtonElement>(null);
   const transition = useRef<Animation | null>(null);
 
   useLayoutEffect(() => {
-    const panel = menu.current, button = anchor.current, area = button?.parentElement, toggle = turn.current;
+    const panel = menu.current, button = anchor.current, area = panel?.parentElement, toggle = turn.current;
     if (!open || !panel || !button || !area || !toggle) return;
     function layout() {
       if (!panel || !button || !area || !toggle) return;
@@ -75,11 +75,11 @@ export function FloatingMenu({ id, open, locked, flipped, preferred, duration, a
       }
     }
     layout();
-    reposition.current = layout;
+    registerLayout(layout);
     const observer = new ResizeObserver(layout);
     observer.observe(area); observer.observe(button);
-    return () => { reposition.current = null; observer.disconnect(); transition.current?.cancel(); };
-  }, [open, anchor, reposition, preferred, flipped, duration]);
+    return () => { registerLayout(null); observer.disconnect(); transition.current?.cancel(); };
+  }, [open, anchor, registerLayout, preferred, flipped, duration]);
 
   useEffect(() => {
     if (!open) return;

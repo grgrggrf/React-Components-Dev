@@ -4,6 +4,8 @@
 
 ## 接入页面
 
+单独迁移组件时，保留 `src/utils/` 下的 `getPageRange`、`formatDuration`、`resolveHttpUrl`、`clampFinite` 和 `clamp` 目录。片长按累计分钟显示，历史链接仅允许同源页面。依赖安装见[工具迁移指南](../../utils/MIGRATION.md)。
+
 下面以 React Router 为例。将 `SiteLayout` 挂为父路由，将 `HistoryPage` 挂在子路由 `/history`。每个需要记录的路由在 `handle.history` 提供标题和类型，业务页面也可以直接调用 `store.record(visit)`。
 
 ```tsx

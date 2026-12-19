@@ -6,6 +6,8 @@
 
 从 `./uiComponents` 导入 `Pagination`，传入 `total`、`pageSize`、从 1 开始的 `page` 及 `onPageChange`。父组件按当前页切分本地列表或请求对应页的数据。改变每页条数时，演示页回到第 1 页。
 
+单独迁移分页器时一并复制 [src/utils/getPageRange](../../utils/getPageRange/README.md)。父组件可以用同一函数计算接口偏移量或本地切片范围。
+
 | 参数 | 可选值或用途 |
 | --- | --- |
 | navigation | `icon` 左右箭头、`text` 文字、`both` 图文 |

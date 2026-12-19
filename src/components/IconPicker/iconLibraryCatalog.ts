@@ -2,6 +2,7 @@ import { commonIconCatalog, loaderCatalog, loaderStyles } from "../../uiComponen
 import type { CommonIconCategory, LoaderStatus, FloatingIconName, FloatingIconStyle } from "../../uiComponents";
 import { createSearchIndex } from "../../utils/search/createSearchIndex";
 import type { SearchIndex } from "../../utils/search/createSearchIndex";
+import { componentEntry, isRelatedIcon } from "./componentUsage";
 
 export type IconScene = LoaderStatus | "common" | "floating" | Exclude<CommonIconCategory, "website">;
 export const iconGroups = { ...loaderStyles, website: { label: "网站图标" }, anime: { label: "动漫" }, chibi: { label: "Q版" } };
@@ -22,7 +23,10 @@ const catalogEntries = [
         name: icon.name,
         label: icon.label,
         style,
-        scenes: "businessOnly" in icon ? icon.categories : ["common", ...("categories" in icon ? icon.categories : [])] as const,
+        scenes: [
+          ...("businessOnly" in icon ? [] : ["common"] as const),
+          ...("categories" in icon ? icon.categories ?? [] : []),
+        ] as const,
         color: style === "cartoon" || "businessOnly" in icon ? icon.color : defaultBusinessColor,
         description: icon.description,
       }));
@@ -53,6 +57,22 @@ const catalogEntries = [
 
 export type CatalogIcon = (typeof catalogEntries)[number];
 
+export function entryLabel(icon: CatalogIcon) {
+  if (icon.kind === "illustration" || (icon.kind === "common" && icon.style === "business")) {
+    return componentEntry(icon.name)?.label;
+  }
+}
+
+/** 入口只列出导航使用的款式，单个组件则保留各种可选风格。 */
+export function matchesComponent(icon: CatalogIcon, scope: string) {
+  if (scope === "all") return true;
+  if (icon.kind === "loader") return scope === "/loader";
+  if (icon.kind === "floating") return scope === "/floating-button";
+  if (scope === "entries") return Boolean(entryLabel(icon));
+  if (scope === "/http-status" && icon.name.startsWith("status-cartoon-")) return true;
+  return isRelatedIcon(scope, icon.name);
+}
+
 // 商务目录合并后统一排序；双色款即使主色为 #334155，也有独立的辅助色。
 function belongsBeforeSearch(icon: CatalogIcon) {
   return icon.style === "business" && (icon.color.toLowerCase() !== defaultBusinessColor ||
@@ -78,6 +98,7 @@ export function searchLibraryIcons(query: string) {
     getAliases: icon => [
       icon.value,
       ...(icon.kind === "common" ? [icon.name] : []),
+      ...(icon.kind === "common" || icon.kind === "illustration" ? componentEntry(icon.name)?.keywords ?? [] : []),
       ...(icon.kind === "illustration" && icon.style !== "cartoon" ? [iconGroups[icon.style].label, "AI拟人", "AI娘", ...(icon.style === "chibi" ? ["Q版", "Q萌"] : ["动漫", "二次元"])] : []),
       icon.description,
       ...(icon.style === "website" ? [iconGroups.website.label, "favicon"] : []),

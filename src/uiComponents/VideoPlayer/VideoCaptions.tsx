@@ -1,16 +1,15 @@
+import { useRequest } from "../../shared/network/context";
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { getBrowserTranslator, translateCaptions } from "./translateCaptions";
 import type { CaptionLanguage, VideoCaption } from "./types";
 import styles from "./VideoPlayer.module.css";
 
-export const defaultCaptionTargets: readonly CaptionLanguage[] = [
-  { lang: "en", label: "English" }, { lang: "zh", label: "中文" },
-  { lang: "ja", label: "日本語" }, { lang: "ko", label: "한국어" },
-];
+
 
 interface Props {
   expanded?: boolean;
+  timeoutMs?: number;
   video: HTMLVideoElement | null;
   tracks: readonly VideoCaption[];
   source?: VideoCaption;
@@ -34,7 +33,8 @@ function captionOptions(tracks: readonly VideoCaption[]) {
   });
 }
 
-export function VideoCaptions({ expanded, video, tracks, source: suppliedSource, mockSpeech, speechEndpoint, mediaId, mediaUrl, targets, badge, preferred, onSelect }: Props) {
+export function VideoCaptions({ timeoutMs = 300000, expanded, video, tracks, source: suppliedSource, mockSpeech, speechEndpoint, mediaId, mediaUrl, targets, badge, preferred, onSelect }: Props) {
+  const run = useRequest();
   const [transcript, setTranscript] = useState<(VideoCaption & { id: string }) | null>(null);
   const [transcribing, setTranscribing] = useState(false);
   const source = transcript ?? suppliedSource;
@@ -87,18 +87,20 @@ export function VideoCaptions({ expanded, video, tracks, source: suppliedSource,
     setTranscribing(true);
     setNote(mockSpeech ? "正在载入示例字幕…" : "正在识别视频原声，完成后可选择翻译语言…");
     try {
-      let result: { lang: string; blob: Blob };
+      const result = await run("转写字幕", async signal => {
       if (speechEndpoint) {
         const { transcribeCaptions } = await import("./transcribeCaptions");
         controller.signal.throwIfAborted();
-        result = await transcribeCaptions(speechEndpoint, mediaId, mediaUrl, controller.signal);
+        signal.throwIfAborted();
+        return transcribeCaptions(speechEndpoint, mediaId, mediaUrl, signal, timeoutMs);
       } else {
         const vtt = [
           "WEBVTT", "", "00:00:00.000 --> 00:00:04.000", "这是模拟转写的字幕。",
           "", "00:00:04.000 --> 00:00:09.000", "可以切换语言，预览翻译效果。", "",
         ].join("\n");
-        result = { lang: "zh", blob: new Blob([vtt], { type: "text/vtt;charset=utf-8" }) };
+        return { lang: "zh", blob: new Blob([vtt], { type: "text/vtt;charset=utf-8" }) };
       }
+      }, {signal:controller.signal, timeoutMs});
       controller.signal.throwIfAborted();
       const src = URL.createObjectURL(result.blob);
       cache.current.set("transcript", src);
@@ -126,9 +128,9 @@ export function VideoCaptions({ expanded, video, tracks, source: suppliedSource,
       let url = cache.current.get(id);
       if (!url) {
         setNote("正在准备翻译，首次使用可能需要下载语言包…");
-        const blob = await translateCaptions(video, source, target.lang, controller.signal, (done, total) => {
-          if (!controller.signal.aborted) setNote("正在翻译：" + done + " / " + total);
-        });
+        const blob = await run("翻译字幕", signal => translateCaptions(video, source, target.lang, signal, (done, total) => {
+          if (!signal.aborted) setNote("正在翻译：" + done + " / " + total);
+        }), {signal: controller.signal, timeoutMs});
         controller.signal.throwIfAborted();
         url = URL.createObjectURL(blob);
         cache.current.set(id, url);
@@ -168,6 +170,7 @@ export function VideoCaptions({ expanded, video, tracks, source: suppliedSource,
           onClick={() => select(track.id)}>{track.label} {originBadge(track)}</button>)}
         {(mockSpeech || speechEndpoint) && !transcript && <button type="button" disabled={transcribing || !mediaUrl}
           onClick={() => void transcribe()}>{mockSpeech ? "载入模拟转写字幕" : transcribing ? "正在转写…" : "从视频原声生成字幕"}</button>}
+        {transcribing && <button type="button" onClick={() => select(selectedId ?? "")}>取消转写</button>}
         {source && languages.map(target => <button key={target.lang} type="button" disabled={!getBrowserTranslator()}
           aria-pressed={selectedId === "translated:" + target.lang.toLowerCase()} onClick={() => void translate(target)}>
           {target.label} {machineBadge}

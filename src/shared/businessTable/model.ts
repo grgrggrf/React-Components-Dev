@@ -37,7 +37,7 @@ export function fieldValue(record: TableRecord, field: TableField): FieldValue {
 export function validateRecord(record: TableRecord, fields: TableField[]): string {
   if (!record.id.trim()) return "请填写记录编号";
   for (const field of fields) {
-    if (field.derive) continue;
+    if (field.derive || field.archived || (field.redactOtherRows && !field.editableRows?.includes(record.id))) continue;
     const value = fieldValue(record, field);
     if (String(value).trim() === "") {
       if (field.required) return "请填写" + field.label;

@@ -18,6 +18,7 @@ import type {
   IconName,
   VisibilityKey,
 } from "./config";
+import { useRequest } from "../../shared/network/context";
 import type { AuthAdapter, AuthAnswer, AuthChallenge, AuthContext } from "./adapter";
 import styles from "./auth.module.css";
 
@@ -71,6 +72,7 @@ export function AuthForm({
   onTextChange,
   onBrandClick,
 }: AuthFormProps) {
+  const run = useRequest();
   const [mode, setMode] = useState(config.initialMode),
     [requestedChannel, setChannel] = useState(config.initialChannel);
   const channel = requestedChannel === "passkey" && !adapter.confirmDevice ? "password" : requestedChannel;
@@ -225,7 +227,7 @@ export function AuthForm({
     }
     const signal = r.abort.signal;
     if (r.ctx.action === "sendCode") {
-      const result = await adapter.requestCode(r.ctx, r.ticket, signal);
+      const result = await run("发送验证码", s => adapter.requestCode(r.ctx, r.ticket, s), { signal });
       if (!current(r)) return;
       deliveries.current.set(JSON.stringify([r.ctx.channel, r.ctx.account]), { ...result, mode: r.ctx.mode });
       setNow(Date.now());
@@ -238,7 +240,7 @@ export function AuthForm({
           : "验证码已发送。",
       );
     } else {
-      await adapter.authenticate(
+      await run("提交登录注册", s => adapter.authenticate(
         r.ctx,
         {
           ticket: r.ticket,
@@ -246,8 +248,8 @@ export function AuthForm({
           code: otp ? r.values.code.trim() : undefined,
           deviceProof,
         },
-        signal,
-      );
+        s,
+      ), {signal});
       if (!current(r)) return;
       if (otp) {
         const d = deliveries.current.get(destination);
@@ -262,17 +264,17 @@ export function AuthForm({
   function fail(r: Request, e: unknown) {
     if (!current(r)) return;
     cancel(false);
-    setNotice(errText(e));
+    setNotice(errText(e) + (r.ctx.action === "sendCode" ? " 请先检查是否已收到验证码，避免重复发送。" : ""));
   }
   async function ask(r: Request, renewMethod?: ChallengeMethod) {
     r.busy = true;
     setWorking(true);
     const policy = config.policies[r.ctx.action];
-    const data = await adapter.createChallenge(
+    const data = await run("获取验证题", s => adapter.createChallenge(
       r.ctx,
       renewMethod ? { ...policy, mode: "fixed", fixed: renewMethod } : policy,
-      r.abort.signal,
-    );
+      s,
+    ), { signal: r.abort.signal });
     if (!current(r)) return;
     if (!data) {
       await finish(r);
@@ -315,7 +317,7 @@ export function AuthForm({
     r.busy = true;
     setWorking(true);
     try {
-      r.ticket = await adapter.verifyChallenge(r.ctx, panel.data.id, value, r.abort.signal);
+      r.ticket = await run("验证答案", s => adapter.verifyChallenge(r.ctx, panel.data.id, value, s), {signal: r.abort.signal});
     } catch (e) {
       if (current(r)) {
         setPanel({ ...panel, error: errText(e) });
@@ -359,7 +361,7 @@ export function AuthForm({
     resetRequest.current = op;
     setResetBusy(true);
     try {
-      await adapter.requestReset(resetEmail.trim(), op.signal);
+      await run("重置密码", s => adapter.requestReset(resetEmail.trim(), s), {signal: op.signal});
       if (!op.signal.aborted) setResetDone(true);
     } catch (e) {
       if (!op.signal.aborted) setResetError(errText(e));

@@ -21,6 +21,7 @@ export function ResponsiveTabs({
   onClose,
   onAdd,
   items = [],
+  emptyText = "暂无标签",
   className = "",
   destroyOnHidden = false,
   ...props
@@ -101,6 +102,7 @@ export function ResponsiveTabs({
             else if (typeof key === "string") onClose?.(key);
           }}
         />
+        {!items.length && <p role="status" style={{ padding: 16, color: token.colorTextSecondary }}>{emptyText}</p>}
       </ConfigProvider>
     </div>
   );

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Button, message, Spin } from "antd";
+import { Button, Checkbox, message, Spin } from "antd";
 import { BusinessTable } from "../../uiComponents/BusinessTable";
 import type { TableAuditEntry, TableColumnLayout, TableQuery, TableRecord, TableWorkflow } from "../../uiComponents/BusinessTable/types";
 import { WorkflowSettings } from "./WorkflowSettings";
@@ -19,12 +19,15 @@ import { defaults, type StudioSettings } from "./studioDefaults";
 import { AnalysisSettings } from "./AnalysisSettings";
 import { analysisPresets } from "./analysisPresets";
 import { AccessSettings } from "./AccessSettings";
-import { initialAccess, type AccessOptions } from "./accessPresets";
+import { initialAccess, presetPermissions, type AccessOptions } from "./accessPresets";
+import { GovernanceSettings } from "./GovernanceSettings";
+import { identities, governanceDefaults, type GovernanceOptions } from "./governancePresets";
+import type { GovernanceState, TableField } from "../../uiComponents/BusinessTable/types";
 
 const WorksheetTable = lazy(() => import("../../uiComponents/WorksheetTable").then(module => ({ default: module.WorksheetTable })));
 const engines = [
-  { key: "BusinessTable", title: "A · 管理表格", library: "Ant Design", hint: "按记录查看详情、编辑和批量处理", icon: "receipt" },
-  { key: "WorksheetTable", title: "C · 可编辑工作表", library: "AG Grid Community", hint: "双击单元格编辑，使用键盘在网格内移动", icon: "layers" },
+  { key: "BusinessTable", title: "A · 管理表格", library: "Ant Design", hint: "按记录查看详情、编辑和批量处理", icon: "table" },
+  { key: "WorksheetTable", title: "C · 可编辑工作表", library: "AG Grid Community", hint: "双击单元格编辑，使用键盘在网格内移动", icon: "worksheet" },
 ] as const;
 const sceneOptions: DropdownOption<SceneKey>[] = sceneKeys.map(value => {
   const scene = scenes[value];
@@ -90,7 +93,19 @@ export default function BusinessTableShowcase() {
   const [logs, setLogs] = useState<Record<string, TableAuditEntry[]>>({});
   const [transfers, setTransfers] = useState<Partial<Record<SceneKey, TransferSettings>>>({});
   const transfer = useMemo<TransferSettings>(() => transfers[sceneKey] ?? { excel: {} }, [transfers, sceneKey]);
-  const dataKey = transfer.sample ? sceneKey + "-sample" : sceneKey;
+  const empty = !!transfer.empty;
+  const dataKey = empty ? sceneKey + "-empty" : transfer.sample ? sceneKey + "-sample" : sceneKey;
+  const [schemas, setSchemas] = useState<Record<string, TableField[]>>({});
+  const [states, setStates] = useState<Record<string, GovernanceState>>({});
+  const [governanceOptions, setGovernanceOptions] = useState<Record<string, GovernanceOptions>>({});
+  const controls = governanceOptions[dataKey] ?? governanceDefaults;
+  const user = identities.find(u => u.id === controls.userId && u.role === access.role)
+    ?? identities.find(u => u.role === access.role)!;
+  const updateControls = (next: GovernanceOptions) => setGovernanceOptions(prev => ({ ...prev, [dataKey]: next }));
+  const governance = useMemo(() => controls.enabled ? {
+    tableId: dataKey, user, users: identities, features: controls.features,
+    reminderSeconds: controls.reminderSeconds, syncSeconds: controls.syncSeconds,
+  } : undefined, [controls, dataKey, user]);
   const [workflows, setWorkflows] = useState<Partial<Record<SceneKey, TableWorkflow>>>({});
   const workflow = workflows[sceneKey] ?? workflowDefaults;
   const [simulation, setSimulation] = useState<"conflict" | "partial">();
@@ -105,22 +120,29 @@ export default function BusinessTableShowcase() {
   });
   const [messageApi, context] = message.useMessage();
   const scene = scenes[sceneKey];
-  const rows = useMemo(() => allRows[dataKey] ?? (transfer.sample ? Array.from({ length: 1000 }, (_, i) => ({
+  const rows = useMemo(() => allRows[dataKey] ?? (empty ? [] : transfer.sample ? Array.from({ length: 1000 }, (_, i) => ({
     id: "DEMO-" + String(i + 1).padStart(4, "0"),
     values: { ...scene.rows[i % scene.rows.length].values },
-  })) : scene.rows), [allRows, dataKey, transfer.sample, scene]);
-  const queryKey = view.rememberFilters ? viewKey : sceneKey;
-  const query = normalizeTableQuery(queries[queryKey] ?? initialQuery, settings.allowAttachments, scene.fields, analysis.allowMultiSort);
+  })) : scene.rows), [allRows, dataKey, empty, transfer.sample, scene]);
+  const queryKey = empty ? dataKey : view.rememberFilters ? viewKey : sceneKey;
+  const fields = schemas[dataKey] ?? scene.fields;
+  const query = normalizeTableQuery(queries[queryKey] ?? initialQuery, settings.allowAttachments, fields, analysis.allowMultiSort);
   const changeQuery = useCallback((next: TableQuery) => {
     setQueries(previous => ({ ...previous, [queryKey]: next }));
   }, [queryKey]);
+  function blockDraftReset() {
+    if (!sheetPending) return false;
+    messageApi.warning({ key: "worksheet-drafts", content: "此操作会重置工作表，请先保存或放弃修改。" });
+    return true;
+  }
   function changeAccess(next: AccessOptions) {
+    if (blockDraftReset()) return;
     simulate();
     // 演示切换身份时，不把上一角色输入的原文、查询条件带到另一张表和复制代码。
     if (access.role !== next.role || access.permissions.fields !== next.permissions.fields) {
       setQueries(previous => {
         const updated = { ...previous };
-        for (const key of [sceneKey, ...engines.map(engine => studioKey(engine.key, sceneKey))]) {
+        for (const key of [sceneKey, sceneKey + "-empty", ...engines.map(engine => studioKey(engine.key, sceneKey))]) {
           const current = updated[key];
           if (current) updated[key] = { ...current, page: 1, keyword: "", scope: "", status: "", filters: {} };
         }
@@ -144,7 +166,13 @@ export default function BusinessTableShowcase() {
     clearKey.current = "";
   }, [view.rememberLayout, messageApi]);
 
-  function changeSettings(next: StudioSettings) {
+  function changeSettings(patch: Partial<StudioSettings>) {
+    // 滑块更新可能与另一个控件的操作交错，只合并本次实际变更的字段。
+    setSettings(current => ({
+      ...current, ...patch,
+      appearance: patch.appearance ? { ...current.appearance, ...patch.appearance } : current.appearance,
+    }));
+    const next = { ...settings, ...patch };
     if (view.rememberLayout && !next.rememberLayout) clearKey.current = viewKey;
     if (settings.allowAttachments && !next.allowAttachments) {
       setQueries(previous => {
@@ -153,10 +181,14 @@ export default function BusinessTableShowcase() {
         return updated;
       });
     }
-    if (next.rememberFilters !== view.rememberFilters) {
+    if (!empty && next.rememberFilters !== view.rememberFilters) {
       const target = next.rememberFilters ? viewKey : sceneKey;
       setQueries(prev => ({ ...prev, [target]: query }));
     }
+    // 外观变化不重建列布局，也不触发列偏好写入。
+    if (next.rememberFilters === view.rememberFilters && next.rememberLayout === view.rememberLayout
+      && next.showName === settings.showName && next.showTime === settings.showTime
+      && next.showAttachmentColumn === settings.showAttachmentColumn) return;
     const hidden = new Set(layout.hidden);
     function show(id: string, visible: boolean) {
       if (visible) hidden.delete(id); else hidden.add(id);
@@ -168,16 +200,27 @@ export default function BusinessTableShowcase() {
       layout: { ...layout, hidden: [...hidden] },
       rememberLayout: next.rememberLayout, rememberFilters: next.rememberFilters,
     } }));
-    setSettings(next);
   }
 
-  const fields = scene.fields;
   const availableFields = useMemo(() => tableAccess(fields, access.permissions).fields, [fields, access.permissions]);
   const props = useMemo(() => ({
     fields, rows, title: scene.title, noun: scene.noun, statusKey: "state", scopeKey: scene.scopeKey,
+    governance, governanceState: states[dataKey],
+    onGovernanceChange: (next: GovernanceState) => setStates(prev => ({ ...prev, [dataKey]: next })),
+    onFieldsChange: (next: TableField[]) => {
+      setSchemas(prev => ({ ...prev, [dataKey]: next }));
+      changeQuery({ ...initialQuery, pageSize: query.pageSize });
+    },
     permissions: access.permissions, rowActions: access.actions.filter(a => a.label.trim()),
-    workflow: { ...workflow, operator: workflow.operator?.trim() || access.role },
-    auditEntries: logs[dataKey] ?? [], excelOptions: transfer.excel, virtualScroll: transfer.scroll,
+    workflow: { ...workflow, operator: workflow.operator?.trim() || (governance ? user.name : access.role) },
+    auditEntries: logs[dataKey] ?? [], virtualScroll: transfer.scroll,
+    // 隐藏页面合计时也保留导出的分组依据，避免把不同币种加在一起。
+    excelOptions: { ...transfer.excel, totalFields: transfer.excel.totalFields ?? analysis.summary.fields,
+      totalGroupBy: analysis.summary.groupBy,
+      onInlinePreviewChange: (open: boolean) => setTransfers(prev => {
+        const current = prev[sceneKey] ?? { excel: {} };
+        return { ...prev, [sceneKey]: { ...current, excel: { ...current.excel, defaultInlinePreview: open } } };
+      }) },
     onAuditChange: (entries: TableAuditEntry[]) => setLogs(previous => ({ ...previous, [dataKey]: entries })),
     validateBatchRow: (_row: TableRecord, _type: "update" | "delete", index: number) => {
       if (simulation !== "partial" || index !== 0) return;
@@ -197,7 +240,7 @@ export default function BusinessTableShowcase() {
     allowAttachments: settings.allowAttachments, allowExcel: settings.allowExcel,
     allowColumnPinning: settings.allowColumnPinning, allowColumnResize: settings.allowColumnResize,
     allowColumnVisibility: settings.allowColumnVisibility, columnLayout: layout, onColumnLayoutChange: changeLayout,
-    preferenceKey: settings.rememberLayout ? "workbench:" + sceneKey : undefined, rememberFilters: settings.rememberFilters,
+    preferenceKey: !empty && settings.rememberLayout ? "workbench:" + sceneKey : undefined, rememberFilters: settings.rememberFilters,
     maxAttachmentSizeMB: settings.maxAttachmentSizeMB,
     ...(worksheet && {
       sheetEditing: sheetEditing && { ...sheetEditing, sumGroupBy: analysis.summary.groupBy },
@@ -229,7 +272,7 @@ export default function BusinessTableShowcase() {
       setAllRows(previous => ({ ...previous, [dataKey]: next }));
     },
   }), [fields, rows, scene, sceneKey, settings, analysis, access, query, changeQuery, worksheet, layout, changeLayout, logs, workflow, simulation, dataKey, transfer,
-    sheetEditing, failNext, sheetPending]);
+    sheetEditing, failNext, sheetPending, governance, states, user, empty]);
   function demoMove() {
     const order = currentOrder?.length ? [...currentOrder] : [...fields.filter(f => f.key !== "id").map(f => "field:" + f.key), "__attachments"];
     const visible = new Set(fields.filter(f => !f.hidden).map(f => "field:" + f.key));
@@ -268,7 +311,10 @@ export default function BusinessTableShowcase() {
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="group" aria-label="表格类型">
         {engines.map(item => <button type="button" key={item.key} aria-pressed={engine === item.key}
           className={`flex min-w-0 cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-left focus-visible:outline-2 focus-visible:outline-app-primary ${engine === item.key ? "border-app-primary bg-app-selected" : "border-app-border bg-app-surface hover:bg-app-elevated"}`}
-          disabled={sheetPending && engine !== item.key} onClick={() => { setFailNext(false); setEngine(item.key); }}>
+          onClick={() => {
+            if (engine === item.key || blockDraftReset()) return;
+            setFailNext(false); setEngine(item.key);
+          }}>
           <CommonIcon name={item.icon} size={24} color="currentColor" />
           <span className="min-w-0">
             <span className="flex flex-wrap items-baseline gap-x-2"><strong className="font-semibold text-app-heading">{item.title}</strong>
@@ -282,29 +328,56 @@ export default function BusinessTableShowcase() {
       <div className="grid grid-cols-[1fr_auto] items-center gap-2 sm:grid-cols-[auto_minmax(0,16rem)_1fr_auto] sm:gap-3">
         <label htmlFor="business-table-scene" className="text-sm font-semibold text-app-secondary">项目分类</label>
         <div className="col-span-2 min-w-0 sm:col-span-1">
-          <DropdownSelect<SceneKey> id="business-table-scene" appearance="theme" searchable animation="none" disabled={sheetPending}
+          <DropdownSelect<SceneKey> id="business-table-scene" appearance="theme" searchable animation="none"
             options={sceneOptions} value={sceneKey} emptyText="没有匹配的项目分类"
-            onChange={value => { if (value) { simulate(); setFailNext(false); setSceneKey(value); } }} />
+            onChange={value => { if (value && value !== sceneKey && !blockDraftReset()) { simulate(); setFailNext(false); setSceneKey(value); } }} />
         </div>
         <span className="col-span-2 text-xs text-app-secondary sm:col-span-1">共 {sceneKeys.length} 类 · 可搜索名称、简称或字段</span>
         <Button className="col-start-2 row-start-1 sm:col-start-4" aria-expanded={settingsOpen} aria-controls="business-table-settings" icon={<CommonIcon name="settings" size={16} />}
           onClick={() => setSettingsOpen(!settingsOpen)}>表格设置</Button>
       </div>
-      {sheetPending && <p className="text-sm text-app-secondary">工作表有未保存修改，请先保存或放弃修改，再切换场景、调整参数或复制配置。</p>}
-      <div id="business-table-settings" hidden={!settingsOpen} inert={sheetPending} className={sheetPending ? "opacity-60" : undefined}>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <Checkbox checked={empty} onChange={e => {
+          if (blockDraftReset()) return;
+          const checked = e.target.checked;
+          simulate();
+          setFailNext(false);
+          setTransfers(prev => ({ ...prev, [sceneKey]: { ...transfer, sample: false, empty: checked } }));
+        }}>模拟空表</Checkbox>
+        {empty && <small className="text-app-secondary">从空表开始，可新增或导入记录。数据与原表分开保存。</small>}
+      </div>
+      <div id="business-table-settings" hidden={!settingsOpen}>
         {settingsOpen && <TableSettings settings={settings} onChange={changeSettings} accent={scene.accent} virtual={!!transfer.scroll}
           worksheet={worksheet} resetOrder={() => setOrder([])} demoMove={demoMove}
           pageSize={query.pageSize} onPageSizeChange={pageSize => changeQuery({ ...query, page: 1, pageSize })} onShowEmpty={showEmpty}
-          nameLabel={scene.fields.find(field => field.key === "name")!.label}
-          timeLabel={scene.fields.find(field => field.key === "time")!.label}>
-          {worksheet && <SheetSettings value={sheetEditing} change={setSheetEditing} simulate={() => setFailNext(!failNext)} fail={failNext} />}
+          nameLabel={fields.find(field => field.key === "name")!.label}
+          timeLabel={fields.find(field => field.key === "time")!.label}>
+          {worksheet && <SheetSettings value={sheetEditing} change={next => {
+            if (!next && blockDraftReset()) return;
+            setSheetEditing(next);
+          }} simulate={() => setFailNext(!failNext)} fail={failNext} />}
           <AnalysisSettings key={sceneKey} sceneKey={sceneKey} options={analysis} availableFields={availableFields}
             onChange={next => setAnalysis(prev => ({ ...prev, [sceneKey]: next }))} />
-          <AccessSettings sceneKey={sceneKey} options={access} onChange={changeAccess} />
+          <AccessSettings sceneKey={sceneKey} fields={fields} options={access} onChange={changeAccess} />
+          <GovernanceSettings value={controls} user={user} change={next => {
+            if (controls.enabled !== next.enabled && blockDraftReset()) return;
+            updateControls(next);
+          }} switchUser={next => {
+            if (blockDraftReset()) return;
+            updateControls({ ...controls, userId: next.id });
+            changeAccess({ ...access, role: next.role, permissions: presetPermissions(sceneKey, next.role, access.actions) });
+          }} />
           <WorkflowSettings value={workflow} role={access.role} permissions={access.permissions}
-            change={next => setWorkflows(previous => ({ ...previous, [sceneKey]: next }))} simulation={simulation} simulate={simulate} />
-          <ExcelSettings options={transfer} fields={availableFields} enabled={settings.allowExcel} change={next => {
-            if (!!transfer.sample !== !!next.sample) changeQuery({ ...initialQuery, pageSize: query.pageSize });
+            change={next => {
+              if ((workflow.softDelete !== next.softDelete || workflow.versionCheck !== next.versionCheck) && blockDraftReset()) return;
+              setWorkflows(previous => ({ ...previous, [sceneKey]: next }));
+            }} simulation={simulation} simulate={simulate} />
+          <ExcelSettings options={transfer} fields={availableFields} enabled={settings.allowExcel}
+            summary={analysis.summary} showSummary={analysis.showSummary} change={next => {
+            if (!!transfer.sample !== !!next.sample) {
+              if (blockDraftReset()) return;
+              if (!empty) changeQuery({ ...initialQuery, pageSize: query.pageSize });
+            }
             setTransfers(prev => ({ ...prev, [sceneKey]: next }));
           }} />
         </TableSettings>}

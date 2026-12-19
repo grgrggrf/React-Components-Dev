@@ -1,4 +1,5 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
+import { useDebouncedDraft } from "./useDebouncedDraft";
 import type { FieldFilter, TableField, TableQuery } from "./types";
 import { attachmentFilterKey, rangeError } from "./model";
 
@@ -13,6 +14,25 @@ interface Props {
   attachments: boolean;
   change: (patch: Partial<TableQuery>) => void;
   reset: () => void;
+}
+
+function SearchField({ label, placeholder, value, commit }: {
+  label: string; placeholder?: string; value: string; commit: (next: string) => void;
+}) {
+  const composing = useRef(false);
+  const { current, update, flush, cancel } = useDebouncedDraft(value, next => {
+    if (next !== value) commit(next);
+  }, 220);
+  return <input type="search" aria-label={label} placeholder={placeholder} value={current}
+    onCompositionStart={() => { composing.current = true; cancel(); }}
+    onCompositionEnd={event => { composing.current = false; update(event.currentTarget.value); }}
+    onChange={event => {
+      const next = event.currentTarget.value;
+      update(next, composing.current);
+      if (!next && !composing.current) flush();
+    }}
+    onBlur={flush}
+    onKeyDown={event => { if (event.key === "Enter" && !composing.current && !event.nativeEvent.isComposing) flush(); }} />;
 }
 
 export function Filters({ fields, query, statusField, scopeField, scopes, statuses, counts, attachments, change, reset }: Props) {
@@ -40,7 +60,7 @@ export function Filters({ fields, query, statusField, scopeField, scopes, status
     {statusField && <nav className="bt-status" aria-label={statusField.label}>{["", ...statuses].map(s =>
       <button key={s} type="button" aria-pressed={query.status === s} onClick={() => change({ status: s })}>{s || "全部"}{counts && <small> {counts[s] ?? 0}</small>}</button>)}</nav>}
     <div className="bt-tools">
-      <input type="search" aria-label="搜索记录" placeholder="搜索编号、名称或关键词" value={query.keyword} onChange={e => change({ keyword: e.target.value })} />
+      <SearchField label="搜索记录" placeholder="搜索编号、名称或关键词" value={query.keyword} commit={keyword => change({ keyword })} />
       {scopeField && <label>{scopeField.label} <select value={query.scope} onChange={e => change({ scope: e.target.value })}>
         <option value="">全部</option>{scopes.map(value => <option key={value}>{value}</option>)}</select></label>}
       <button type="button" aria-expanded={expanded} aria-controls={id} onClick={() => setExpanded(!expanded)}>多条件筛选</button>
@@ -52,7 +72,7 @@ export function Filters({ fields, query, statusField, scopeField, scopes, status
         {range ? <RangeInputs field={field} value={rule} set={patch => setRule(field.key, patch)} />
           : field.type === "select" ? <select aria-label={field.label} value={rule.text || ""} onChange={e => setRule(field.key, { text: e.target.value })}>
             <option value="">全部</option>{field.options?.map(v => <option key={v}>{v}</option>)}</select>
-            : <input type="search" aria-label={field.label} value={rule.text || ""} onChange={e => setRule(field.key, { text: e.target.value })} />}
+            : <SearchField label={field.label} value={rule.text || ""} commit={text => setRule(field.key, { text })} />}
       </fieldset>;
     })}</div>}
     {!!chips.length && <div className="bt-chips">{chips.map(chip => <button key={chip.label} type="button" onClick={chip.clear} aria-label={"移除 " + chip.label}>{chip.label} ×</button>)}

@@ -7,7 +7,7 @@ export type PlaybackSettings = Pick<VideoPlayerProps,
   "accentColor" | "progressThumbSize" | "buttonScale" | "showTitleWhenPaused" | "playButtonSize" | "playButtonPosition" | "playButtonX" | "playButtonY" | "borderRadius" |
   "showDanmaku" | "defaultDanmakuOpacity" | "danmakuFontSize" | "defaultDanmakuArea" | "allowDanmakuLikes" | "allowDanmakuBlocking"
   | "showRepeatDanmaku" | "repeatDanmakuWindowSeconds" | "repeatDanmakuThreshold"
-  | "captionTranslationMode" | "captionTranslationTargets" | "captionTranslationBadge" | "transcriptionMode" | "transcriptionEndpoint"
+  | "captionTimeoutMs" | "captionTranslationMode" | "captionTranslationTargets" | "captionTranslationBadge" | "transcriptionMode" | "transcriptionEndpoint"
   | "fullscreenDirection" | "allowDirectionChange" | "rememberDirection" | "swipeEpisodes" | "showPortraitActions"
 >;
 
@@ -20,9 +20,11 @@ const comments = [
   })),
 ];
 
-export function VideoPlaylist({ episodes, index, settings, progressThumbIcon, autoNext, autoPlay,
+export function VideoPlaylist({ episodes, index, settings, progressThumbIcon, autoNext, autoPlay, emptySource, emptyComments,
   onAutoNextChange, onSelect, onAreaChange }: {
   episodes: readonly DemoEpisode[];
+  emptySource?: boolean;
+  emptyComments?: boolean;
   index: number;
   settings: PlaybackSettings;
   progressThumbIcon?: VideoPlayerProps["progressThumbIcon"];
@@ -48,12 +50,14 @@ export function VideoPlaylist({ episodes, index, settings, progressThumbIcon, au
     return () => URL.revokeObjectURL(url);
   }, [episode.clip]);
 
-  return <><VideoPlayer {...settings} progressThumbIcon={progressThumbIcon} source={source} videoId={local?.url ?? episode.id}
+  if (emptySource) return <VideoPlayer {...settings} source={{ kind: "file", variants: [] }} />;
+  return <><VideoPlayer {...settings} progressThumbIcon={progressThumbIcon} source={source}
+      videoId={local?.url ?? (emptyComments ? episode.id + "-empty" : episode.id)}
       danmakuArea={onAreaChange ? settings.defaultDanmakuArea : undefined} onDanmakuAreaChange={onAreaChange}
       title={local?.name ?? `第 ${String(index + 1).padStart(2, "0")} 集　${episode.title}`}
-      poster={local ? undefined : videoPlayerDemoPoster} comments={local ? undefined : comments}
+      poster={local ? undefined : videoPlayerDemoPoster} comments={local || emptyComments ? undefined : comments}
       portraitSocial={local ? undefined : { favoriteCount: 126, likeCount: 358,
-        comments: [{ author: "观众", text: "这个镜头很漂亮" }],
+        comments: emptyComments ? [] : [{ author: "观众", text: "这个镜头很漂亮" }],
         shareUrl: source.kind === "file" ? source.variants[0]?.src : source.src }}
       captions={!local && caption && settings.captionTranslationMode !== "speech" ? [{ src: caption, label: "中文字幕", lang: "zh" }] : []}
       autoPlay={autoPlay} autoNext={autoNext} onAutoNextChange={onAutoNextChange}

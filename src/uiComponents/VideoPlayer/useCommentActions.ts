@@ -1,3 +1,4 @@
+import { useRequest } from "../../shared/network/context";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readStoredJson } from "../../utils/readStoredJson/readStoredJson";
 import type { DanmakuAction, VideoComment, VideoPlayerProps } from "./types";
@@ -38,11 +39,12 @@ export function useCommentActions(videoId: string, onAction: VideoPlayerProps["o
     return { liked, count: Math.max(Number(liked), base + Number(liked) - Number(!!row.liked)) };
   }, [changes]);
 
+  const run = useRequest();
   async function change(comment: VideoComment, action: DanmakuAction["action"], enabled: boolean) {
     if (pending.current) return;
     pending.current = true; setBusy(true); setError("");
     try {
-      await onAction?.({ videoId, comment, action, enabled });
+      await run("弹幕操作", () => onAction?.({ videoId, comment, action, enabled }));
       if (!mounted.current) return;
       const next = new Map(latest.current);
       const previous = next.get(comment.id);

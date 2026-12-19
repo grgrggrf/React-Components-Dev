@@ -1,3 +1,15 @@
+.empty {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  box-sizing: border-box;
+  padding: 16px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  background: #0b151d;
+  color: #d2dde6;
+}
 .player {
   position: relative;
   min-width: 0;

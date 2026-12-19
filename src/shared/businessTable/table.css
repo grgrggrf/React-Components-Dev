@@ -33,6 +33,10 @@
 .bt-row-buttons .bt-danger { color: var(--app-error, #d13d46); }
 .bt-workspace :is(.bt-actions,.bt-bulk) button:disabled { opacity: .5; }
 .bt-workspace .bt-actions .bt-primary { background: var(--bt-tone); border-color: var(--bt-tone); color: var(--app-button-text, white); }
+.bt-workspace[data-sheet-drafts] :is(.bt-top,.bt-bulk,.bt-row-buttons) button:disabled {
+  opacity: 1; color: var(--bt-muted); cursor: not-allowed;
+}
+.bt-workspace[data-sheet-drafts] .bt-top .bt-primary:disabled { background: var(--bt-fill); border-color: var(--bt-rule); }
 .bt-status { border-bottom: 1px solid var(--bt-rule); margin-top: 12px; gap: 4px; }
 .bt-workspace .bt-status button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--bt-muted); }
 .bt-workspace .bt-status [aria-pressed=true] { border-color: var(--bt-tone); color: var(--bt-tone); }

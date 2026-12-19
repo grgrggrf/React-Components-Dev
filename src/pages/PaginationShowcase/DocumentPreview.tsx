@@ -11,7 +11,7 @@ const groups = [
   ["组件文档", "导航菜单", "日期选择器", "消息提示", "文件上传", "分页器", "时间轴"],
   ["交付指南", "标注与切图", "版本记录", "多端适配", "命名约定", "验收清单", "资源归档"],
 ];
-const documents = Array.from({ length: 24 }, (_, index) => {
+const samples = Array.from({ length: 24 }, (_, index) => {
   const group = groups[index % groups.length];
   return { id: index + 1, name: group[Math.floor(index / groups.length) + 1], category: group[0] };
 });
@@ -38,7 +38,7 @@ const styles = {
   name: { display: "flex", alignItems: "center", gap: ".5rem" },
 } satisfies Record<string, CSSProperties>;
 
-function documentRow(doc: (typeof documents)[number]) {
+function documentRow(doc: (typeof samples)[number]) {
   return <div style={styles.row}>
     <span style={styles.name}><CommonIcon name="file" size={16} color={primary} />{doc.name}</span>
     <small style={{ flexShrink: 0, color: muted }}>{doc.category}</small>
@@ -46,7 +46,7 @@ function documentRow(doc: (typeof documents)[number]) {
 }
 
 // 示例使用本地文档。接入接口时可将 offset、limit 和 signal 交给请求函数。
-async function loadDocuments(offset: number, limit: number, signal: AbortSignal) {
+async function loadDocuments(documents: typeof samples, offset: number, limit: number, signal: AbortSignal) {
   await delay(240, { signal });
   const items = documents.slice(offset, offset + limit);
   const end = offset + items.length;
@@ -57,7 +57,8 @@ type DocumentSettings =
   | ({ mode: "basic" } & Pick<PaginationProps, "pageSize" | "shape" | "navigation" | "backgroundColor" | "textColor">)
   | { mode: "lazy"; batchSize: number; trigger: "manual" | "auto" };
 
-export function DocumentPreview(props: DocumentSettings) {
+export function DocumentPreview(props: DocumentSettings & { empty?: boolean }) {
+  const documents = props.empty ? [] : samples;
   const [page, setPage] = useState(1);
   const offset = props.mode === "basic" ? (page - 1) * props.pageSize : 0;
   return <section style={styles.panel}>
@@ -67,9 +68,10 @@ export function DocumentPreview(props: DocumentSettings) {
     </div>
     <div style={styles.columns}><span>文档名称</span><span>所属分类</span></div>
     {props.mode === "lazy"
-      ? <LazyPagination queryKey={["pagination-design-documents"]} batchSize={props.batchSize} trigger={props.trigger}
-          total={documents.length} loadPage={loadDocuments} itemKey={doc => doc.id} renderItem={documentRow} />
-      : <><ul style={styles.list}>{documents.slice(offset, offset + props.pageSize).map(doc => <li key={doc.id}>{documentRow(doc)}</li>)}</ul>
+      ? <LazyPagination queryKey={["pagination-design-documents", documents.length]} batchSize={props.batchSize} trigger={props.trigger}
+          total={documents.length} loadPage={(offset, limit, signal) => loadDocuments(documents, offset, limit, signal)} emptyText="暂无文档" itemKey={doc => doc.id} renderItem={documentRow} />
+      : <>{!documents.length && <p role="status" style={{ padding: "1rem", textAlign: "center", color: muted }}>暂无文档</p>}
+          <ul style={styles.list}>{documents.slice(offset, offset + props.pageSize).map(doc => <li key={doc.id}>{documentRow(doc)}</li>)}</ul>
           <Pagination {...props} total={documents.length} page={page} onPageChange={setPage} /></>}
   </section>;
 }

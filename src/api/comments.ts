@@ -1,3 +1,4 @@
+import { networkError } from "../utils/network/request";
 import { isAxiosError } from "axios";
 import type { ZodType } from "zod";
 import { axiosInstance } from "../services/axios";
@@ -31,12 +32,12 @@ export function createHttpCommentSource(basePath = "comments"): CommentSource {
     if (!contentId.trim()) throw new Error("接入评论接口需要提供 contentId。");
     const body = fields instanceof FormData ? fields : { contentId, ...fields };
     try {
-      return await axiosInstance.post<unknown>(path + "/" + action, body, { signal });
+      return await axiosInstance.post<unknown>(path + "/" + action, body, { signal, timeout: action === "upload" ? 60000 : 10000 });
     } catch (error) {
       if (signal?.aborted) throw error;
       if (isAxiosError(error) && typeof error.response?.data?.message === "string")
-        throw new Error(error.response.data.message);
-      throw new Error("评论请求失败，请稍后重试。");
+        throw new Error(error.response.data.message, {cause:error});
+      throw networkError(error) ?? new Error("评论请求失败，请稍后重试。");
     }
   }
   return {
@@ -56,15 +57,15 @@ export function createHttpCommentSource(basePath = "comments"): CommentSource {
       const { data } = await post("activity", contentId, {}, signal);
       return decode(commentActivity, data);
     },
-    async act({ contentId }, command) {
-      const { data, status } = await post("act", contentId, { command });
+    async act({ contentId }, command, signal) {
+      const { data, status } = await post("act", contentId, { command }, signal);
       if (status !== 204) return decode(commentReceipt, data);
     },
-    async upload({ contentId }, file) {
+    async upload({ contentId }, file, signal) {
       const form = new FormData();
       form.append("contentId", contentId);
       form.append("file", file, file.name);
-      const { data } = await post("upload", contentId, form);
+      const { data } = await post("upload", contentId, form, signal);
       return decode(commentMedia, data);
     },
   };

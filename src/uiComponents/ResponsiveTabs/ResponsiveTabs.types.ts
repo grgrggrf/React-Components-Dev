@@ -19,6 +19,7 @@ export interface ResponsiveTabsProps extends Pick<
 > {
   /** 侧边式只在组件宽度小于 600px 时显示在左侧，其余宽度显示在顶部。 */
   variant?: TabsVariant;
+  emptyText?: string;
   /** 标签标题组的对齐方式。横排对应左/中/右，侧边式对应上/中/下；优先于 centered。 */
   tabAlign?: "start" | "center" | "end";
   /** 标签栏上方的主标题，如“胶囊式”。 */

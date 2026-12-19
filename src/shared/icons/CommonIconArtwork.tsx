@@ -58,6 +58,22 @@ const taskMarks = {
   </>,
 };
 
+const chatMarks = {
+  chat: <path d="M6 4h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H9l-6 3V7a3 3 0 0 1 3-3Z" />,
+  reply: <path d="m10 5-7 7 7 7v-4c6 0 9 1 11 4 0-7-3-10-11-10Z" />,
+  recall: <path d="M3 5v6h6M3 11l4-4a8 8 0 1 1-1 11" />,
+  paperclip: <path d="m8 12 7-7a4 4 0 1 1 6 5l-10 10a6 6 0 0 1-8-9l9-9m5 6-9 9a2 2 0 0 1-3-3l2-2" />,
+  smile: <><circle cx="12" cy="12" r="9.5" /><path d="M9 9v.5m6-.5v.5M8 14q4 5 8 0" /></>,
+  pin: <path d="m13 3 8 8-3 1-4 4-1 4-9-9 4-1 4-4ZM9 15l-6 6" />,
+  sidebar: <><rect x="2.5" y="4" width="19" height="16" rx="3" /><path d="M9 4v16" /></>,
+  ellipsis: <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3.4" />,
+  waves: <path d="M2 7q2 2 5 0t5 0 5 0 5 0M2 12q2 2 5 0t5 0 5 0 5 0M2 17q2 2 5 0t5 0 5 0 5 0" />,
+};
+
+function isChatMark(name: string): name is keyof typeof chatMarks {
+  return Object.hasOwn(chatMarks, name);
+}
+
 /** SVG 内部图形：卡通使用彩色填充，商务保留清晰的线框轮廓。 */
 export function CommonIconArtwork({ entry, selected, visualStyle, level = "normal" }: {
   entry: (typeof commonIconCatalog)[number]; selected: boolean; visualStyle: CommonIconStyle; level?: PriorityLevel;
@@ -66,7 +82,22 @@ export function CommonIconArtwork({ entry, selected, visualStyle, level = "norma
     const src = !selected && "unselectedSrc" in entry ? entry.unselectedSrc : entry.src;
     return <image className={styles.character} href={src} width="24" height="24" />;
   }
+  if ("path" in entry) return (
+    <path className={styles.componentMark} d={entry.path} fill="none" stroke="currentColor"
+      strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+  );
+  if ("fillPath" in entry) return <path className={styles.componentMark} d={entry.fillPath} fill="currentColor" />;
+  if ("mouth" in entry) return (
+    <g className={styles.componentMark} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+      <circle cx="12" cy="12" r="10.5" />
+      <path d="M8 9h.4m7.2 0h.4" strokeWidth="2.5" />
+      <path d={entry.mouth} />
+    </g>
+  );
   const { name } = entry;
+  if (isChatMark(name)) return (
+    <g className={styles.motion} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{chatMarks[name]}</g>
+  );
   if (name === "tv") return <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">{mediaMarks.tv}</g>;
   if (name === "circle-info" || name === "circle-x") return (
     <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">

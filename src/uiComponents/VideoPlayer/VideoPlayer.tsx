@@ -8,7 +8,8 @@ import { ControlMenu } from "./ControlMenu";
 import type { PlayerMenu } from "./ControlMenu";
 import { VideoTimeline } from "./VideoTimeline";
 import { VideoDanmaku } from "./VideoDanmaku";
-import { VideoCaptions, defaultCaptionTargets } from "./VideoCaptions";
+import { VideoCaptions } from "./VideoCaptions";
+import { defaultCaptionTargets } from "./types";
 import { useVideoSource } from "./useVideoSource";
 import { DanmakuAreaPicker, normalizeArea } from "./DanmakuAreaPicker";
 import type { DanmakuArea, VideoPlayerProps } from "./types";
@@ -18,6 +19,22 @@ const defaultRates = [0.5, 0.75, 1, 1.25, 1.5, 2, 3, 5];
 const emptyComments: NonNullable<VideoPlayerProps["comments"]> = [];
 
 export function VideoPlayer(p: VideoPlayerProps) {
+  let source = p.source;
+  // 后端可能尚未生成某些清晰度。排除空地址，并让默认档位仍指向原来的片源。
+  if (source.kind === "file" && source.variants.some(variant => !variant.src.trim())) {
+    const preferred = source.variants[source.defaultIndex ?? 0];
+    const variants = source.variants.filter(variant => variant.src.trim());
+    source = { ...source, variants, defaultIndex: Math.max(0, variants.indexOf(preferred)) };
+  }
+  if (source.kind === "file" ? !source.variants.length : !source.src.trim()) {
+    return <div role="status" className={styles.empty} style={{ borderRadius: clampFinite(p.borderRadius, 0, 60, 12) }}>
+      {p.emptyText?.trim() || "暂无可播放的视频"}
+    </div>;
+  }
+  return <ActiveVideoPlayer {...p} source={source} />;
+}
+
+function ActiveVideoPlayer(p: VideoPlayerProps) {
   const [video, setVideo] = useState<HTMLVideoElement | null>(null);
   const [overlay, setOverlay] = useState<HTMLDivElement | null>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -305,7 +322,7 @@ export function VideoPlayer(p: VideoPlayerProps) {
             </label>
             {showCaptions && <VideoCaptions key={JSON.stringify([mediaId, captionSource?.src, captionSource?.lang, captionTargets, speechEndpoint, speechMode && mediaUrl])}
               expanded={portrait} video={video} tracks={p.captions ?? []} source={captionSource} targets={captionTargets}
-              mockSpeech={mockSpeech} speechEndpoint={speechEndpoint} mediaId={mediaId} mediaUrl={mediaUrl}
+              mockSpeech={mockSpeech} timeoutMs={p.captionTimeoutMs} speechEndpoint={speechEndpoint} mediaId={mediaId} mediaUrl={mediaUrl}
               badge={p.captionTranslationBadge?.trim() || "AI"} preferred={captions} onSelect={setCaptions} />}
             {p.showDanmaku !== false && <label>弹幕透明度 {visibleOpacity}%<input aria-label="弹幕透明度" type="range" min={0} max={100} value={visibleOpacity} onChange={e => setOpacity({ initial: initialOpacity, value: e.target.valueAsNumber })} /></label>}
             {full && p.showDanmaku !== false && <DanmakuAreaPicker area={area} onChange={chooseArea}/>}

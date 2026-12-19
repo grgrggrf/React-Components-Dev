@@ -160,7 +160,7 @@ export function MediaCarousel({
     className={[styles.root, className].filter(Boolean).join(" ")} style={customStyle} data-layout={layout} data-rail={railBackground}
     onKeyDown={handleKey} onFocus={event => setFocused(!(event.target as HTMLElement).closest("[data-playback]"))}
     onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}>
-    {!current ? <div className={styles.empty}>{emptyText}</div> : <>
+    {!current ? <div className={styles.empty} role="status">{emptyText}</div> : <>
       <div className={styles.frame} onPointerEnter={event => setHovered(event.pointerType !== "touch")} onPointerLeave={() => setHovered(false)}>
         <div className={styles.dock} ref={top} data-place="top">{indicatorPosition === "top" && indicators}{arrowDock === "top" && arrows}</div>
         <div className={styles.stage}>

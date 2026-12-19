@@ -26,7 +26,7 @@ const defaults = {
   progressThumbSize: 24, defaultVolume: 70, showDanmaku: true, danmakuFontSize: 14, defaultDanmakuOpacity: 88,
   defaultDanmakuArea: "full", allowDanmakuLikes: true, allowDanmakuBlocking: true,
   showRepeatDanmaku: true, repeatDanmakuWindowSeconds: 10, repeatDanmakuThreshold: 5,
-  captionTranslationMode: "browser", captionTranslationTargets: translationLanguages.slice(0, 3), captionTranslationBadge: "AI",
+  captionTimeoutMs: 300000, captionTranslationMode: "browser", captionTranslationTargets: translationLanguages.slice(0, 3), captionTranslationBadge: "AI",
   transcriptionMode: "mock", transcriptionEndpoint: "/api/video/transcribe",
   fullscreenDirection: "auto", allowDirectionChange: true, rememberDirection: true, swipeEpisodes: true, showPortraitActions: true,
 } satisfies PlaybackSettings;
@@ -54,7 +54,7 @@ function Toggle({ label, checked, change }: { label: string; checked: boolean; c
   return <label className="flex justify-between gap-3">{label}<Switch checked={checked} aria-label={label} onChange={change} /></label>;
 }
 function usage(episodes: DemoEpisode[], index: number, settings: PlaybackSettings, autoNext: boolean, autoPlay: boolean, showEpisodes: boolean,
-  thumb?: ReturnType<typeof libraryArtwork>) {
+  emptySource: boolean, emptyComments: boolean, thumb?: ReturnType<typeof libraryArtwork>) {
   return [
     ...(thumb ? [libraryIconImport(thumb.component)] : []),
     playlistCode.replaceAll('"../../uiComponents/', '"./uiComponents/').trim(),
@@ -74,6 +74,8 @@ function usage(episodes: DemoEpisode[], index: number, settings: PlaybackSetting
     "  }",
     "  return <>",
     "    <VideoPlaylist episodes={episodes} index={index} settings={settings} autoNext={autoNext}",
+    ...(emptySource ? ["      emptySource"] : []),
+    ...(emptyComments ? ["      emptyComments"] : []),
     ...(thumb ? ["      progressThumbIcon={" + thumb.jsx() + "}"] : []),
     "      onAutoNextChange={setAutoNext} autoPlay={autoPlay} onSelect={selectEpisode} />",
     ...(showEpisodes ? ["    <VideoEpisodePanel episodes={episodes} index={index} accentColor={settings.accentColor} onSelect={selectEpisode} />"] : []),
@@ -94,13 +96,15 @@ export default function VideoPlayerShowcase() {
   const [ratesError, setRatesError] = useState("");
   const [autoNext, setAutoNext] = useState(true);
   const [autoPlay, setAutoPlay] = useState(false);
+  const [emptySource, setEmptySource] = useState(false);
+  const [emptyComments, setEmptyComments] = useState(false);
   const [showEpisodes, setShowEpisodes] = useState(true);
   const [messages, context] = message.useMessage();
   const code = useRef<HTMLDetailsElement>(null);
   const episode = episodes[index];
   const [showCode, setShowCode] = useState(false);
   function currentCode() {
-    return usage(episodes, index, settings, autoNext, autoPlay, showEpisodes, thumb);
+    return usage(episodes, index, settings, autoNext, autoPlay, showEpisodes, emptySource, emptyComments, thumb);
   }
 
   function update<K extends keyof ShowcaseSettings>(key: K, value: ShowcaseSettings[K]) {
@@ -137,13 +141,16 @@ export default function VideoPlayerShowcase() {
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)]">
       <section aria-label="播放器预览" className={panel}>
         <VideoPlaylist episodes={episodes} index={index} settings={settings} autoNext={autoNext} autoPlay={autoPlay}
+          emptySource={emptySource} emptyComments={emptyComments}
           progressThumbIcon={thumb?.node} onAutoNextChange={setAutoNext} onSelect={selectEpisode} onAreaChange={area => update("defaultDanmakuArea", area)} />
         {showEpisodes && <VideoEpisodePanel episodes={episodes} index={index} accentColor={settings.accentColor} onSelect={selectEpisode} />}
       </section>
       <section className={panel + " grid gap-4"} aria-label="播放器参数">
         <h2 className="text-lg font-semibold">播放器参数</h2>
-        <SourceEditor key={episode.id} episode={episode} original={demoEpisodes[index]}
-          onApply={(source, clip) => setEpisodes((all) => all.map((item, i) => i === index ? { ...item, source, clip } : item))} />
+        <Toggle label="模拟暂无片源" checked={emptySource} change={setEmptySource} />
+        <Toggle label="模拟暂无弹幕及竖屏评论" checked={emptyComments} change={setEmptyComments} />
+        {!emptySource && <SourceEditor key={episode.id} episode={episode} original={demoEpisodes[index]}
+          onApply={(source, clip) => setEpisodes((all) => all.map((item, i) => i === index ? { ...item, source, clip } : item))} />}
         <div className={fields}>
           <form className="grid gap-2" onSubmit={(event) => { event.preventDefault(); applyRates(); }}>
             <label className="grid gap-1">可选倍速（最高 5×）
@@ -208,6 +215,11 @@ export default function VideoPlayerShowcase() {
               options={[{ value: "off", label: "关闭自动翻译" }, { value: "browser", label: "A · 翻译已有字幕" },
                 { value: "speech", label: "C · 从视频原声生成字幕" }]}
               change={mode => update("captionTranslationMode", mode)} />
+            {settings.captionTranslationMode !== "off" && <label>字幕任务超时（秒）
+              <input type="number" min={1} max={3600} className="mx-2 rounded border px-2"
+                value={(settings.captionTimeoutMs ?? 300000) / 1000}
+                onChange={e => update("captionTimeoutMs", Math.max(1, Math.min(3600, Number(e.target.value))) * 1000)} />
+            </label>}
             {settings.captionTranslationMode === "speech" && <>
               <Choice<"mock" | "http"> label="转写数据源" value={settings.transcriptionMode}
                 options={[{ value: "mock", label: "前端模拟（Mock）" }, { value: "http", label: "后端接口" }]}

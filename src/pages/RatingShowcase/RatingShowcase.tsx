@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Button, ColorPicker, Input, InputNumber, Segmented, Switch, message } from "antd";
-import { Rating } from "../../uiComponents/Rating";
+import { Button, Checkbox, ColorPicker, Input, InputNumber, Segmented, Switch, message } from "antd";
+import { Rating, RatingPublisher } from "../../uiComponents/Rating";
 import type { RatingProps, RatingShape, RatingSummaryOptions } from "../../uiComponents/Rating";
 import { DropdownSelect } from "../../uiComponents/DropdownSelect";
 import type { DropdownOption } from "../../uiComponents/DropdownSelect";
 import { copyText } from "../../utils/copyText/copyText";
+import { summarizeStarRatings } from "../../utils/summarizeStarRatings/summarizeStarRatings";
 import styles from "./RatingShowcase.module.css";
 
 const shapes: { shape: RatingShape; title: string }[] = [
@@ -58,8 +59,10 @@ function ColorField({ label, value, onChange, onFocus, onPreview }: {
   </div>;
 }
 
-const initialSummary: Required<RatingSummaryOptions> = {
-  average: 8.5, ratingCount: 5619, showScore: true, showCount: true,
+const sampleStarCounts = [150, 230, 620, 1680, 2939];
+const initialSummary: Required<Omit<RatingSummaryOptions, "starCounts">> = {
+  average: 8.5, ratingCount: 5619, showScore: true, showCount: true, emptyText: "暂无评分",
+  emptyBandText: "无人评分",
   scoreColor: "#68584B", countColor: "#375077", scoreIcon: "star", countIcon: "users", scoreSide: "left", countSide: "left",
 };
 const scoreIcons: DropdownOption<typeof initialSummary.scoreIcon>[] = [
@@ -70,26 +73,33 @@ const countIcons: DropdownOption<typeof initialSummary.countIcon>[] = [
 ];
 const sides: DropdownOption<"left" | "right">[] = [{ value: "left", label: "文字左侧" }, { value: "right", label: "文字右侧" }];
 
-function SummaryEditor({ config, change }: { config: typeof initialSummary; change: (patch: Partial<RatingSummaryOptions>) => void }) {
+function SummaryEditor({ config, change }: {
+  config: typeof initialSummary & Pick<RatingSummaryOptions, "starCounts">;
+  change: (patch: Partial<typeof initialSummary>) => void;
+}) {
   const preview = useRef<HTMLDivElement>(null);
   return <div className={styles.columns}>
     <section className={styles.panel}><h2>组件预览</h2>
       <div ref={preview} className="grid min-h-40 place-items-center rounded-b-lg bg-app-page p-5">
-        {config.showScore || config.showCount ? <div className="rounded-lg bg-white px-6 py-4 shadow-sm">
+        {config.showScore || config.showCount || config.starCounts ? <div className="min-w-0 max-w-full rounded-lg bg-white px-6 py-4 shadow-sm">
           <Rating summary={{ ...config, scoreColor: "var(--preview-score, " + config.scoreColor + ")", countColor: "var(--preview-count, " + config.countColor + ")" }} />
         </div> : <span className="text-sm text-app-secondary">评分与人数均已隐藏</span>}
       </div></section>
     <section className={styles.panel}><h2>显示参数</h2>
+      <label className="m-4 grid gap-1">无人评分提示
+        <Input value={config.emptyText} onChange={e => change({ emptyText: e.target.value })} />
+      </label>
       {(["score", "count"] as const).map(row => {
         const scoreRow = row === "score", label = scoreRow ? "评分" : "人数";
         const visibleKey = scoreRow ? "showScore" : "showCount", colorKey = scoreRow ? "scoreColor" : "countColor";
         const sideKey = scoreRow ? "scoreSide" : "countSide";
         return <fieldset key={row} className="m-4 grid min-w-0 gap-3">
           <legend className="mb-2"><Switch checked={config[visibleKey]} aria-label={"显示" + label}
-            onChange={checked => change({ [visibleKey]: checked })} />　显示{label}</legend>
+            onChange={checked => change({ [visibleKey]: checked })} /> 显示{label}</legend>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="grid gap-1">{scoreRow ? "平均分" : "参与人数"}
               <InputNumber className="w-full" aria-label={scoreRow ? "平均分" : "参与人数"} min={0} max={scoreRow ? 10 : Number.MAX_SAFE_INTEGER}
+                disabled={!!config.starCounts}
                 precision={scoreRow ? 1 : 0} step={scoreRow ? 0.1 : 1} value={scoreRow ? config.average : config.ratingCount}
                 onChange={v => { if (v !== null) change(scoreRow ? { average: v } : { ratingCount: v }); }} /></label>
             <div className="grid gap-1"><span>图标</span>{scoreRow ?
@@ -121,6 +131,12 @@ export default function RatingShowcase() {
   const [allowClear, setAllowClear] = useState(true);
   const [showValue, setShowValue] = useState(true);
   const [mode, setMode] = useState("可编辑");
+  const [timeoutMs, setTimeoutMs] = useState(10000);
+  const [readRetries, setReadRetries] = useState(0);
+  const [mockEmpty, setMockEmpty] = useState(false);
+  const [emptyBands, setEmptyBands] = useState<number[]>([]);
+  const [publishDistribution, setPublishDistribution] = useState(true);
+  const [summaryDistribution, setSummaryDistribution] = useState(false);
   const [view, setView] = useState("交互评分");
   const [summary, setSummary] = useState(initialSummary);
   const discrete = shape === "face" || shape === "number";
@@ -130,11 +146,27 @@ export default function RatingShowcase() {
     inactiveColor: `var(--preview-inactiveColor, ${colors.inactiveColor})`,
     hoverColor: `var(--preview-hoverColor, ${colors.hoverColor})`,
   };
-  const attributes = Object.entries(props).map(([key, value]) =>
-    "    " + key + "=" + (typeof value === "string" ? JSON.stringify(value) : "{" + value + "}"));
-  const usage = view === "评分摘要" ? "<Rating summary={" + JSON.stringify(summary, null, 2) + "} />" :
-    `<Rating\n    defaultValue={${score}}\n${attributes.join("\n")}\n  />`;
-  const snippet = `import { Rating } from "./uiComponents/Rating";\n\nexport default function Example() {\n  return ${usage};\n}`;
+  const publishing = view === "发布评分";
+  const showDistribution = publishing ? publishDistribution : summaryDistribution;
+  const supportsDistribution = view === "评分摘要" || (publishing && (shape === "face" || count === 5));
+  const allEmpty = publishing && mockEmpty;
+  const starCounts = supportsDistribution && (publishing || showDistribution)
+    ? sampleStarCounts.map((votes, index) => allEmpty || emptyBands.includes(index + 1) ? 0 : votes)
+    : undefined;
+  const totals = !publishing && starCounts ? summarizeStarRatings(starCounts) : undefined;
+  const previewSummary = totals
+    ? { ...summary, starCounts, average: totals.score ?? 0, ratingCount: totals.count }
+    : summary;
+  const publishOptions = {
+    mockEmpty, emptyText: summary.emptyText, timeoutMs, readRetries,
+    ...(starCounts && { mockStarCounts: starCounts, showDistribution: publishDistribution, emptyBandText: summary.emptyBandText }),
+  };
+  const attributes = Object.entries({ ...(publishing ? publishOptions : { defaultValue: score }), ...props })
+    .map(([key, value]) => `    ${key}={${JSON.stringify(value)}}`).join("\n");
+  const usage = view === "评分摘要"
+    ? "<Rating summary={" + JSON.stringify(previewSummary, null, 2) + "} />"
+    : `<${publishing ? 'RatingPublisher source="mock"' : 'Rating'}\n${attributes}\n  />`;
+  const snippet = `import { ${publishing ? "RatingPublisher" : "Rating"} } from "./uiComponents/Rating";\n\nexport default function Example() {\n  return ${usage};\n}`;
 
   async function copyComponent() {
     if (await copyText(snippet)) {
@@ -148,8 +180,8 @@ export default function RatingShowcase() {
   return <main className={styles.page}>
     {messageContext}
     <header className="flex flex-wrap items-center justify-between gap-3"><h1>评分组件</h1>
-      <Segmented aria-label="评分展示方式" options={["交互评分", "评分摘要"]} value={view} onChange={setView} /></header>
-    {view === "评分摘要" ? <SummaryEditor config={summary} change={patch => setSummary(current => ({ ...current, ...patch }))} /> : <>
+      <Segmented aria-label="评分展示方式" options={["交互评分", "发布评分", "评分摘要"]} value={view} onChange={setView} /></header>
+    {view === "评分摘要" ? <SummaryEditor config={previewSummary} change={patch => setSummary(current => ({ ...current, ...patch }))} /> : <>
     <div className={styles.columns} ref={scalePreview}>
       <section className={styles.panel}>
         <h2>自定义颜色</h2>
@@ -166,7 +198,9 @@ export default function RatingShowcase() {
           </div>
         </div>
         <h2>评分预览</h2>
-        <div className={styles.preview}><Rating {...props} {...previewColors} value={score} onChange={setScore} aria-label="评分预览" /></div>
+        <div className={styles.preview}>{publishing
+          ? <RatingPublisher source="mock" {...publishOptions} {...props} {...previewColors} aria-label="发布评分预览" />
+          : <Rating {...props} {...previewColors} value={score} onChange={setScore} aria-label="评分预览" />}</div>
       </section>
       <section className={styles.panel}>
         <h2>样式对照</h2>
@@ -187,6 +221,12 @@ export default function RatingShowcase() {
     </div>
     <section className={styles.panel}><h2>评分规则</h2>
       <div className={styles.settings}>
+        {publishing && <>
+          <label>模拟无人评分<Switch aria-label="模拟无人评分" checked={mockEmpty} onChange={setMockEmpty} /></label>
+          <label>无人评分提示<Input value={summary.emptyText} onChange={e => setSummary({ ...summary, emptyText: e.target.value })} /></label>
+          <label>请求超时（毫秒）<InputNumber min={100} max={600000} precision={0} value={timeoutMs} onChange={v => v && setTimeoutMs(v)} /></label>
+          <label>读取重试次数<InputNumber min={0} max={3} precision={0} value={readRetries} onChange={v => v !== null && setReadRetries(v)} /></label>
+        </>}
         <label>满分<InputNumber aria-label="满分" min={1} max={10} precision={0} disabled={shape === "face"}
           value={shape === "face" ? 5 : count} onChange={v => v !== null && setCount(v)} /></label>
         <label>图标间距<InputNumber aria-label="图标间距" min={0} max={32} value={gap} onChange={v => v !== null && setGap(v)} suffix="px" /></label>
@@ -197,6 +237,32 @@ export default function RatingShowcase() {
       </div>
     </section>
     </>}
+    {supportsDistribution && <section className={styles.panel}>
+      <h2 className="flex items-center gap-3">五分制评分分布
+        <Switch aria-label="显示五分制评分分布" checked={showDistribution}
+          onChange={publishing ? setPublishDistribution : setSummaryDistribution} />
+      </h2>
+      {showDistribution && <div className="grid gap-3 p-4">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3" role="group" aria-label="模拟无人评分的分档">
+          <span>模拟无人评分的分档</span>
+          {sampleStarCounts.map((_, i) => {
+            const band = i + 1;
+            return <Checkbox key={band} disabled={allEmpty} checked={allEmpty || emptyBands.includes(band)}
+              onChange={e => setEmptyBands(e.target.checked ? [...emptyBands, band] : emptyBands.filter(v => v !== band))}>
+              {band} 分
+            </Checkbox>;
+          })}
+          <label className="flex items-center gap-2">单档提示
+            <Input className="max-w-36" value={summary.emptyBandText} onChange={e => setSummary({ ...summary, emptyBandText: e.target.value })} />
+          </label>
+        </div>
+        <p className="text-sm text-app-secondary">
+          {allEmpty ? "已模拟全部无人评分。关闭上方的“模拟无人评分”后可单独选择分档。"
+            : publishing ? "勾选的分档从 0 人开始。半分向下归档，0.5 分计入 1 分档，平均分按实际分值计算。"
+            : "勾选的分档人数为 0。平均分和参与人数由各档示例票数计算，关闭分布后可手动编辑。"}
+        </p>
+      </div>}
+    </section>}
     <section className={styles.code}>
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3">
         <h2 className="font-semibold">当前配置的 React 用法</h2>

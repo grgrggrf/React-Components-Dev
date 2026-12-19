@@ -74,7 +74,6 @@ export function buildTabsCode(
     "          ),",
     "        }))}",
     "      />",
-    '      {tabs.length === 0 && <p style={{ padding: 16, color: token.colorTextSecondary }}>暂无标签。</p>}',
     "    </>",
     "  );",
     "}",

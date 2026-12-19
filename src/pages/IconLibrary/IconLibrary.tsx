@@ -11,7 +11,8 @@ import type { PriorityLevel, WebsiteIconName, WebsiteIconPalette } from "../../u
 import { throttle } from "../../utils/throttle/throttle";
 import { IconColorPicker } from "../../components/IconPicker/IconColorPicker";
 import { libraryArtwork, libraryIconImport } from "../../components/IconPicker/libraryArtwork";
-import { iconGroups, iconLibraryCatalog, searchLibraryIcons } from "../../components/IconPicker/iconLibraryCatalog";
+import { entryLabel, iconGroups, iconLibraryCatalog, matchesComponent, searchLibraryIcons } from "../../components/IconPicker/iconLibraryCatalog";
+import { componentOptions } from "../../components/IconPicker/componentUsage";
 import type { CatalogIcon, IconScene } from "../../components/IconPicker/iconLibraryCatalog";
 import { WebsiteIconPreview } from "./WebsiteIconPreview";
 
@@ -20,6 +21,10 @@ const priorityLevels = { low: "低", normal: "普通", high: "高" } as const;
 const scenes: Record<IconScene, string> = {
   floating: "悬浮按钮",
   common: "常用操作",
+  files: "文件与资源",
+  layout: "导航与布局",
+  data: "数据展示",
+  office: "企业办公",
   task: "任务管理",
   video: "视频影音",
   shopping: "电商购物",
@@ -114,24 +119,27 @@ const IconPreview = memo(function IconPreview(props: PreviewProps) {
   return previewArtwork(props).node;
 });
 
-const CatalogCard = memo(function CatalogCard({ active, background, ...preview }: ComponentProps<typeof IconPreview> & {
+const CatalogCard = memo(function CatalogCard({ active, background, component, ...preview }: ComponentProps<typeof IconPreview> & {
   active: boolean;
   background: string;
+  component?: string;
 }) {
   const { icon } = preview;
+  const caption = component && component !== icon.label ? component + " · " + icon.label : icon.label;
   return <button
     type="button"
     data-icon-value={icon.value}
     aria-pressed={active}
-    aria-label={`复制${icon.label}的组件代码`}
-    title={`${icon.label} · ${icon.value}\n${[iconGroups[icon.style].label, ...icon.scenes.map(use => scenes[use])].join(" / ")}\n点击复制组件代码`}
+    aria-label={`复制${caption}的组件代码`}
+    title={`${caption} · ${icon.value}\n${[iconGroups[icon.style].label, ...icon.scenes.map(use => scenes[use])].join(" / ")}\n点击复制组件代码`}
     className={`group min-w-0 cursor-pointer rounded-lg border p-1.5 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-primary ${active ? "border-app-primary bg-app-selected" : "border-app-border hover:border-blue-400 hover:bg-app-selected"}`}
   >
     <div className="flex h-14 items-center justify-center rounded" aria-hidden="true"
       style={{ background: icon.kind === "illustration" ? undefined : background }}>
       <IconPreview {...preview} backgroundColor={icon.kind === "illustration" ? background : undefined} />
     </div>
-    <p className="mt-1 truncate text-xs font-medium group-hover:text-app-primary">{icon.label}</p>
+    <p className={`mt-1 text-xs font-medium group-hover:text-app-primary ${component ? "break-words" : "truncate"}`}>{component ?? icon.label}</p>
+    {component && icon.kind !== "loader" && <p className="break-all text-xs text-app-secondary">{icon.name}</p>}
   </button>;
 });
 
@@ -141,6 +149,7 @@ export default function IconLibrary() {
   const [messageApi, messageContext] = message.useMessage();
   const [style, setStyle] = useState<"all" | keyof typeof iconGroups>("all");
   const [selectedScene, setScene] = useState<"all" | IconScene>("all");
+  const [scope, setScope] = useState("all");
   const scene = style === "website" ? "all" : selectedScene;
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<CatalogIcon["value"]>("planet");
@@ -164,15 +173,17 @@ export default function IconLibrary() {
   const matches = useMemo(() => searchLibraryIcons(query), [query]);
   const icons = useMemo(() => matches.filter(
     (icon) =>
+      matchesComponent(icon, scope) &&
       (style === "all" || icon.style === style) &&
       (scene === "all" ||
         (icon.scenes as readonly IconScene[]).includes(scene)),
-  ), [matches, style, scene]);
+  ), [matches, style, scene, scope]);
   const groups = useMemo(() => Object.entries(iconGroups).map(([key, { label }]) => ({
     key, label, items: icons.filter(icon => icon.style === key),
   })).filter(group => group.items.length > 0), [icons]);
   // 筛选后选中项不在结果里时直接展示第一项，避免详情与列表不一致。
   const current = icons.find((icon) => icon.value === selected) ?? icons[0];
+  const currentEntry = current && entryLabel(current);
   function opacityFor(icon?: CatalogIcon) {
     return opacityOverride ?? (icon?.kind === "illustration" && icon.style !== "cartoon" ? 1 : 0.4);
   }
@@ -237,7 +248,7 @@ export default function IconLibrary() {
         <div>
           <h1 className="text-xl font-semibold">图标库</h1>
           <p className="mt-1 text-xs text-app-secondary">
-            展示状态只作用于当前图标。点击图标即可复制包含当前尺寸与状态的组件代码。
+            按组件查找入口和常用操作图标。展示状态只作用于当前图标，点击图标即可复制组件代码。
           </p>
         </div>
         <span className="rounded-full bg-app-selected px-3 py-1 text-xs text-app-primary">
@@ -246,14 +257,23 @@ export default function IconLibrary() {
       </header>
 
       <section className={panel} aria-label="图标筛选">
-        <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_160px_160px]">
+        <div className="grid min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_190px_150px_150px]">
           <SearchInput
             value={query}
             onChange={setQuery}
             size="middle"
             allowClear
-            placeholder="搜名称、拼音、首字母或英文，如 xxx、star"
+            placeholder="搜图标、组件名或拼音，如日历、FileUploader"
             ariaLabel="搜索图标"
+          />
+          <DropdownSelect<string>
+            appearance="theme"
+            className="contents"
+            aria-label="按组件筛选"
+            searchable
+            value={scope}
+            options={componentOptions}
+            onChange={value => setScope(value ?? "all")}
           />
           <DropdownSelect<IconScene | "all">
             appearance="theme"
@@ -325,7 +345,11 @@ export default function IconLibrary() {
             className={`max-h-[60dvh] space-y-4 overflow-x-hidden overflow-y-scroll rounded p-1 focus-visible:outline-2 focus-visible:outline-app-primary ${showScrollbar ? "[scrollbar-gutter:stable]" : "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden"}`}
           >
           {icons.length === 0 && (
-            <Empty description="没有匹配的图标，请更换关键词或分类。" />
+            <Empty description="没有匹配的图标，请更换关键词或筛选条件。">
+              <Button onClick={() => { setQuery(""); setScope("all"); setScene("all"); setStyle("all"); }}>
+                清空筛选
+              </Button>
+            </Empty>
           )}
           {groups.map(({ key: group, label, items: groupIcons }) => {
             return (
@@ -343,6 +367,7 @@ export default function IconLibrary() {
                     return <CatalogCard
                       key={icon.value}
                       icon={icon}
+                      component={scope === "entries" ? entryLabel(icon) : undefined}
                       active={active}
                       background={background(icon, iconColor)}
                       appearance={active ? appearance : normalAppearance}
@@ -370,6 +395,7 @@ export default function IconLibrary() {
                 {iconGroups[current.style].label}{siteName ? "" : ` / ${scenes[currentScene]}`}
               </span>
               <h2 className="mt-1 text-base font-semibold">{current.label}</h2>
+              {currentEntry && <p className="text-xs text-app-secondary">工作台入口 · {currentEntry}</p>}
               <p className="mt-1 break-all text-xs text-app-secondary">
                 {current.value}
               </p>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { ResourceImage } from "../../shared/network/ResourceImage";
 import { resolveHttpUrl } from "../../utils/resolveHttpUrl/resolveHttpUrl";
 import type { CarouselItem } from "./types";
 import styles from "./MediaCarousel.module.css";
@@ -10,12 +10,11 @@ export function itemLink(href?: string) {
 }
 
 export function CarouselSlide({ item, eager }: { item: CarouselItem; eager: boolean }) {
-  const [failed, setFailed] = useState<string>();
   const href = itemLink(item.href);
   return <article className={styles.slide} data-fit={item.fit ?? "cover"} style={{ backgroundColor: item.backgroundColor }}>
-    {item.image && failed !== item.image
-      ? <img className={styles.photo} src={item.image} alt={item.alt ?? ""} loading={eager ? "eager" : "lazy"}
-          draggable={false} onError={() => setFailed(item.image)} />
+    {item.image
+      ? <ResourceImage key={item.image} operation="加载轮播图片" className={styles.photo} src={item.image} alt={item.alt ?? ""} loading={eager ? "eager" : "lazy"}
+          draggable={false} fallback={retry => <span className={styles.placeholder} style={{zIndex:2,pointerEvents:"none"}}><button type="button" style={{pointerEvents:"auto"}} onClick={retry}>图片加载失败，点击重试</button></span>} />
       : <span className={styles.placeholder} role="img" aria-label={item.alt || "图片暂不可用"}>图片暂不可用</span>}
     <div className={styles.shade} />
     {(item.category || item.title || item.description) && <div className={styles.caption}>

@@ -35,6 +35,7 @@ export type AvatarSettings = Pick<
 > & {
   layout: MemberAvatarGroupProps["layout"];
   maxVisible: number;
+  emptyGroup: boolean;
   simulateError: boolean;
 };
 const peers = [
@@ -76,7 +77,7 @@ export function AvatarExample({
   );
   const [tag, setTag] = useState<AvatarRule | "">(""),
     [message, setMessage] = useState("");
-  const { layout, maxVisible, simulateError, ...appearance } = settings;
+  const { layout, maxVisible, simulateError, emptyGroup, ...appearance } = settings;
   const member: MemberAvatarProps = {
     ...appearance,
     userId: "member-linzhi-194",
@@ -137,9 +138,9 @@ export function AvatarExample({
         {group ? (
           <div style={{ padding: "12px 18px 24px", display: "grid", gap: 8 }}>
             <strong>春日插画集</strong>
-            <small>参与成员 · 6 人</small>
+            <small>参与成员 · {emptyGroup ? 0 : peers.length + 1} 人</small>
             <MemberAvatarGroup
-              members={[
+              members={emptyGroup ? [] : [
                 member,
                 ...peers.map((p) => ({ ...p, source: "initials" as const })),
               ]}

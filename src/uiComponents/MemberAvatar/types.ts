@@ -38,16 +38,18 @@ export interface MemberAvatarProps {
   review?: AvatarReview | null;
   onSubmit?: (
     file: File,
-    context: { userId: string; rules: readonly AvatarRule[] },
+    context: { userId: string; rules: readonly AvatarRule[]; signal?: AbortSignal },
   ) => void | Promise<void>;
   onSelectPreset?: (
     preset: AvatarPreset,
     userId: string,
+    signal?: AbortSignal,
   ) => void | Promise<void>;
 }
 
 export interface MemberAvatarGroupProps {
   members: readonly MemberAvatarProps[];
+  emptyText?: string;
   maxVisible?: number;
   layout?: "stack" | "row";
   size?: number;

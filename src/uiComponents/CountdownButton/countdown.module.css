@@ -1,0 +1,155 @@
+.root {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+  vertical-align: middle;
+}
+.root[data-variant="wide"] {
+  width: 100%;
+}
+.root .control.control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 44px;
+  min-width: min(100%, 82px);
+  max-width: 100%;
+  padding: 7px 14px;
+  border: 1px solid #ffffff70;
+  border-radius: var(--cd-radius);
+  background: rgb(5 21 41 / var(--cd-opacity));
+  color: white;
+  opacity: 1;
+  line-height: 1.3;
+  height: auto;
+  box-shadow: 0 2px 8px #07173123;
+  overflow: hidden;
+}
+.root .control.control:disabled {
+  cursor: default;
+}
+.root .control.control[data-ready="true"] {
+  color: var(--cd-ink);
+  background: var(--cd-accent);
+  border-color: transparent;
+}
+.root .control.control:enabled:hover {
+  filter: brightness(1.06);
+}
+.root .control.control:focus-visible {
+  outline: 3px solid #5192ff;
+  outline-offset: 3px;
+}
+.root[data-variant="wide"] .control {
+  width: 100%;
+  min-height: 48px;
+}
+.control > span,
+.face {
+  min-width: 0;
+  max-width: 100%;
+}
+.face {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.number {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+.root:not([data-variant="bar"]) .number {
+  min-width: 29px;
+  min-height: 29px;
+}
+.ring {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.arc {
+  stroke: var(--cd-accent);
+  animation-name: countdownRing;
+}
+.line {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: var(--cd-accent);
+  transform-origin: left;
+  animation-name: countdownBar;
+}
+.arc,
+.line {
+  animation-duration: var(--cd-ms);
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+  animation-play-state: var(--cd-play);
+}
+.word {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.message {
+  max-width: min(17rem, 100%);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: #fff;
+  background: #192437f5;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: start;
+}
+@keyframes countdownRing {
+  from {
+    stroke-dashoffset: calc(100 - 100 * var(--cd-fraction));
+  }
+  to {
+    stroke-dashoffset: 100;
+  }
+}
+@keyframes countdownBar {
+  from {
+    transform: scaleX(var(--cd-fraction));
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+/* 切换外观时沿用同一段动画时间，避免进度回到起点。 */
+.face[data-bar="true"] .ring,
+.face[data-bar="false"] .line,
+.root[data-motion="false"] .line,
+.root[data-motion="false"] .arc {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .arc,
+  .line {
+    animation: none;
+  }
+  .line {
+    display: none;
+  }
+  .arc {
+    stroke: transparent;
+  }
+}

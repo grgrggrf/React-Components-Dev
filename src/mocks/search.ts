@@ -37,7 +37,7 @@ export function getSearchSuggestions(keyword: string) {
   }));
 }
 
-export async function mockSearch(keyword: string) {
+export async function mockSearch(keyword: string, empty = false) {
   await delay(500);
-  return { keyword, items: resultIndex.search(keyword, Infinity) };
+  return { keyword, items: empty ? [] : resultIndex.search(keyword, Infinity) };
 }

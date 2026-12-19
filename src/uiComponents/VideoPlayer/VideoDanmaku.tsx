@@ -1,3 +1,4 @@
+import { useRequest } from "../../shared/network/context";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { createPortal } from "react-dom";
@@ -34,6 +35,8 @@ interface Props {
 
 export function VideoDanmaku({ video, comments, rulesApi = mockBlockedWordsApi, opacity, showRepeatDanmaku, repeatWindow, repeatThreshold,
   fontSize, onSend, onPictureClick, portalTarget, videoId, fullscreen, onAction, area, onAreaChange, allowLikes, allowBlocking }: Props) {
+  const run = useRequest();
+  const pendingComment = useRef<VideoComment | null>(null);
   const actions = useCommentActions(videoId, onAction);
   const [enabled, setEnabled] = useState(true);
   const [draft, setDraft] = useState("");
@@ -46,32 +49,36 @@ export function VideoDanmaku({ video, comments, rulesApi = mockBlockedWordsApi, 
   const [retry, setRetry] = useState(0);
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [ruleNote, setRuleNote] = useState("");
+  const [ruleNote, setRuleNote] = useState("正在读取屏蔽词…");
   const revision = useRef(0);
   const ready = loadedApi === rulesApi && rules !== null;
 
-  useEffect(() => {
-    const current = ++revision.current;
+  const [previous, setPrevious] = useState({ rulesApi, retry });
+  if (previous.rulesApi !== rulesApi || previous.retry !== retry) {
+    setPrevious({ rulesApi, retry });
     setRules(null);
     setBusy(false);
     setLoadFailed(false);
     setRuleNote("正在读取屏蔽词…");
+  }
+  useEffect(() => {
+    const controller = new AbortController();
     async function load() {
       try {
-        const rows = await rulesApi.list();
-        if (current !== revision.current) return;
+        const rows = await run("读取屏蔽词", () => rulesApi.list(), { read:true, signal:controller.signal });
+        if (controller.signal.aborted) return;
         setRules(rows);
         setLoadedApi(rulesApi);
         setRuleNote("含屏蔽词的弹幕只对你隐藏。");
       } catch {
-        if (current !== revision.current) return;
+        if (controller.signal.aborted) return;
         setLoadFailed(true);
         setRuleNote("屏蔽词读取失败，请重新读取。");
       }
     }
     void load();
-    return () => { revision.current++; };
-  }, [rulesApi, retry]);
+    return () => { controller.abort(); revision.current++; };
+  }, [rulesApi, retry, run]);
 
   const blocked = useMemo(() => (rules ?? []).map(row => normalizeDanmakuText(row.text)).filter(Boolean), [rules]);
   const all = useMemo(() => {
@@ -103,11 +110,13 @@ export function VideoDanmaku({ video, comments, rulesApi = mockBlockedWordsApi, 
     event.preventDefault();
     const text = draft.trim();
     if (!text || !video || sending) return;
-    const comment = { id: globalThis.crypto?.randomUUID?.() ?? `comment-${Date.now()}-${Math.random()}`, time: video.currentTime, text };
+    const comment = pendingComment.current ?? { id: globalThis.crypto?.randomUUID?.() ?? `comment-${Date.now()}-${Math.random()}`, time: video.currentTime, text };
+    pendingComment.current = comment;
     setSending(true);
     setSendNote("");
     try {
-      const saved = await onSend?.(comment, videoId);
+      const saved = await run("发送弹幕", s => onSend?.(comment, videoId, s));
+      pendingComment.current = null;
       const row = saved || comment;
       const normalized = normalizeDanmakuText(row.text);
       setSent(previous => [...previous, row]);
@@ -132,12 +141,12 @@ export function VideoDanmaku({ video, comments, rulesApi = mockBlockedWordsApi, 
     setBusy(true);
     try {
       if (removing) {
-        await rulesApi.remove(removing.id);
+        await run("保存屏蔽词", () => rulesApi.remove(removing.id));
         if (current !== revision.current) return;
         setRules(previous => previous?.filter(row => row.id !== removing.id) ?? []);
         setRuleNote(`已移除「${removing.text}」。`);
       } else {
-        const saved = await rulesApi.add(text);
+        const saved = await run("保存屏蔽词", () => rulesApi.add(text));
         if (current !== revision.current) return;
         setRules(previous => [...(previous ?? []).filter(row => row.id !== saved.id), saved]);
         setWord("");
@@ -169,7 +178,7 @@ export function VideoDanmaku({ video, comments, rulesApi = mockBlockedWordsApi, 
         <MediaIcon name="danmaku" size={17} /> 弹幕 {enabled ? "开" : "关"}
       </button>
       <input aria-label="弹幕内容" readOnly={sending} maxLength={48} placeholder="发一条弹幕…" value={draft}
-        onChange={event => { setDraft(event.target.value); setSendNote(""); }} />
+        onChange={event => { pendingComment.current = null; setDraft(event.target.value); setSendNote(""); }} />
       <button type="submit" disabled={sending || !video || !draft.trim()}>{sending ? "发送中" : "发送"}</button>
     </form>
     <div className={styles.sendNote} role="status">{sendNote}</div>

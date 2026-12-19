@@ -145,7 +145,7 @@ function Color({ label, value, change }: { label: string; value: string; change:
     </div>
   );
 }
-const allSizes = [12, 24, 99, 100, 240, 12000];
+const allSizes = [0, 12, 24, 99, 100, 240, 12000];
 function LoadingPreview({ config, indicator }: { config: Config; indicator: EpisodeLoadingIndicator }) {
   const { container, columns, columnWidth, rowHeight } = useEpisodeGrid({
     ...config,
@@ -353,7 +353,7 @@ export default function EpisodeDirectoryShowcase() {
             value={total}
             options={[...new Set([...allSizes, total])].map((v) => ({
               value: v,
-              label: v.toLocaleString() + " " + unit,
+              label: v === 0 ? "暂无选集 · 0 " + unit : v.toLocaleString() + " " + unit,
             }))}
             onChange={(v) => {
               if (v !== undefined) scale(v);

@@ -7,6 +7,14 @@
 .bt-transfer .bt-map label, .bt-transfer > label { display:grid; min-width:0; gap:5px; font-size:14px; }
 .bt-transfer .bt-columns, .bt-transfer .bt-dialog-actions { display:flex; flex-wrap:wrap; gap:8px 12px; margin-top:10px; }
 .bt-transfer .bt-columns label { display:inline-flex; align-items:center; gap:5px; }
+.bt-dialog .bt-transfer .bt-export-totals {
+  min-width:0; padding:12px; border:1px solid var(--bt-dialog-rule); border-radius:9px;
+  background:var(--bt-dialog-fill);
+}
+.bt-export-totals .bt-columns { margin:0; gap:8px 18px; }
+.bt-totals-preview { max-height:9rem; overflow:auto; font-variant-numeric:tabular-nums; }
+.bt-totals-preview > div { display:flex; align-items:baseline; gap:6px 16px; flex-wrap:wrap; padding:6px 0; border-top:1px solid var(--bt-dialog-rule); }
+.bt-totals-preview b { margin-inline-start:4px; color:var(--bt-tone); }
 .bt-transfer .bt-job { display:grid; gap:6px; padding:12px; background:var(--bt-dialog-fill); border-radius:9px; }
 .bt-transfer .bt-job button { justify-self:start; }
 .bt-transfer .bt-columns button, .bt-transfer .bt-job button, .bt-transfer .bt-excel-issues button,
@@ -16,3 +24,52 @@
 }
 .bt-transfer .bt-excel-issues { max-height:240px; overflow:auto; }
 .bt-transfer .bt-dialog-actions { position:sticky; bottom:0; background:var(--bt-dialog-paper); padding-block:8px; }
+
+.bt-dialog:has(.bt-export-range) { width:min(65rem, calc(100vw - 1.5rem)); }
+.bt-dialog .bt-export-range { display:flex; flex-wrap:wrap; gap:8px 24px; min-width:0; }
+.bt-dialog .bt-export-totals > label { flex-wrap:wrap; }
+.bt-dialog .bt-transfer:has(.bt-export-range) .bt-dialog-actions { z-index:4; margin-top:0; }
+.bt-inline-preview {
+  --bt-dialog-rule:var(--bt-rule); --bt-dialog-paper:var(--bt-paper); --bt-dialog-fill:var(--bt-fill);
+  --bt-dialog-ink:var(--bt-ink); --bt-dialog-muted:var(--bt-muted);
+  display:grid; grid-template-columns:minmax(0,1fr); gap:12px; margin-top:18px; padding-top:16px;
+  border-top:1px solid var(--bt-rule); font-size:.9rem;
+}
+.bt-inline-preview > .bt-actions label { margin-inline-end:auto; }
+.bt-inline-preview small { color:var(--bt-muted); }
+.bt-inline-preview .bt-sheet-toolbar button {
+  border:1px solid var(--bt-rule); border-radius:6px; background:var(--bt-paper); color:var(--bt-ink); font:inherit;
+}
+.bt-inline-preview button:disabled { opacity:.5; }
+.bt-sheet-preview { display:grid; gap:8px; min-width:0; }
+.bt-sheet-toolbar, .bt-sheet-toolbar > div { display:flex; align-items:center; flex-wrap:wrap; gap:6px 12px; }
+.bt-sheet-toolbar > div { margin-left:auto; gap:6px; }
+:is(.bt-inline-preview,.bt-dialog) .bt-sheet-toolbar button { min-height:1.85rem; padding:3px 10px; font-size:.8rem; }
+.bt-sheet-frame { min-width:0; border:1px solid var(--bt-dialog-rule); border-radius:8px; overflow:hidden; }
+.bt-sheet-scroll { max-height:min(19rem, 45dvh); overflow:auto; background:#fff; color:#1f2937; }
+.bt-sheet-scroll:focus-visible { outline:2px solid var(--bt-tone); outline-offset:-2px; }
+.bt-sheet-scroll table {
+  min-width:100%; table-layout:fixed; border-collapse:separate; border-spacing:0;
+  font:13px/1.4 Calibri, Arial, sans-serif; font-variant-numeric:tabular-nums;
+}
+.bt-sheet-scroll :is(td, th) {
+  box-sizing:border-box; padding:4px 8px; text-align:left; font-weight:400; white-space:pre;
+  overflow:hidden; text-overflow:ellipsis; border-right:1px solid #d5dbe0; border-bottom:1px solid #d5dbe0;
+}
+.bt-sheet-scroll thead { position:sticky; top:0; z-index:2; }
+.bt-sheet-scroll tr > th:first-child, .bt-sheet-scroll .bt-sheet-letters th {
+  background:#f0f3f5; color:#53636c; text-align:center; font-size:12px; padding-inline:2px;
+}
+.bt-sheet-scroll tr > th:first-child { position:sticky; left:0; z-index:1; }
+.bt-sheet-scroll .bt-sheet-head th[scope=col] { background:#385d60; color:#fff; font-weight:700; }
+.bt-sheet-scroll .bt-sheet-number { text-align:right; }
+.bt-sheet-scroll .bt-sheet-muted { color:#62747b; }
+.bt-sheet-scroll .bt-sheet-styled td { height:32px; color:#194d49; background:#e2f2ef; font-weight:700; }
+.bt-sheet-tabs {
+  display:flex; align-items:center; gap:12px; padding:0 12px;
+  background:var(--bt-dialog-fill); color:var(--bt-dialog-muted); font-size:.78rem;
+}
+.bt-sheet-tabs span {
+  background:var(--bt-dialog-paper); color:var(--bt-dialog-ink); font-weight:600;
+  padding:6px 14px; border-bottom:3px solid var(--bt-accent, #385d60);
+}

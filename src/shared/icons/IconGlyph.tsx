@@ -4,6 +4,8 @@ import { commonIconCatalog } from "./commonIconCatalog";
 import { CommonIconArtwork } from "./CommonIconArtwork";
 import styles from "./CommonIcon.module.css";
 
+const entriesByName = new Map(commonIconCatalog.map(entry => [entry.name, entry] as const));
+
 function validSize(value: number | undefined, fallback: number) {
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : fallback;
 }
@@ -17,7 +19,7 @@ export function IconGlyph({ name, level, visualStyle = "business", size = 24, co
   const mobile = validSize(sizes.mobile, 24);
   const tablet = validSize(sizes.tablet, mobile);
   const desktop = validSize(sizes.desktop, tablet);
-  const entry = commonIconCatalog.find(icon => icon.name === name);
+  const entry = entriesByName.get(name);
   const character = entry !== undefined && "unselectedSrc" in entry;
   const defaultOpacity = character ? 1 : 0.4;
   const palette = entry && "palette" in entry ? entry.palette : undefined;

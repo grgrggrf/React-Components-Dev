@@ -1,5 +1,6 @@
 import { fieldValue, validateRecord } from "./model";
-import type { DuplicatePolicy, ImportIdentity, TableField, TableRecord, TableSource } from "./types";
+import type { ExcelColumn } from "./spreadsheetLayout";
+import type { DuplicatePolicy, ImportIdentity, TableExportRequest, TableField, TableRecord, TableSource } from "./types";
 
 export type RawCell = string | number | Date | { number: number; digits: number } | { error: string };
 export interface SheetData {
@@ -9,7 +10,8 @@ export interface SheetData {
   rows: { line: number; cells: RawCell[] }[];
 }
 export type WorkerRequest = { kind: "read"; file: File; limit: number }
-  | { kind: "write"; columns: Pick<TableField, "label" | "key" | "type">[]; rows: (string | number | Date)[][] };
+  | { kind: "write"; columns: ExcelColumn[];
+      rows: (string | number | Date)[][]; totals?: TableExportRequest["totals"] };
 export interface Work {
   signal: AbortSignal;
   progress: (percent: number) => void;
@@ -211,8 +213,11 @@ function templateRecord(fields: TableField[], sample?: TableRecord): TableRecord
   return { id: '示例-' + (sample?.id ?? '001'), values }
 }
 
-function excelValue(row: TableRecord, field: TableField) {
+export function excelValue(row: TableRecord, field: TableField) {
   const value = fieldValue(row, field)
+  if ((field.type === 'money' || field.type === 'number') && String(value).trim() && Number.isFinite(Number(value))) {
+    return Number(value)
+  }
   if (field.type === 'date' && value) {
     const stamp = dateText(value, false).replace(' ', 'T')
     return new Date(stamp + ':00Z')
@@ -220,10 +225,11 @@ function excelValue(row: TableRecord, field: TableField) {
   return value ?? ''
 }
 
-export async function makeWorkbook(fields: TableField[], records: TableRecord[], work: Work, template = false) {
+export async function makeWorkbook(fields: TableField[], records: TableRecord[], work: Work,
+  options: { template?: boolean; totals?: TableExportRequest["totals"] } = {}) {
   const labels = fields.map(f => f.label);
   if (new Set(labels).size !== labels.length) throw new Error("请使用唯一的列标题");
-  const rows = template ? [templateRecord(fields, records[0])] : records;
+  const rows = options.template ? [templateRecord(fields, records[0])] : records;
   const values: (string | number | Date)[][] = [];
   for (const [index, row] of rows.entries()) {
     if (index % 500 === 0) {
@@ -232,8 +238,8 @@ export async function makeWorkbook(fields: TableField[], records: TableRecord[],
     }
     values.push(fields.map(field => excelValue(row, field)));
   }
-  const columns = fields.map(({ key, type, label }) => ({ key, type, label }));
-  return workBook<Blob>({ kind: "write", columns, rows: values },
+  const columns = fields.map(({ key, type, label, financial, totalLabel }) => ({ key, type, label, financial, totalLabel }));
+  return workBook<Blob>({ kind: "write", columns, rows: values, totals: options.template ? undefined : options.totals },
     { signal: work.signal, progress: n => work.progress(25 + Math.floor(n * 0.74)) });
 }
 

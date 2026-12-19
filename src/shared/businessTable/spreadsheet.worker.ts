@@ -1,5 +1,46 @@
-import ExcelJS, { type Cell } from "exceljs";
+import ExcelJS, { type Cell, type Worksheet } from "exceljs";
+import { sumRows } from "./analysis";
+import { excelColumnWidth, totalLayout } from "./spreadsheetLayout";
 import type { RawCell, SheetData, WorkerRequest } from "./spreadsheet";
+
+// 用工作簿命名区域识别本组件生成的合计行，保留编号或内容恰好叫“合计”的业务记录。
+const totalMarker = "_BusinessTableTotals";
+
+function appendTotals(sheet: Worksheet, job: Extract<WorkerRequest, { kind: "write" }>) {
+  const { totals, columns, rows } = job;
+  if (!totals || !rows.length) return;
+  const groupIndex = columns.findIndex(field => field.key === totals.groupBy);
+  if (totals.groupBy && groupIndex < 0) throw new Error("请同时导出分组字段");
+  const layout = totalLayout(columns, totals.fields, !!totals.styled);
+  const groups = sumRows(rows, layout.metrics, (row, field) => row[field.index],
+    groupIndex < 0 ? undefined : row => row[groupIndex]);
+  for (const group of groups) {
+    const cells = layout.cells(group);
+    const row = sheet.addRow(cells.map(cell => cell.value));
+    row.getCell(1).addName(totalMarker);
+    if (totals.styled) row.height = 24;
+    cells.forEach(({ value, text, width }, index) => {
+      // 普通合计行沿用明细列的格式。全为求和列时保留首格的条数标记。
+      if (!totals.styled && !text) return;
+      const cell = row.getCell(index + 1);
+      if (totals.styled) {
+        cell.font = { bold: true, color: { argb: "FF194D49" } };
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE2F2EF" } };
+        cell.alignment = { vertical: "middle", horizontal: typeof value === "number" ? "right" : "left", wrapText: true };
+      }
+      if (typeof value === "number") {
+        const field = columns[index];
+        const format = field.type === "money" ? "#,##0.00" : field.financial ? "#,##0.00######"
+          : Number.isInteger(value) ? "#,##0" : "#,##0.########";
+        cell.numFmt = text ? '"' + text + '  "' + format : format;
+      }
+      if (width) {
+        const column = sheet.getColumn(index + 1);
+        column.width = Math.max(column.width ?? 18, width);
+      }
+    });
+  }
+}
 
 function read(cell: Cell): RawCell {
   const value = cell.value;
@@ -23,7 +64,6 @@ async function run(job: WorkerRequest) {
     await book.xlsx.load(await job.file.arrayBuffer());
     const sheet = book.worksheets[0];
     if (!sheet?.rowCount) throw new Error("工作表为空");
-    if (sheet.rowCount > job.limit + 1) throw new Error("单次导入最多 " + job.limit + " 行，请分批导入");
     const head = sheet.getRow(1);
     if (!head.cellCount || head.cellCount > 256) throw new Error("请在首行填写列名，最多支持 256 列");
     const headers = Array.from({ length: head.cellCount }, (_, index) => {
@@ -33,7 +73,8 @@ async function run(job: WorkerRequest) {
     const data: SheetData = { name: sheet.name, headers, date1904: !!book.properties.date1904, rows: [] };
     progress(30);
     sheet.eachRow((row, line) => {
-      if (line === 1) return;
+      if (line === 1 || row.findCell(1)?.names.includes(totalMarker)) return;
+      if (data.rows.length >= job.limit) throw new Error("单次导入最多 " + job.limit + " 行，请分批导入");
       const cells: RawCell[] = [];
       row.eachCell((cell, n) => { if (n <= headers.length) cells[n - 1] = read(cell); });
       data.rows.push({ line, cells });
@@ -53,11 +94,13 @@ async function run(job: WorkerRequest) {
   });
   job.columns.forEach((field, index) => {
     const column = sheet.getColumn(index + 1);
-    column.width = Math.min(48, Math.max(field.type === "date" ? 24 : 18, field.label.length * 2 + 4));
+    column.width = excelColumnWidth(field);
     if (field.type === "money") column.numFmt = "#,##0.00";
+    if (field.type === "number" && field.financial) column.numFmt = "#,##0.00######";
     if (field.type === "date") column.numFmt = "yyyy-mm-dd hh:mm";
     if (field.key === "id") column.numFmt = "@";
   });
+  appendTotals(sheet, job);
   sheet.views = [{ state: "frozen", ySplit: 1 }];
   progress(75);
   const buffer = await book.xlsx.writeBuffer();

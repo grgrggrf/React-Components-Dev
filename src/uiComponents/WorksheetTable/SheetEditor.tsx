@@ -1,10 +1,10 @@
-import { useContext, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { WorksheetEditorProps } from '../../shared/businessTable/TableWorkspace'
 import { WorksheetLayout } from './columnLayout'
 import { applyEdits, emptySheet, SheetContext, type Edit } from './sheetModel'
 import styles from './GridRows.module.css'
 
-export function SheetEditor({ children, records, fields, writable, busy, allowBatch, validate, save, onPending }: WorksheetEditorProps) {
+export function SheetEditor({ children, records, fields, writable, busy, allowBatch, validate, save, onDraftsChange }: WorksheetEditorProps) {
   const { editing: options = {}, onPendingChange } = useContext(WorksheetLayout)
   const [state, setState] = useState(emptySheet)
   const [message, setMessage] = useState('')
@@ -16,7 +16,15 @@ export function SheetEditor({ children, records, fields, writable, busy, allowBa
   const automatic = options.saveMode === 'auto'
   const delay = Math.max(200, Math.min(30000, options.delayMs ?? 1000))
   const pending = state.drafts.size > 0
-  const disabled = busy || saving || !writable
+  const blocked = useMemo(() => {
+    if (!pending) return false
+    const allowed = new Map(fields.filter(f => !f.readonly && !f.derive).map(f => [f.key, f]))
+    return !writable || [...state.drafts].some(([id, d]) => [...d.keys].some(key => {
+      const field = allowed.get(key)
+      return !field || (field.editableRows && !field.editableRows.includes(id))
+    }))
+  }, [pending, state.drafts, fields, writable])
+  const disabled = busy || saving || !writable || blocked
   const count = Array.from(state.drafts.values()).reduce((n, draft) => n + draft.keys.size, 0)
   const byId = useMemo(() => new Map(records.map(row => [row.id, row])), [records])
 
@@ -70,14 +78,17 @@ export function SheetEditor({ children, records, fields, writable, busy, allowBa
     return () => window.clearTimeout(timer)
   }, [automatic, disabled, editing, failed, state.drafts, delay])
 
+  useLayoutEffect(() => {
+    onDraftsChange(state.drafts)
+  }, [state.drafts, onDraftsChange])
+
   useEffect(() => {
-    onPending(pending)
     onPendingChange?.(pending)
     if (!pending) return
     function warn(event: BeforeUnloadEvent) { event.preventDefault(); event.returnValue = true }
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
-  }, [pending, onPending, onPendingChange])
+  }, [pending, onPendingChange])
 
   return <SheetContext.Provider value={{ drafts: state.drafts, edit: change, allowBatch, setEditing, warn: setMessage }}>
     <div className={styles.sheet} onKeyDownCapture={event => {
@@ -90,7 +101,8 @@ export function SheetEditor({ children, records, fields, writable, busy, allowBa
         change([], key === 'y' || event.shiftKey ? 'redo' : 'undo')
       }
     }}>
-      {writable && <div className={'bt-actions ' + styles.sheetTools} role="group" aria-label="工作表编辑">
+      {(writable || pending) && <div className={'bt-actions ' + styles.sheetTools} role="group" aria-label="工作表编辑">
+        {blocked && <span role="alert">权限已变化，已保留草稿并暂停保存。请重新申请权限或放弃修改。</span>}
         {history && <>
           <button type="button" title="Ctrl+Z" disabled={disabled || !state.undo.length} onClick={() => change([], 'undo')}>撤销</button>
           <button type="button" title="Ctrl+Y" disabled={disabled || !state.redo.length} onClick={() => change([], 'redo')}>重做</button>

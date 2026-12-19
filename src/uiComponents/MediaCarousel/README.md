@@ -39,4 +39,4 @@ export default function Example() {
 - `defaultIndex` 从 0 开始。用户切换时通过 `onChange(index, item)` 取得当前项。业务方可通过 `ref.current?.goTo(index)` 主动跳转。
 - 轮播获得焦点后可用左右方向键翻页，Home 和 End 跳到首尾。竖排控件也支持上下方向键。触屏支持滑动，启用系统「减少动态效果」时取消转场动画。
 - 自动播放在画面离开视口、页面进入后台或轮播导航获得焦点时挂起。`pauseOnHover` 控制悬停暂停，业务弹窗或编辑表单可用 `paused` 临时暂停。关闭循环时，播放到最后一张自动停止。
-- 组件使用 React 19、Ant Design、Ant Design Icons 和 CSS Modules。单独迁移时保留 `src/uiComponents/MediaCarousel`、`src/utils/clampFinite` 及其 `clamp` 依赖、`src/shared/icons/MediaIcon.tsx` 和它导入的样式。示例图位于 `public/carousel`，换成业务图片地址后即可自行管理资源。上传的本地图标和图片会作为数据地址写入复制结果。
+- 组件使用 React 19、Ant Design、Ant Design Icons 和 CSS Modules。单独迁移时保留 `src/uiComponents/MediaCarousel`、`src/shared/icons/MediaIcon.tsx` 和它导入的样式，并复制 `src/utils/` 下的 `resolveHttpUrl`、`clampFinite`、`clamp` 目录。依赖安装见[工具迁移指南](../../utils/MIGRATION.md)。示例图位于 `public/carousel`，换成业务图片地址后即可自行管理资源。上传的本地图标和图片会作为数据地址写入复制结果。

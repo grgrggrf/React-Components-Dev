@@ -1,3 +1,4 @@
+import { useRequest } from "../../shared/network/context";
 import { useEffect, useRef, useState } from "react";
 import { Button, Modal } from "antd";
 import { AvatarCrop } from "./AvatarCrop";
@@ -26,6 +27,8 @@ export function AvatarEditor({
   radius: string;
   onClose: () => void;
 }) {
+  const run = useRequest();
+  const operation = useRef<AbortController | null>(null);
   const [chosen, setChosen] = useState<Method>(
     member.onSubmit ? "upload" : "random",
   );
@@ -68,6 +71,7 @@ export function AvatarEditor({
     alive.current = true;
     return () => {
       alive.current = false;
+      operation.current?.abort();
       revision.current++;
       if (ownedUrl.current) URL.revokeObjectURL(ownedUrl.current);
     };
@@ -133,9 +137,11 @@ export function AvatarEditor({
     setReading(true);
     setError("");
     try {
-      const response = await fetch(member.sampleImage!);
+      const blob = await run("读取示例头像", async signal => {
+      const response = await fetch(member.sampleImage!, {signal});
       if (!response.ok) throw new Error();
-      const blob = await response.blob();
+      return response.blob();
+      }, {read:true});
       if (token === revision.current)
         await readFile(new File([blob], "示例头像", { type: blob.type }));
     } catch {
@@ -157,12 +163,15 @@ export function AvatarEditor({
     setBusy(true);
     setError("");
     try {
-      if (random) await member.onSelectPreset!(selected, member.userId);
+      const controller = new AbortController();
+      operation.current = controller;
+      if (random) await run("保存随机头像", s => member.onSelectPreset!(selected, member.userId, s), {signal:controller.signal});
       else
-        await member.onSubmit!(draft!.file, {
+        await run("上传头像", signal => member.onSubmit!(draft!.file, {
+          signal,
           userId: member.userId,
           rules: member.rules ?? ["violence", "adult"],
-        });
+        }), {signal:controller.signal, timeoutMs:60000});
       if (alive.current) onClose();
     } catch (cause) {
       if (alive.current)

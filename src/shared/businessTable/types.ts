@@ -26,6 +26,15 @@ export interface TableField {
   type: "text" | "number" | "money" | "date" | "select";
   options?: string[];
   required?: boolean;
+  defaultValue?: FieldValue;
+  archived?: boolean;
+  /** 例如按原币记录的数字列。 */
+  financial?: boolean;
+  /** Excel 合计值的简短标题，例如“总金额”。 */
+  totalLabel?: string;
+  /** 当前授权允许编辑的记录编号，未设置时不限制行。 */
+  editableRows?: string[];
+  redactOtherRows?: boolean;
   integer?: boolean;
   min?: number;
   max?: number;
@@ -133,6 +142,7 @@ export interface TableBatchResult {
   failed: TableBatchFailure[];
 }
 export interface TableWriteContext {
+  signal?: AbortSignal;
   /** 工作表一次保存中每条记录实际修改的字段。服务端应在同一事务中校验并更新这些字段。 */
   worksheetFields?: Record<string, string[]>;
   versions?: Record<string, string | number>;
@@ -144,6 +154,11 @@ export interface TableWriteContext {
 
 export type DuplicatePolicy = "skip" | "overwrite" | "abort";
 export interface TableExcelOptions {
+  /** 在表格工具栏提供预览开关，默认开启。 */
+  allowInlinePreview?: boolean;
+  /** 默认在分页或加载栏下方展开 Excel 预览，默认关闭。 */
+  defaultInlinePreview?: boolean;
+  onInlinePreviewChange?: (open: boolean) => void;
   manualMapping?: boolean;
   duplicatePolicy?: DuplicatePolicy;
   failureReport?: boolean;
@@ -151,6 +166,14 @@ export interface TableExcelOptions {
   maxImportRows?: number;
   fileName?: string;
   exportFields?: string[];
+  /** 是否默认勾选 Excel 合计行。省略时跟随表格的合计显示状态。 */
+  includeTotals?: boolean;
+  /** 默认关闭。开启后突出显示合计行，不影响合计范围。 */
+  styleTotals?: boolean;
+  /** 默认求和的字段键。空数组只统计记录数。 */
+  totalFields?: string[];
+  /** 用于区分币种或单位，省略时沿用 summary.groupBy。 */
+  totalGroupBy?: string;
   /** 达到此条数后默认转入下载任务中心。 */
   backgroundThreshold?: number;
   taskCenter?: boolean;
@@ -163,6 +186,8 @@ export interface TableVirtualScroll {
 export interface TableExportRequest {
   format: "xlsx" | "pdf";
   fields: string[];
+  /** 仅在本次 Excel 导出需要合计时传入，统计范围与本次导出一致。 */
+  totals?: Pick<TableSummary, "fields" | "groupBy"> & { styled?: boolean };
   fileName: string;
   signal: AbortSignal;
   onProgress: (percent: number) => void;
@@ -231,6 +256,10 @@ export interface TableSource {
 }
 
 export interface BusinessTableProps {
+  governance?: import("./governance").TableGovernance;
+  governanceState?: import("./governance").GovernanceState;
+  onGovernanceChange?: (state: import("./governance").GovernanceState) => void;
+  onFieldsChange?: (fields: TableField[]) => void;
   fields: TableField[];
   excelOptions?: TableExcelOptions;
   virtualScroll?: TableVirtualScroll;

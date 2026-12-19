@@ -1,0 +1,46 @@
+.bt-dialog .bt-gov-stack, .bt-dialog .bt-gov-card, .bt-dialog .bt-gov-stack label {
+  display: grid;
+  min-width: 0;
+  gap: .55rem;
+  overflow-wrap: anywhere;
+}
+.bt-dialog .bt-gov-stack { gap: .9rem; margin: 0; padding: 0; border: 0; }
+.bt-dialog .bt-gov-card {
+  background: var(--bt-dialog-fill);
+  padding: .85rem;
+  border: 1px solid var(--bt-dialog-rule);
+  border-radius: .65rem;
+}
+.bt-dialog .bt-gov-grid, .bt-dialog .bt-gov-duration {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: .75rem;
+}
+.bt-dialog .bt-gov-duration { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .45rem; }
+.bt-dialog .bt-gov-line, .bt-dialog .bt-gov-stack label:has(input[type="checkbox"]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .55rem;
+}
+.bt-dialog .bt-gov-line:empty { display: none; }
+.bt-dialog .bt-gov-stack :is(input:not([type="checkbox"]), select, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 2.3rem;
+  font: inherit;
+  color: var(--bt-dialog-ink);
+  background: var(--bt-dialog-paper);
+  border: 1px solid var(--bt-dialog-rule);
+  padding: .4rem .55rem;
+  border-radius: .45rem;
+}
+.bt-dialog .bt-gov-stack :is(input:read-only, select:disabled) { background: var(--bt-dialog-fill); }
+.bt-dialog .bt-gov-stack input[type="checkbox"] { accent-color: var(--bt-accent); margin: 0; }
+.bt-dialog .bt-gov-status { margin-inline-start: auto; font-weight: 600; font-size: .82rem; }
+.bt-dialog .bt-gov-stack p { margin: 0; }
+@media (max-width: 540px) {
+  .bt-dialog .bt-gov-duration { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .bt-dialog .bt-gov-stack :is(input, select, textarea) { font-size: 1rem; }
+}

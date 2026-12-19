@@ -38,6 +38,11 @@ export interface VideoCaption {
   origin?: "human" | "machine-translated" | "machine-transcribed";
 }
 export interface CaptionLanguage { lang: string; label: string }
+export const defaultCaptionTargets: readonly CaptionLanguage[] = [
+  { lang: "en", label: "English" }, { lang: "zh", label: "中文" },
+  { lang: "ja", label: "日本語" }, { lang: "ko", label: "한국어" },
+];
+
 export interface VideoPlayerProps {
   fullscreenDirection?: "auto" | "portrait" | "landscape";
   allowDirectionChange?: boolean;
@@ -54,6 +59,8 @@ export interface VideoPlayerProps {
     shareUrl?: string;
   };
   source: VideoSource;
+  /** 无片源时的占位文案。有效地址的加载失败仍可单独重试。 */
+  emptyText?: string;
   /** 同一视频的多个清晰度应共享一个标识。 */
   videoId?: string;
   title?: string;
@@ -65,12 +72,13 @@ export interface VideoPlayerProps {
   /** 未配置时，有接口地址就请求接口，否则使用本地示例字幕。 */
   transcriptionMode?: "mock" | "http";
   transcriptionEndpoint?: string;
+  captionTimeoutMs?: number;
   captionTranslationTargets?: readonly CaptionLanguage[];
   captionTranslationBadge?: string;
   comments?: readonly VideoComment[];
   blockedWordsApi?: BlockedWordsApi;
   /** 保存成功后显示弹幕。服务端另行分配 ID 时，返回保存后的完整弹幕。 */
-  onSend?: (comment: VideoComment, videoId: string) => void | Promise<VideoComment | void>;
+  onSend?: (comment: VideoComment, videoId: string, signal?: AbortSignal) => void | Promise<VideoComment | void>;
   showDanmaku?: boolean;
   showRepeatDanmaku?: boolean;
   repeatDanmakuWindowSeconds?: number;

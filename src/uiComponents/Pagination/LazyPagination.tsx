@@ -1,3 +1,4 @@
+import { useRequest } from "../../shared/network/context";
 import { useContext, useEffect, useRef, useState } from "react";
 import type { Key, ReactNode } from "react";
 import { QueryClient, QueryClientContext, QueryClientProvider, useInfiniteQuery } from "@tanstack/react-query";
@@ -13,6 +14,7 @@ export interface LazyPaginationProps<T> {
   renderItem: (item: T) => ReactNode;
   maxHeight?: number | string;
   total?: number;
+  emptyText?: string;
 }
 
 export function LazyPagination<T>(props: LazyPaginationProps<T>) {
@@ -23,17 +25,18 @@ export function LazyPagination<T>(props: LazyPaginationProps<T>) {
 }
 
 function LazyList<T>({ queryKey, batchSize, trigger = "auto", loadPage, itemKey, renderItem,
-  maxHeight = 220, total }: LazyPaginationProps<T>) {
+  maxHeight = 220, total, emptyText = "暂无内容" }: LazyPaginationProps<T>) {
+  const run = useRequest();
   const limit = Number.isSafeInteger(batchSize) && batchSize > 0 ? batchSize : 1;
   const viewport = useRef<HTMLDivElement>(null);
   const marker = useRef<HTMLDivElement>(null);
   const { data, hasNextPage, isFetching, isPending, isError, fetchNextPage, refetch, isFetchNextPageError } = useInfiniteQuery({
     queryKey: ["lazy-pagination", ...queryKey, limit],
     initialPageParam: 0,
-    queryFn: ({ pageParam, signal }) => loadPage(pageParam, limit, signal),
+    queryFn: ({ pageParam, signal }) => run("加载分页列表", s => loadPage(pageParam, limit, s), { signal, read:true }),
     getNextPageParam: (last, _pages, offset) => last.nextOffset !== null && last.nextOffset > offset ? last.nextOffset : undefined,
     gcTime: 0,
-    retry: false,
+    retry: false, networkMode: "always",
   });
   const pages = data?.pages;
   const loaded = pages?.reduce((sum, page) => sum + page.items.length, 0) ?? 0;
@@ -54,7 +57,7 @@ function LazyList<T>({ queryKey, batchSize, trigger = "auto", loadPage, itemKey,
       <div ref={marker} className={styles.tail} aria-live="polite">
         {isError ? <><span>加载失败</span><Button size="small" onClick={() => isFetchNextPageError ? void fetchNextPage() : void refetch()}>重试</Button></>
           : isPending || isFetching ? "正在加载…"
-          : !hasNextPage ? (loaded ? "已全部加载" : "暂无内容")
+          : !hasNextPage ? (loaded ? "已全部加载" : emptyText)
           : trigger === "manual" || typeof IntersectionObserver === "undefined"
             ? <Button onClick={() => void fetchNextPage({ cancelRefetch: false })}>加载更多</Button>
             : "继续向下滚动"}

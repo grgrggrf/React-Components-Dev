@@ -1,3 +1,5 @@
+export { runRequest, RequestError, networkError } from "./network/request";
+export type { RunRequest, RequestOptions, FailureCode } from "./network/request";
 export { debounce } from './debounce/debounce';
 export { throttle } from './throttle/throttle';
 export { clone } from './clone/clone';

@@ -106,8 +106,9 @@ export interface CommentSource {
   act(
     ctx: CommentContext,
     command: CommentCommand,
+    signal?: AbortSignal,
   ): Promise<void | { id: string }>;
-  upload(ctx: CommentContext, file: File): Promise<CommentMedia>;
+  upload(ctx: CommentContext, file: File, signal?: AbortSignal): Promise<CommentMedia>;
 }
 export interface CommentImageRules {
   images?: boolean;
@@ -116,9 +117,17 @@ export interface CommentImageRules {
   maxMB?: number;
   imageOnly?: boolean;
 }
+export const defaultCommentEmptyText = "还没有人评论哦，请在这里留下属于你的话语吧！";
+
 export interface CommentSectionProps {
+  /** 仅供内置 Mock 初始化。传入 source 后由业务数据源决定评论内容。 */
+  initialComments?: readonly { author: string; text: string }[];
   contentId?: string;
   title?: string;
+  /** 成功加载且没有任何讨论时的邀请语。只读和禁言时不邀请发言。 */
+  emptyText?: string;
+  /** 搜索评论、回复或只看作者时没有匹配结果。 */
+  noResultsText?: string;
   authorId?: string;
   viewer?: CommentUser | null;
   source?: CommentSource;

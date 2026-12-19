@@ -32,6 +32,7 @@ const defaults: Required<AvatarSettings> = {
   rules: ["violence", "adult"],
   layout: "stack",
   maxVisible: 3,
+  emptyGroup: false,
   simulateError: false,
 };
 type Settings = typeof defaults;
@@ -186,6 +187,7 @@ export default function AvatarShowcase() {
           <h2>{group ? "头像组参数" : "头像参数"}</h2>
           {group ? (
             <div className={styles.fields}>
+              <Toggle label="模拟暂无成员" value={settings.emptyGroup} change={value => set("emptyGroup", value)} />
               <Choice
                 label="排列方式"
                 value={settings.layout ?? "stack"}

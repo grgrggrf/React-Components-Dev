@@ -211,7 +211,7 @@ function DirectoryView(p: ViewProps) {
       <div className={styles.body}>
         <div className={styles.toolbar}>
           <strong>{heading}</strong>
-          {p.showSort !== false && (
+          {total > 0 && p.showSort !== false && (
             <div className={styles.sort} role="group" aria-label="排列顺序">
               {(["asc", "desc"] as const).map((v) => (
                 <button
@@ -404,14 +404,16 @@ function DirectoryView(p: ViewProps) {
             </nav>
           )
         )}
-        <footer className={styles.controls}>
-          <span>{current ? action + " · 第 " + current + " " + unit : "尚未选择"}</span>
-          {p.showLocate !== false && current > 0 && (
-            <button type="button" onClick={() => navigate(rankOf(current), true)}>
-              定位当前{unit}
-            </button>
-          )}
-        </footer>
+        {total > 0 && (
+          <footer className={styles.controls}>
+            <span>{current ? action + " · 第 " + current + " " + unit : "尚未选择"}</span>
+            {p.showLocate !== false && current > 0 && (
+              <button type="button" onClick={() => navigate(rankOf(current), true)}>
+                定位当前{unit}
+              </button>
+            )}
+          </footer>
+        )}
         {note && <p role="status">{note}</p>}
       </div>
     </section>

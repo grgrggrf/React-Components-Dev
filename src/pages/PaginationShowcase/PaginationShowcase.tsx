@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import type { ComponentProps } from "react";
-import { Button, ColorPicker, Segmented, message } from "antd";
+import { Button, Checkbox, ColorPicker, Segmented, message } from "antd";
 import { DropdownSelect, useAppTheme } from "../../uiComponents";
 import type { PaginationProps } from "../../uiComponents";
 import { copyText } from "../../utils/copyText/copyText";
@@ -38,6 +38,7 @@ function Quantity({ mode, value, onChange }: { mode: "basic" | "lazy"; value: nu
 
 export default function PaginationShowcase() {
   const [mode, setMode] = useState<"basic" | "lazy">("basic");
+  const [empty, setEmpty] = useState(false);
   const [pageSize, setPageSize] = useState(4);
   const [batchSize, setBatchSize] = useState(4);
   const [shape, setShape] = useState<Shape>("rounded");
@@ -48,9 +49,9 @@ export default function PaginationShowcase() {
   const [messageApi, messages] = message.useMessage();
   const details = useRef<HTMLDetailsElement>(null);
   const { palette } = useAppTheme();
-  const config: ComponentProps<typeof DocumentPreview> = mode === "basic" ? { mode, pageSize, shape, navigation, backgroundColor, textColor } : { mode, batchSize, trigger };
+  const config: ComponentProps<typeof DocumentPreview> = mode === "basic" ? { mode, pageSize, shape, navigation, backgroundColor, textColor, empty } : { mode, batchSize, trigger, empty };
   const attributes = Object.entries(config).filter(([, value]) => value !== undefined)
-    .map(([name, value]) => typeof value === "number" ? `${name}={${value}}` : `${name}=${JSON.stringify(value)}`);
+    .map(([name, value]) => typeof value !== "string" ? `${name}={${value}}` : `${name}=${JSON.stringify(value)}`);
   const snippet = baseCode + `\nexport default function Example() {\n  return <DocumentPreview ${attributes.join(" ")} />;\n}\n`;
 
   async function copy() {
@@ -66,9 +67,10 @@ export default function PaginationShowcase() {
     <Segmented<typeof mode> aria-label="分页模式" value={mode} onChange={setMode}
       options={[{ value: "basic", label: "基础分页" }, { value: "lazy", label: "懒加载" }]} />
     <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_minmax(12rem,16rem)]">
-      <DocumentPreview key={mode + (mode === "basic" ? pageSize : batchSize)} {...config} />
+      <DocumentPreview key={[mode, pageSize, batchSize, empty].join("-")} {...config} />
       <section className="grid min-w-0 gap-4 rounded-xl border border-app-border bg-app-surface p-4">
         <h2 className="font-semibold">分页设置</h2>
+        <Checkbox checked={empty} onChange={e => setEmpty(e.target.checked)}>模拟暂无文档</Checkbox>
         {mode === "basic" ? <>
           <div><label htmlFor="pager-nav">翻页按钮</label><DropdownSelect<Navigation> id="pager-nav" width="100%" animation="none" value={navigation}
             options={[...navigationOptions]} onChange={v => v && setNavigation(v)} /></div>

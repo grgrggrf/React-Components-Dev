@@ -21,6 +21,8 @@
 
 ## 使用已配置的公共组件
 
+查找参数、数据流和 Mock 替换位置，请打开 [UI 组件流向图](docs/ui-components/index.html)（用浏览器离线查看）。[组件索引与后端接入指南](docs/ui-components/README.md) 列出了数据源、请求格式及修改后的检查项。
+
 在组件调试页复制当前配置，将 TSX 放在目标项目的 `src` 下。保留引用到的公共组件、工具、样式、图片和 npm 依赖即可独立运行。迁移说明和逐组件检查结果见[公共组件复制与独立使用检查](src/uiComponents/component-copy-audit.md)。
 
 ## 路由状态页验收

@@ -1,5 +1,5 @@
-import { demoViewer, isStaff } from "./types";
-import { commentId } from "./identifier";
+import { demoViewer, isStaff } from "./types.ts";
+import { commentId } from "./identifier.ts";
 import type {
   CommentActivity,
   CommentBody,
@@ -29,6 +29,7 @@ interface Stored extends CommentBody {
 }
 export interface CommentMockOptions {
   seed?: boolean;
+  initialComments?: readonly { author: string; text: string }[];
   review?: ReviewState | "automatic" | "timeout";
   failFirstList?: boolean;
   loseFirstReceipt?: boolean;
@@ -156,7 +157,9 @@ export function createCommentMockSource(
   function state(c: CommentContext) {
     let value = rooms.get(c.contentId);
     if (!value) {
-      value = room(options.seed === false ? [] : seeds(c.authorId));
+      const initial = options.initialComments?.map(({ author, text }, i) =>
+        record(String(i + 1), { id: "reader-" + i, name: author }, text, 15 + i * 22, Math.max(0, 8 - i * 2)));
+      value = room(options.seed === false ? [] : initial ?? seeds(c.authorId));
       rooms.set(c.contentId, value);
     }
     return value;

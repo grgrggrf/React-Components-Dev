@@ -90,7 +90,7 @@ export default function ImportPanel({ title, fields, options, existing, sample, 
           }} /></label>
         <span className="bt-selected-file">{fileName || "未选择文件"}</span>
         <button type="button" disabled={working} onClick={() => void run("生成模板", async work => {
-          const blob = await makeWorkbook(schema, sample ? [sample] : [], work, true);
+          const blob = await makeWorkbook(schema, sample ? [sample] : [], work, { template: true });
           if (!work.signal.aborted) downloadBlob(blob, fileBase(title) + "-导入模板.xlsx");
         })}>下载导入模板</button>
       </div>

@@ -1,5 +1,7 @@
 # Rating 评分组件
 
+评分实心图形和五档表情与图标库共用 [ratingMarks.ts](../../shared/icons/ratingMarks.ts)。单独迁移时请保留该文件。在图标库按组件选「评分」可复制单个图标，半分裁切与打分交互由 Rating 负责。
+
 用于商品评价、满意度反馈和已有分数展示。在项目顶部打开「评分」或直接访问 `/rating`。点击色块可打开取色器与预设色，旁边的输入框可粘贴六位 HEX。选择风格后可在「评分预览」里打分，展开「当前配置的 React 用法」可查看对应示例。
 
 ## 在 React 中使用
@@ -78,7 +80,9 @@ export default function Example() {
 | 摘要参数 | 含义 |
 | --- | --- |
 | `average`、`ratingCount` | 十分制平均分，显示一位小数；参与评分的人数，显示非负整数。 |
-| `showScore`、`showCount` | 各行独立显示，默认均开启。两行均隐藏时组件不占位。 |
+| `showScore`、`showCount` | 各行独立显示，默认均开启。两行均隐藏且未提供分布时组件不占位。 |
+| `starCounts` | 按 1 至 5 分顺序传五档人数，总和须等于 `ratingCount`。省略时不显示分布。 |
+| `emptyText`、`emptyBandText` | 全部无人评分时的平均分提示与单档为零时的提示，默认分别为“暂无评分”和“无人评分”。 |
 | `scoreColor`、`countColor` | 两行的文字和图标颜色，各自接受 CSS 颜色。 |
 | `scoreIcon` | 星星 `star`（默认）、爱心 `heart`、奖章 `award` 或 `none`。 |
 | `countIcon` | 人群 `users`（默认）、用户 `user`、评论 `speech-bubble` 或 `none`。 |
@@ -87,3 +91,21 @@ export default function Example() {
 切换风格或满分后，组件按当前范围和步长显示最近的合法值，举例说 3.5 在整数模式显示为 4。这种展示调整不会触发业务回调。重新启用半分时，如果期间没有重新选分，仍可显示原先的 3.5。回显和悬停预览共用 [normalizeRating](../../utils/normalizeRating/README.md)。单独迁移组件时请一并引入该工具及其依赖。
 
 累计填充复用 Ant Design Rate，键盘左右方向键可调分。表情和数字按钮支持方向键选档、Enter 或空格确认。配色可随主题通过 CSS 变量传入；自定义浅色时应同时检查日夜背景下的可读性。迁移到其他项目需要 React、Ant Design 和 CSS Modules。
+
+### 模拟某些分档无人评分
+
+在「发布评分」将满分设为 5，或在「评分摘要」开启「五分制评分分布」。勾选一个或多个分值后，对应档的初始人数为零。摘要按各档样本自动汇总，关闭分布后恢复原手动输入。「发布评分」中的「模拟无人评分」优先将所有档清零。修改初始票数会重建模拟数据，单独切换发布区的分布显示开关则保留投票。
+
+```tsx
+import { RatingPublisher } from "./uiComponents/Rating";
+
+export default function Example() {
+  return <RatingPublisher source="mock" count={5} allowHalf
+    mockStarCounts={[0, 230, 620, 0, 2939]}
+    showDistribution emptyBandText="无人评分" />;
+}
+```
+
+上例中 1 分、4 分无人评分。提交 4.5 分后，4 分档增加一人，平均分使用实际的 4.5 分换算。改成 1.5 分后，4 分档恢复为空，1 分档增加一人。半分向下归档，0.5 分并入最低档，0 表示未评分。重复提交同一请求不会重复计票。
+
+传入真实 `source` 后忽略 `mockStarCounts` 和 `mockEmpty`。读取及发布响应可包含 `starCounts`，后端应按同一规则统计人数并单独返回实际分值的十分制平均分。半分归档会丢失精度，不能用分档人数反推真实平均分。未提供分档数据时只展示汇总。接口约定见[评分发布与异常恢复](../../shared/network/README.md)。

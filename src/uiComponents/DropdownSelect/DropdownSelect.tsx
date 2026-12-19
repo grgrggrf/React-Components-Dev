@@ -98,7 +98,7 @@ export function DropdownSelect<T extends DropdownValue>(props: DropdownSelectPro
   const {
     options, value, defaultValue, onChange, onOpenChange, id, "aria-label": ariaLabel,
     placeholder = useThemeAppearance ? undefined : "请选择", disabled = false, allowClear = false, searchable = false,
-    emptyText = useThemeAppearance ? undefined : "没有匹配的选项", width = "100%", sticky = false, stickyOffset = 0, fontSize, textColor, backgroundColor,
+    emptyText = !options.length ? "暂无可选项" : useThemeAppearance ? undefined : "没有匹配的选项", width = "100%", sticky = false, stickyOffset = 0, fontSize, textColor, backgroundColor,
     popupTextColor, popupBackgroundColor, selectedColor, selectedBackgroundColor,
     radius, optionHeight = useThemeAppearance ? undefined : 36, listHeight = 256, placement,
     mask = false, maskColor = "#12221c", maskOpacity = 0.28, zIndex,

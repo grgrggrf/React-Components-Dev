@@ -1,12 +1,15 @@
-import { Activity, Suspense, useState, type SyntheticEvent } from "react";
+import { NetworkLab } from "../components/NetworkLab";
+import { Activity, Suspense, useRef, useState, type SyntheticEvent } from "react";
 import { useLocation, useMatches } from "react-router";
 import type { ShowcaseEntry } from "../routes/showcaseCatalog";
 import { workbenchHistory, workbenchVisit } from "../routes/workbenchHistory";
 import { useRecordPageVisit } from "../uiComponents/BrowsingHistory/useRecordPageVisit";
 import { knownVideoDuration } from "../uiComponents/BrowsingHistory/videoDuration";
 import WorkbenchNavigation from "./WorkbenchNavigation";
+import WorkbenchGuide from "./WorkbenchGuide";
 
 export default function TabsTest() {
+  const navigation = useRef<HTMLDivElement>(null);
   const matches = useMatches();
   const active = matches[matches.length - 1].handle as ShowcaseEntry;
   const location = useLocation();
@@ -27,17 +30,20 @@ export default function TabsTest() {
   if (!visited.includes(active)) setVisited([...visited, active]);
 
   return <div className="min-h-dvh min-w-0 bg-app-page p-2 text-app-text sm:p-4">
-    <WorkbenchNavigation active={active} />
-    <nav aria-label="当前位置" className="mx-1 my-3 flex flex-wrap items-center gap-2 text-xs text-app-secondary">
-      <span>组件工作台</span><span aria-hidden="true">／</span>
-      <span>{active.category}</span><span aria-hidden="true">／</span>
-      <span aria-current="page" className="font-medium text-app-heading">{active.label}</span>
-    </nav>
+    <div className="flow-root" ref={navigation}>
+      <WorkbenchNavigation active={active} />
+      <nav aria-label="当前位置" className="mx-1 my-3 flex flex-wrap items-center gap-2 text-xs text-app-secondary">
+        <span>组件工作台</span><span aria-hidden="true">／</span>
+        <span>{active.category}</span><span aria-hidden="true">／</span>
+        <span aria-current="page" className="font-medium text-app-heading">{active.label}</span>
+      </nav>
+    </div>
     {visited.map(({ path, label, Page }) => <Activity key={path} mode={path === active.path ? "visible" : "hidden"}>
-      <Suspense fallback={<p role="status">正在加载{label}…</p>}>
+      <NetworkLab path={path}><Suspense fallback={<p role="status">正在加载{label}…</p>}>
         {path === "/video-player" ? <div onLoadedMetadataCapture={active.path === path ? captureDuration : undefined}
           onDurationChangeCapture={active.path === path ? captureDuration : undefined}><Page /></div> : <Page />}
-      </Suspense>
+      </Suspense></NetworkLab>
     </Activity>)}
+    <WorkbenchGuide path={active.path} navigation={navigation} />
   </div>;
 }

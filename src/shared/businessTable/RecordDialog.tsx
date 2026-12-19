@@ -245,6 +245,7 @@ export function RecordAttachments({ row, onClose }: { row: TableRecord; onClose:
 }
 
 interface RecordDialogProps {
+  policyKey?: string
   initialError?: string
   mode: 'create' | 'edit' | 'detail'
   row: TableRecord
@@ -256,7 +257,8 @@ interface RecordDialogProps {
   noun: string
 }
 
-export default function RecordDialog({ mode, row, fields, onClose, onSave, allowAttachments, maxAttachmentSizeMB, noun, initialError = '' }: RecordDialogProps) {
+export default function RecordDialog({ mode, row, fields, onClose, onSave, allowAttachments, maxAttachmentSizeMB, noun, policyKey, initialError = '' }: RecordDialogProps) {
+  const [initialPolicy] = useState(policyKey)
   const limitMB = maxAttachmentSizeMB !== undefined && Number.isFinite(maxAttachmentSizeMB) && maxAttachmentSizeMB > 0 ? maxAttachmentSizeMB : undefined
   const [draft, setDraft] = useState<TableRecord>(() => ({ ...row, values: { ...row.values }, attachments: row.attachments?.slice() }))
   const [error, setError] = useState(initialError)
@@ -285,7 +287,7 @@ export default function RecordDialog({ mode, row, fields, onClose, onSave, allow
     }
     const record: TableRecord = { ...draft, id: draft.id.trim(), values: { ...draft.values } }
     for (const field of formFields) {
-      if (field.key === 'id' || field.readonly || field.derive) continue
+      if (field.key === 'id' || field.readonly || field.derive || (field.editableRows && !field.editableRows.includes(row.id))) continue
       const raw = record.values[field.key]
       if (typeof raw !== 'string') continue
       const value = raw.trim()
@@ -307,13 +309,17 @@ export default function RecordDialog({ mode, row, fields, onClose, onSave, allow
     }
   }
 
+  if (initialPolicy !== policyKey) return <TableModal title={title} onClose={onClose} busy={saving}>
+    <p role="alert">权限已变化。{viewOnly ? '请关闭后重新查看。' : '已暂停提交，当前草稿保留至关闭窗口或切换账号。'}</p>
+    <div className="bt-dialog-actions"><button type="button" onClick={onClose}>{viewOnly ? '关闭' : '放弃草稿并关闭'}</button></div>
+  </TableModal>
   return (
     <TableModal title={title} onClose={onClose} busy={saving}>
       <form onSubmit={submit}>
         <fieldset disabled={saving} className="bt-record-fields">
           {formFields.filter(field => !field.derive || viewOnly).map(field => {
             const value = fieldValue(draft, field) ?? ''
-            const readOnly = field.key === 'id' ? mode === 'edit' : field.readonly
+            const readOnly = field.key === 'id' ? mode === 'edit' : field.readonly || (field.editableRows && !field.editableRows.includes(row.id))
             const date = String(value).replace(' ', 'T')
             const step = field.integer ? 1 : field.type === 'money' ? '0.01' : field.type === 'number' ? 'any' : undefined
             return <label key={field.key} className="bt-dialog-field">

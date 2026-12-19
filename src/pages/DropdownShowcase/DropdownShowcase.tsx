@@ -66,19 +66,24 @@ export default function DropdownShowcase() {
   function update<K extends keyof typeof initial>(key: K, next: typeof initial[K]) {
     setSettings(previous => previous[key] === next ? previous : { ...previous, [key]: next });
   }
-  const config = { ...settings, ...fallbackColors, ...colors };
+  const [empty, setEmpty] = useState(false);
+  const [emptyText, setEmptyText] = useState("暂无可选项");
+  const config = { ...settings, ...fallbackColors, ...colors, ...(empty && { emptyText: emptyText.trim() || "暂无可选项" }) };
+  const selected = empty ? undefined : value;
   const snippet = [
     'import { useState } from "react";',
     'import { DropdownSelect } from "./uiComponents/DropdownSelect";',
-    'import { CommonIcon } from "./uiComponents/CommonIcon";',
-    '',
-    'const options = [',
-    ...priorities.map(({ level, ...option }) =>
-      `  { ...${JSON.stringify(option)}, icon: <CommonIcon name="priority" level="${level}" size={16} /> },`),
-    '];', '',
+    ...(empty ? [] : [
+      'import { CommonIcon } from "./uiComponents/CommonIcon";',
+      '',
+      'const options = [',
+      ...priorities.map(({ level, ...option }) =>
+        `  { ...${JSON.stringify(option)}, icon: <CommonIcon name="priority" level="${level}" size={16} /> },`),
+      '];', '',
+    ]),
     'export default function PrioritySelect() {',
-    `  const [value, setValue] = useState<string | undefined>(${JSON.stringify(value) ?? "undefined"});`,
-    '  return <DropdownSelect<string> aria-label="优先级" options={options} value={value} onChange={setValue}',
+    `  const [value, setValue] = useState<string | undefined>(${JSON.stringify(selected) ?? "undefined"});`,
+    `  return <DropdownSelect<string> aria-label="优先级" options={${empty ? "[]" : "options"}} value={value} onChange={setValue}`,
     ...Object.entries(config).map(([key, val]) => `    ${key}={${JSON.stringify(val)}}`),
     '  />;', '}',
   ].join("\n");
@@ -99,12 +104,15 @@ export default function DropdownShowcase() {
         <h2 className="text-lg font-semibold">编辑任务</h2>
         <div><p className="text-sm text-app-secondary">任务名称</p><p>适配移动端导航</p></div>
         <div className="space-y-1"><label htmlFor="task-priority">优先级</label>
-          <DropdownSelect<string> id="task-priority" {...config} options={options} value={value} onChange={setValue} />
+          <DropdownSelect<string> id="task-priority" {...config} options={empty ? [] : options} value={selected} onChange={setValue} />
         </div>
         <div className="border-t border-app-border pt-3"><p className="text-sm text-app-secondary">负责人</p><p>林然</p></div>
       </section>
       <div className="min-w-0 space-y-4">
       <section className={panel}>
+        <label className="flex items-center justify-between gap-2">模拟无选项
+          <Switch aria-label="模拟无选项" checked={empty} onChange={setEmpty} /></label>
+        {empty && <label>无选项提示<Input value={emptyText} onChange={e => setEmptyText(e.target.value)} /></label>}
         <h2 className="text-lg font-semibold">展开与收起</h2>
         <div className="flex flex-wrap items-center justify-between gap-2"><span>动画效果</span>
           <Segmented<DropdownAnimation> aria-label="动画效果" value={settings.animation} onChange={next => update("animation", next)}
@@ -144,7 +152,7 @@ export default function DropdownShowcase() {
         {([["searchable","允许搜索"],["allowClear","允许清空"],["disabled","禁用下拉框"]] as const).map(([key,label]) =>
           <div className="flex items-center justify-between gap-2" key={key}><span>{label}</span>
             <Switch aria-label={label} checked={settings[key]} onChange={checked => update(key, checked)} /></div>)}
-        <p className="text-sm text-app-secondary">搜索「pt」「putong」或「medium」均可找到「普通」。</p>
+        {!empty && <p className="text-sm text-app-secondary">搜索「pt」「putong」或「medium」均可找到「普通」。</p>}
       </section>
       </div>
     </div>

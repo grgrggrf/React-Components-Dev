@@ -22,7 +22,8 @@ export default function SidebarShowcase() {
     textColor: token.colorText, selectedColor: token.colorPrimary,
     selectedBackground: token.controlItemBgActive, fontSize: token.fontSize, ...customSettings };
   const [iconStyle, setIconStyle] = useState<"symbol" | "emoji">("symbol");
-  const items = getSidebarItems(iconStyle);
+  const [empty, setEmpty] = useState(false);
+  const items = empty ? [] : getSidebarItems(iconStyle);
   const [device, setDevice] = useState<keyof typeof widths>("电脑");
   const [collapsed, setCollapsed] = useState(false);
   const [selectedKey, setSelectedKey] = useState("design");
@@ -85,6 +86,7 @@ export default function SidebarShowcase() {
     </div>
     <section className={panel}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">实时预览</h2>
+        <label className="flex items-center gap-2">模拟暂无菜单<Switch aria-label="模拟暂无菜单" checked={empty} onChange={setEmpty} /></label>
         <Segmented value={device} options={Object.keys(widths)} onChange={next => setDevice(next as keyof typeof widths)} />
       </div>
       <div className="rounded-[var(--app-radius)] bg-app-elevated p-2 sm:p-4">

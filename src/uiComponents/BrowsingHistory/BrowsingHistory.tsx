@@ -1,3 +1,4 @@
+import { useRequest } from "../../shared/network/context";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { ConfigProvider, DatePicker, Input, Masonry, Modal, Pagination, Select, Switch } from "antd";
@@ -95,7 +96,8 @@ function HistoryPanel({ store, onOpen, onRecordingChange, onVideoDurationChange,
   }, []);
   useEffect(() => { viewport.current?.scrollTo(0, 0); }, [group, page]);
 
-  const recording = useQuery({ queryKey: ["recording"], queryFn: () => store.getRecording() }, client);
+  const run = useRequest();
+  const recording = useQuery({ queryKey: ["recording"], queryFn: ({signal}) => run("读取记录开关", () => store.getRecording(), {signal, read:true}) }, client);
   useEffect(() => {
     if (recording.data !== undefined) onRecordingChange?.(recording.data);
   }, [onRecordingChange, recording.data]);
@@ -103,7 +105,7 @@ function HistoryPanel({ store, onOpen, onRecordingChange, onVideoDurationChange,
     queryKey: ["entries", group, page],
     enabled: canSearch,
     initialPageParam: page,
-    queryFn: ({ pageParam, signal }) => store.list({ from: from!, to: to!, type, videoDuration, order, search, page: pageParam, pageSize: size }, signal),
+    queryFn: ({ pageParam, signal }) => run("读取历史", s => store.list({ from: from!, to: to!, type, videoDuration, order, search, page: pageParam, pageSize: size }, s), { signal, read:true }),
     getNextPageParam: (last, _pages, lastPage) => lazy && lastPage * size < last.total ? lastPage + 1 : undefined,
   }, client);
   const total = history.data?.pages[0]?.total ?? 0;
@@ -126,11 +128,11 @@ function HistoryPanel({ store, onOpen, onRecordingChange, onVideoDurationChange,
     setBusy(true);
     setNotice("");
     try {
-      await action();
+      await run("修改历史", action);
       if (!store.subscribe) await client.invalidateQueries();
       setNotice(success);
       setClearOpen(false);
-    } catch { setNotice("操作未完成，请重试。"); }
+    } catch (error) { setNotice(error instanceof Error ? error.message : "操作未完成，请重试。"); void client.invalidateQueries(); }
     finally { setBusy(false); }
   }
   function card(entry: HistoryEntry) {
@@ -161,13 +163,14 @@ function HistoryPanel({ store, onOpen, onRecordingChange, onVideoDurationChange,
       </div>
       {activePeriod === "custom" && <DatePicker.RangePicker aria-label="自定义访问日期" placeholder={["开始日期", "结束日期"]} value={dates}
         onChange={setDates} disabledDate={day => day.startOf("day").valueOf() < lower || day.startOf("day").valueOf() > today} />}
+      {history.isRefetchError && history.data && <p role="alert">刷新失败，保留上次记录。<button type="button" onClick={() => void history.refetch()}>重新加载</button></p>}
       {recording.isError && <p role="alert">无法读取记录开关。<button type="button" onClick={() => void recording.refetch()}>重试</button></p>}
       <div className={styles.viewport} ref={viewport} tabIndex={0} aria-label="浏览记录列表">
         <div ref={content}>
           {!canSearch ? <p className={styles.empty}>请选择最近半年内的起止日期。</p>
             : history.isPending ? <p className={styles.empty} role="status">正在读取浏览记录…</p>
             : history.isError && !history.data ? <p className={styles.empty} role="alert">无法读取浏览记录。<button type="button" onClick={() => void history.refetch()}>重新加载</button></p>
-            : entries.length === 0 ? <p className={styles.empty}>{search || type !== "all" || period === "custom" ? "没有匹配的记录，试试其他关键词或筛选条件。" : "这段时间还没有访问记录。"}</p>
+            : entries.length === 0 ? <p className={styles.empty} role="status">{search || type !== "all" || period === "custom" ? "没有匹配的记录，试试其他关键词或筛选条件。" : "这段时间还没有访问记录。"}</p>
             : layout === "masonry" ? <Masonry columns={cols} gutter={spacing} items={rows} itemRender={({ data }) => card(data)} />
             : layout === "grid" ? <div className={styles.grid}>{entries.map(card)}</div>
             : entries.map((entry, index) => {

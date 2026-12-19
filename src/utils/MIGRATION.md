@@ -1,6 +1,6 @@
 # 工具函数迁移指南
 
-将工具复制到另一个 TypeScript 项目时，保留各目录在 `src/utils/` 下的相对位置。当前 17 个工具中，12 个直接或间接使用 npm 包，5 个可以单独复制使用。工具代码独立于 React 和本项目的 UI 组件。
+将工具复制到另一个 TypeScript 项目时，保留各目录在 `src/utils/` 下的相对位置。当前 22 个工具中，12 个直接或间接使用 npm 包，10 个只需复制同名目录。工具代码独立于 React 和本项目的 UI 组件。
 
 ## 整体复制
 
@@ -21,7 +21,29 @@ normalizeRating(4.3, 5, 0.5); // 4.5
 
 ## 按函数复制
 
-每行列出了该函数需要的**全部目录和 npm 包**，包括间接依赖。复制整行所列目录，保留目录里的辅助文件。选用多个函数时，相同的包只需安装一次。
+按下表复制所选函数的全部目录，保留辅助文件。直接导入实现文件，或在目标项目的 `utils/index.ts` 中只导出已迁移的工具。例如只复制 `getPageRange/` 后，在 `src/App.tsx` 中可以这样调用。
+
+```ts
+import { getPageRange } from './utils/getPageRange/getPageRange';
+
+const page = getPageRange({ total: 105, page: 3, pageSize: 10 });
+// page.offset 为 20，页面显示第 21–30 条
+```
+
+### 只需复制同名目录的工具
+
+| 函数 | 运行环境与可选依赖 |
+| --- | --- |
+| [formatCurrency](./formatCurrency/README.md) | 使用原生 `Intl.NumberFormat`，格式取决于运行环境支持的地区数据。 |
+| [getPageRange](./getPageRange/README.md)、[formatDuration](./formatDuration/README.md) | 只使用 JavaScript 数字和字符串操作。 |
+| [readStoredJson](./readStoredJson/README.md) | 使用 TypeScript 内置的 `NoInfer` 类型和浏览器存储。没有 `window` 时返回默认值。可传入已有的 Zod schema 或自定义同步校验器。 |
+| [resolveHttpUrl](./resolveHttpUrl/README.md) | 使用原生 `URL`。没有当前页面地址时，解析相对路径或限制同源需要传入 `baseUrl`。 |
+| [formatBytes](./formatBytes/README.md)、[isHexColor6](./isHexColor6/README.md)、[summarizeStarRatings](./summarizeStarRatings/README.md) | 只使用 JavaScript 内置能力。 |
+| [copyText](./copyText/README.md)、[downloadBlob](./downloadBlob/README.md) | 分别使用浏览器剪贴板和 DOM 下载能力。 |
+
+### 需要 npm 包的工具
+
+下表包含间接依赖。选用多个函数时，相同的包只需安装一次。
 
 | 函数 | 复制到 `src/utils/` 的目录 | 需要安装的 npm 包 | 依赖来源 |
 | --- | --- | --- | --- |
@@ -38,8 +60,6 @@ normalizeRating(4.3, 5, 0.5); // 4.5
 | [compressVideo](./compressVideo/README.md) | `compressVideo/`，含 `video.worker.ts` | `mediabunny` | 由视频 Worker 导入 |
 | [prepareAttachmentForUpload](./prepareAttachmentForUpload/README.md) | `prepareAttachmentForUpload/`、`compressImage/`、`compressVideo/` | `browser-image-compression`、`mediabunny` | 分别调用图片和视频压缩工具 |
 
-**无需安装 npm 包**的工具有 `formatBytes`、`isHexColor6`、`summarizeStarRatings`、`copyText` 和 `downloadBlob`。每个函数只需复制自己的同名目录。后两个函数分别使用浏览器剪贴板和 DOM 下载能力。
-
 ### 单独迁移附件预处理
 
 复制上表中 `prepareAttachmentForUpload` 对应的三个目录。在目标项目根目录执行以下命令。
@@ -48,7 +68,7 @@ normalizeRating(4.3, 5, 0.5); // 4.5
 npm install browser-image-compression@2.0.2 mediabunny@1.66.6
 ```
 
-从 `src/App.tsx` 直接导入实现文件。原项目的 `index.ts` 导出了所有工具，按需复制时可以省略它，或只保留已迁移工具的导出。这样构建工具就能解析入口引用的每个文件。
+在 `src/App.tsx` 中导入附件处理函数，按最终文件大小判断能否提交。
 
 ```ts
 import { prepareAttachmentForUpload } from './utils/prepareAttachmentForUpload/prepareAttachmentForUpload';

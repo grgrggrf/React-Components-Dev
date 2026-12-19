@@ -1,3 +1,4 @@
+import { defaultCommentEmptyText } from "../../uiComponents/CommentSection";
 import type {
   CommentSectionProps,
   CommentUser,
@@ -6,6 +7,8 @@ import type {
 export const defaults = {
   contentId: "coast-04",
   title: "海岸来信 · 第 04 集",
+  emptyText: defaultCommentEmptyText,
+  noResultsText: "没有匹配的评论或回复",
   authorId: "1001",
   layout: "inline" as const,
   loading: "lazy" as const,

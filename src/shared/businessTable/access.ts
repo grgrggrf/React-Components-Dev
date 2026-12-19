@@ -25,8 +25,15 @@ export function tableAccess(schema: TableField[], permissions?: TablePermissions
     if (mode === "hidden") denied.add(key);
     else if (typeof mode === "object") masks.set(key, mode.mask);
   }
-  const restricted = denied.size > 0 || masks.size > 0;
-  const clear = (key: string) => !denied.has(key) && !masks.has(key);
+  const scoped = schema.filter(field => field.editableRows);
+  for (const field of schema) {
+    if (!field.archived) continue;
+    denied.add(field.key);
+    locked.add(field.key);
+    masks.delete(field.key);
+  }
+  const restricted = denied.size > 0 || masks.size > 0 || scoped.some(field => field.redactOtherRows);
+  const clear = (key: string) => !denied.has(key) && !masks.has(key) && !definitions.get(key)?.redactOtherRows;
   // 计算列没有声明来源时，不能确定其结果是否能反推隐藏值。
   if (restricted) {
     let previous: number;
@@ -44,21 +51,25 @@ export function tableAccess(schema: TableField[], permissions?: TablePermissions
     if (masks.has(f.key)) return { key: f.key, label: f.label, type: "text", readonly: true, hidden: f.hidden };
     return locked.has(f.key) ? { ...f, readonly: true } : f;
   });
-  const queryFields = fields.filter(f => !masks.has(f.key));
-  const writable = (key: string) => {
+  const queryFields = fields.filter(f => clear(f.key));
+  const writable = (key: string, id?: string) => {
     const field = definitions.get(key);
+    if (field?.editableRows && (!id || !field.editableRows.includes(id))) return false;
     return !!field && key !== "id" && !locked.has(key) && !field.readonly && !field.derive;
   };
   const attachments = permissions?.attachments !== false;
-  const canCreate = !schema.some(f => locked.has(f.key) && f.required && !f.derive);
+  const canCreate = !schema.some(f => !f.archived && (locked.has(f.key) || f.editableRows) && f.required && !f.derive);
   const maskedKeys = new Set(masks.keys());
   function batchAllowed(batch?: BusinessTableProps["batchAction"]) {
-    return !!batch && permissions?.batch !== false && [batch.field, ...Object.keys(batch.values ?? {})].every(writable);
+    return !!batch && permissions?.batch !== false && [batch.field, ...Object.keys(batch.values ?? {})].every(key => writable(key));
   }
   function project(row: TableRecord, copy = false): TableRecord {
     if (!restricted && attachments && permissions?.detail !== false) return row;
     const values = restricted ? { ...row.values } : row.values;
     if (restricted) {
+      for (const field of scoped) {
+        if (field.redactOtherRows && !writable(field.key, row.id)) delete values[field.key];
+      }
       for (const key of Object.keys(values)) {
         if (denied.has(key) || !definitions.has(key)) delete values[key];
       }
@@ -95,14 +106,15 @@ export function tableAccess(schema: TableField[], permissions?: TablePermissions
     if (permissions?.actions && !permissions.actions.includes(action.key)) return false;
     if (action.print && permissions?.detail === false) return false;
     if (action.field && !clear(action.field)) return false;
-    if (!Object.keys(action.values ?? {}).every(writable)) return false;
+    if (!Object.keys(action.values ?? {}).every(key => writable(key))) return false;
     return action.to === undefined || (!!action.field && writable(action.field));
   }
 
   // 保护字段不会作为更新值发送。受控本地数据则用原记录补齐，避免将星号写回业务数据。
   function changes(row: TableRecord, original?: TableRecord): TableRecord {
-    if (!locked.size && attachments && permissions?.detail !== false) return row;
+    if (!locked.size && !scoped.length && attachments && permissions?.detail !== false) return row;
     const values = { ...row.values };
+    for (const field of scoped) if (!writable(field.key, row.id)) delete values[field.key];
     for (const key of locked) delete values[key];
     return {
       id: row.id, version: row.version, values: { ...original?.values, ...values },

@@ -21,6 +21,7 @@ export interface StepFlowItem {
 
 export interface StepFlowProps {
   items: readonly StepFlowItem[];
+  emptyText?: string;
   /** 受控的当前步骤，从 0 开始。 */
   current?: number;
   /** 非受控模式的初始步骤，从 0 开始。 */
@@ -89,10 +90,12 @@ export function StepFlow({
   nextLabel = "下一步",
   animated = true,
   ariaLabel = "步骤流程",
+  emptyText = "暂无步骤",
   children,
   className,
 }: StepFlowProps) {
   const [internalCurrent, setInternalCurrent] = useState(defaultCurrent);
+  if (!items.length) return <div role="status" className={className}>{emptyText}</div>;
   const active = clampCurrent(current ?? internalCurrent, items.length);
   const controlled = current !== undefined;
   const orientation = direction === "auto" ? "horizontal" : direction;
@@ -129,7 +132,7 @@ export function StepFlow({
 
   if (mode === "compact") {
     const item = items[active];
-    const percent = items.length ? Math.round((active + 1) / items.length * 100) : 0;
+    const percent = Math.round((active + 1) / items.length * 100);
     return <nav className={[styles.root, styles.compact, className].filter(Boolean).join(" ")}
       aria-label={ariaLabel} style={variables} data-animated={animated}>
       <div className={styles.compactRow}>
@@ -141,7 +144,7 @@ export function StepFlow({
           {nextLabel}<IconGlyph name="arrow-right" size={16} />
         </button>}
       </div>
-      <div className={styles.compactTrack} role="progressbar" aria-valuemin={0} aria-valuemax={items.length} aria-valuenow={items.length ? active + 1 : 0}>
+      <div className={styles.compactTrack} role="progressbar" aria-valuemin={0} aria-valuemax={items.length} aria-valuenow={active + 1}>
         <span style={{ width: `${percent}%` }} />
       </div>
       {children && <div className={styles.content}>{children}</div>}
@@ -155,7 +158,7 @@ export function StepFlow({
       orientation={orientation} responsive={direction === "auto"} titlePlacement="vertical" />
     {showControls && <div className={styles.controls}>
       <button type="button" onClick={() => change(active - 1)} disabled={!previousAvailable}><IconGlyph name="arrow-left" size={16} />{previousLabel}</button>
-      <span>第 {items.length ? active + 1 : 0} / {items.length} 步</span>
+      <span>第 {active + 1} / {items.length} 步</span>
       <button type="button" onClick={() => change(active + 1)} disabled={!nextAvailable}>{nextLabel}<IconGlyph name="arrow-right" size={16} /></button>
     </div>}
     {children && <div className={styles.content}>{children}</div>}

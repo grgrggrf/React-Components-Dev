@@ -18,6 +18,8 @@ export interface ProgressBarProps {
   defaultValue?: number;
   total?: number;
   unit?: string;
+  /** 实际进度模式下是否展示数量与传输状态，默认展示。 */
+  showDetails?: boolean;
   step?: number;
   buffered?: number;
   formatValue?: (value: number) => string;
@@ -106,13 +108,14 @@ export function ProgressBar({ mode = "measured", label = "任务进度", color =
   }
   if (mode === "stages") {
     const stages = props.stages ?? defaultStages;
+    if (!stages.length) return <p className={styles.status} role="status" style={vars}>暂无阶段</p>;
     const completed = Math.floor(clamp(props.value ?? 0, stages.length));
     return <div style={vars}>
       <strong className={styles.value}>{completed} / {stages.length}</strong>
       <ol className={styles.stages} aria-label={label}>
         {stages.map((name, i) => <li key={i} data-done={i < completed} aria-current={i === completed ? "step" : undefined}>
           {name}<span className={styles.sr}>{i < completed ? "，已完成" : i === completed ? "，当前阶段" : "，待处理"}</span></li>)}
-      </ol><p className={styles.status} role="status">{!stages.length ? "暂无阶段" : completed === stages.length ? "已完成" : "当前阶段 · " + stages[completed]}</p>
+      </ol><p className={styles.status} role="status">{completed === stages.length ? "已完成" : "当前阶段 · " + stages[completed]}</p>
     </div>;
   }
   if (mode === "seek" || mode === "buffer") {
@@ -131,7 +134,7 @@ export function ProgressBar({ mode = "measured", label = "任务进度", color =
         <><span>{format(0)}</span><span>{format(total)}</span></>}</div>
     </div>;
   }
-  return <><Meter {...shared} percent={percent} /><div className={styles.axis}>
+  return <><Meter {...shared} percent={percent} />{props.showDetails !== false && <div className={styles.axis}>
     <span>{amount}{props.unit} / {total}{props.unit}</span><span>{amount === total ? "已完成" : "传输中"}</span>
-  </div></>;
+  </div>}</>;
 }

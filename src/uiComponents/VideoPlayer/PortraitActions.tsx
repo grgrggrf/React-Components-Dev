@@ -1,3 +1,4 @@
+import { useRequest } from "../../shared/network/context";
 import { useState } from "react";
 import { HeartFilled, HeartOutlined, MessageOutlined, ShareAltOutlined, StarFilled, StarOutlined } from "@ant-design/icons";
 import type { VideoPlayerProps } from "./types";
@@ -11,6 +12,7 @@ interface Props {
   data?: VideoPlayerProps["portraitSocial"];
 }
 export function PortraitActions({ visible, mediaId, title, data, onError }: Props) {
+  const run = useRequest();
   const [reactions, setReactions] = useState(new Map<string, { favorite?: boolean; liked?: boolean }>());
   const [pending, setPending] = useState(new Set<string>());
   const [panel, setPanel] = useState<{ id: string; kind: "comments" | "share" } | null>(null);
@@ -25,7 +27,7 @@ export function PortraitActions({ visible, mediaId, title, data, onError }: Prop
     if (pending.has(mediaId)) return;
     setPending(prev => new Set(prev).add(mediaId));
     try {
-      await data?.onReactionChange?.(kind, selected, mediaId);
+      await run("视频互动", () => data?.onReactionChange?.(kind, selected, mediaId));
       setReactions(prev => new Map(prev).set(mediaId, { ...prev.get(mediaId), [kind]: selected }));
     } catch {
       onError((kind === "favorite" ? "收藏" : "点赞") + "操作失败，请重试。");

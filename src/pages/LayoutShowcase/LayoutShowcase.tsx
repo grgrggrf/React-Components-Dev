@@ -7,36 +7,33 @@ import {
   Switch,
   Typography,
 } from "antd";
-import { ResponsiveLayout, ResponsiveTabs, type LayoutVariant } from "../../uiComponents";
+import {
+  ResponsiveLayout,
+  ResponsiveTabs,
+  type LayoutVariant,
+} from "../../uiComponents";
 import styles from "./LayoutShowcase.module.css";
 import { diagramTheme, regionLabel as label } from "./layoutDiagram";
-
-const layouts: { value: LayoutVariant; label: string }[] = [
-  { value: "stack", label: "上下布局" },
-  { value: "left", label: "左侧栏" },
-  { value: "right", label: "右侧栏" },
-  { value: "full-height-left", label: "通高侧栏" },
-];
+import { layouts, Thumbnail } from "./LayoutOptions";
+import { LayoutRecoveryDemo } from "./LayoutRecoveryDemo";
+import { LandingStudio } from "./LandingStudio";
 const devices = { 电脑: "100%", 平板: "768px", 手机: "375px" };
 
-/** 用四块色块画出布局位置，让用户在切换前就能看懂每个标签。 */
-function Thumbnail({ variant }: { variant: LayoutVariant }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={styles.thumbnail}
-      data-variant={variant}
-    >
-      <i />
-      <i />
-      <i />
-      {variant !== "stack" && <i />}
-    </span>
-  );
+export default function LayoutShowcase() {
+  const [mode, setMode] = useState("页面搭建");
+  return <div className={styles.page}>
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <h1 style={{ marginBottom: 0 }}>布局</h1>
+      <Segmented<string> options={["页面搭建", "基础布局", "异常演示"]} value={mode} onChange={setMode} />
+    </div>
+    {mode === "异常演示" && <LayoutRecoveryDemo />}
+    <div hidden={mode !== "页面搭建"}><LandingStudio /></div>
+    <div hidden={mode !== "基础布局"}><BasicLayout /></div>
+  </div>;
 }
 
 /** 预览和复制代码共用当前参数；设备选择仅调整预览容器宽度。 */
-export default function LayoutShowcase() {
+function BasicLayout() {
   const [variant, setVariant] = useState<LayoutVariant>("stack");
   const [device, setDevice] = useState<keyof typeof devices>("电脑");
   const [headerHeight, setHeaderHeight] = useState(64);
@@ -94,8 +91,7 @@ export default function LayoutShowcase() {
     }
   }
   return (
-    <div className={styles.page}>
-      <h1>布局测试</h1>
+    <div>
       <ResponsiveTabs
         activeKey={variant}
         onChange={(key) => setVariant(key as LayoutVariant)}
@@ -109,9 +105,9 @@ export default function LayoutShowcase() {
           ),
         }))}
       />
-      <section className={styles.card} aria-label="实时预览">
+      <section className={styles.card} aria-label="布局预览">
         <div className={styles.heading}>
-          <h2>实时预览</h2>
+          <h2>布局预览</h2>
           <Segmented
             value={device}
             options={Object.keys(devices)}
@@ -180,7 +176,7 @@ export default function LayoutShowcase() {
         <div className={styles.heading}>
           <h2>直接用在你的项目里</h2>
           <Button type="primary" onClick={copyCode}>
-            复制代码
+            复制组件
           </Button>
         </div>
         <span role="status">{feedback.code === code && feedback.message}</span>

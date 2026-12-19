@@ -23,6 +23,9 @@ export default function FloatingShortcut() {
 | `snapToEdge` | 默认关闭。打开后，拖动松手时吸附到最近的左边或右边。 |
 | `onPositionChange`、`onLockChange` | 分别在拖动结束或方向键移动时返回位置、切换锁定时返回布尔值。 |
 | `mode` | 默认 `lock`。设为 `menu` 后，点击打开快捷菜单，通过菜单锁定或解锁。`backTop` 直接滚动到顶部。 |
+| `onClick` | 自定义点击动作，优先于 `mode`。支持轻点、Enter 和空格。拖动松开时不会触发。 |
+| `tooltip` | 鼠标悬停或键盘聚焦时显示提示，使用项目已有的 Ant Design Tooltip。 |
+| `onClose` | 传入后在右上角显示独立的 × 徽记，颜色沿用 `badgeColor`。点击只触发关闭回调，由父组件控制是否渲染。数字徽标同时存在时显示在右下角。见[工作台帮助入口](../../test/WorkbenchGuide.tsx)。 |
 | `scrollTarget` | 返回需要滚动的元素或 window 的函数，默认滚动当前窗口。预览页指定自己的对话滚动容器。 |
 | `menuDirection` | 默认 `auto`，也支持 `right`、`down`、`left`、`up`。首选方向空间不足时重新选择。转向按钮在首选方向和可用的备选方向之间切换。 |
 | `menuDuration` | 展开、收起和转向的时长，单位 ms，默认 180。0 表示关闭动画，也遵循系统减少动态效果设置。 |

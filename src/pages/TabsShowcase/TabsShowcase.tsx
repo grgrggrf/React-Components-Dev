@@ -30,7 +30,11 @@ export default function TabsShowcase() {
   const labelColor = customLabelColor ?? token.colorText;
   const [gap, setGap] = useState(16);
   const [device, setDevice] = useState<keyof typeof widths>("电脑");
-  const [tabs, setTabs] = useState(mockTabs);
+  const [sampleTabs, setSampleTabs] = useState(mockTabs);
+  const [blankTabs, setBlankTabs] = useState<typeof mockTabs>([]);
+  const [empty, setEmpty] = useState(false);
+  const tabs = empty ? blankTabs : sampleTabs;
+  const setTabs = empty ? setBlankTabs : setSampleTabs;
   const [activeKey, setActiveKey] = useState("overview");
   const [editingKey, setEditingKey] = useState("overview");
   const [closable, setClosable] = useState(true);
@@ -168,6 +172,15 @@ export default function TabsShowcase() {
       <section className={panelClass} aria-label="实时预览">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-semibold">实时预览</h2>
+          <label className="flex items-center gap-2">模拟暂无标签
+            <Switch aria-label="模拟暂无标签" checked={empty} onChange={checked => {
+              setEmpty(checked);
+              const key = checked ? "" : sampleTabs.find(tab => !tab.disabled)?.key ?? "";
+              if (checked) setBlankTabs([]);
+              setActiveKey(key);
+              setEditingKey(key);
+            }} />
+          </label>
           <Segmented
             value={device}
             options={Object.keys(widths)}
@@ -187,11 +200,6 @@ export default function TabsShowcase() {
               onClose={closeTab}
               onAdd={variant === "card" && addable ? addTab : undefined}
             />
-            {tabs.length === 0 && (
-              <p className="p-4 text-sm text-app-secondary">
-                暂无标签，可新增标签或恢复示例。
-              </p>
-            )}
           </div>
         </div>
       </section>
@@ -362,7 +370,8 @@ export default function TabsShowcase() {
         <Button
           className="mt-5"
           onClick={() => {
-            setTabs(mockTabs);
+            setEmpty(false);
+            setSampleTabs(mockTabs);
             setActiveKey("overview");
             setEditingKey("overview");
           }}

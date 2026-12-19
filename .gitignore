@@ -12,6 +12,13 @@ dist
 dist-ssr
 *.local
 docs/
+# 只跟踪公共组件的离线图表和接入指南，其余文档沿用本地忽略规则。
+!/docs/
+/docs/*
+!/docs/ui-components/
+/docs/ui-components/*
+!/docs/ui-components/index.html
+!/docs/ui-components/README.md
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

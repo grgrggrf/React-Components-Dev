@@ -60,7 +60,9 @@ export function ResponsiveSidebar({
       children: item.children?.length ? menuItems(item.children) : undefined,
     }));
   }
-  const menu = <Menu aria-label={title} mode="inline" inlineCollapsed={narrow}
+  const menu = !items.length
+    ? <div role="status" style={{ padding: "16px 6px", textAlign: "center", color: textColor, fontSize }}>暂无菜单</div>
+    : <Menu aria-label={title} mode="inline" inlineCollapsed={narrow}
     inlineIndent={indent} items={menuItems(items)} selectedKeys={selected ? [selected] : []}
     {...(narrow ? {} : { openKeys: expanded })}
     onOpenChange={changeOpen}

@@ -43,6 +43,7 @@ export default function StepFlowShowcase() {
   const [linear, setLinear] = useState(false);
   const [showControls, setShowControls] = useState(false);
   const [animated, setAnimated] = useState(true);
+  const [empty, setEmpty] = useState(false);
   const [useIcons, setUseIcons] = useState(false);
   const [messageApi, messageContext] = message.useMessage();
   const code = useRef<HTMLDetailsElement>(null);
@@ -55,9 +56,9 @@ export default function StepFlowShowcase() {
     status: item.status,
     icon: useIcons ? <CommonIcon name={item.icon} size={Math.max(16, size * .52)} color="currentColor" /> : undefined,
   })), [size, steps, useIcons]);
-  const config = { items: configuredItems, current: active, mode: componentMode, direction, shape, size, lineStyle, color, completedColor, waitingColor, errorColor, lineColor, clickable, linear, showControls: showControls || componentMode === "compact", animated };
+  const config = { items: empty ? [] : configuredItems, current: active, mode: componentMode, direction, shape, size, lineStyle, color, completedColor, waitingColor, errorColor, lineColor, clickable, linear, showControls: showControls || componentMode === "compact", animated };
   const snippet = useMemo(() => {
-    const itemText = steps.map(item => {
+    const itemText = (empty ? [] : steps).map(item => {
       const entries = [`title: ${quote(item.title || "未命名步骤")}`, item.description && `description: ${quote(item.description)}`, item.badge && `badge: ${quote(item.badge)}`, `status: ${quote(item.status)}`].filter(Boolean);
       if (useIcons) entries.push(`icon: <CommonIcon name=${quote(item.icon)} size={${Math.max(16, size * .52)}} color="currentColor" />`);
       return `    { ${entries.join(", ")} },`;
@@ -73,10 +74,10 @@ export default function StepFlowShowcase() {
       : ["      />;"];
     return [
       'import { useState } from "react";',
-      `import { StepFlow${useIcons ? ", CommonIcon" : ""} } from "./uiComponents";`, "",
+      `import { StepFlow${!empty && useIcons ? ", CommonIcon" : ""} } from "./uiComponents";`, "",
       "export default function Example() {", `  const [current, setCurrent] = useState(${active});`, "  return <StepFlow", `      ${attributes}`, "      current={current}", "      onChange={setCurrent}", "      items={[", itemText, "      ]}", ...content, "}",
     ].join("\n");
-  }, [active, animated, color, completedColor, componentMode, direction, errorColor, lineColor, lineStyle, linear, shape, showControls, size, steps, studioMode, useIcons, waitingColor, clickable]);
+  }, [empty, active, animated, color, completedColor, componentMode, direction, errorColor, lineColor, lineStyle, linear, shape, showControls, size, steps, studioMode, useIcons, waitingColor, clickable]);
 
   function updateActive(change: Partial<EditableStep>) {
     setSteps(previous => previous.map((item, index) => index === active ? { ...item, ...change } : item));
@@ -105,6 +106,7 @@ export default function StepFlowShowcase() {
       </section>
       <section className={styles.settings}>
         <h2>步骤设置</h2>
+        <label>模拟暂无步骤 <Switch aria-label="模拟暂无步骤" checked={empty} onChange={setEmpty} /></label>
         <div><label htmlFor="step-direction">方向</label><DropdownSelect<StepFlowDirection> id="step-direction" width="100%" animation="none" value={direction} options={[...directionOptions]} onChange={value => value && setDirection(value)} /></div>
         {componentMode !== "compact" && <><div><label htmlFor="step-shape">图标形状</label><DropdownSelect<StepFlowShape> id="step-shape" width="100%" animation="none" value={shape} options={[...shapeOptions]} onChange={value => value && setShape(value)} /></div>
           <div><label htmlFor="step-line">连接线</label><DropdownSelect<StepFlowLineStyle> id="step-line" width="100%" animation="none" value={lineStyle} options={[...lineOptions]} onChange={value => value && setLineStyle(value)} /></div>

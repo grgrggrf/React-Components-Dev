@@ -145,17 +145,20 @@ export function viewColumns(fields: TableField[], attachments: boolean, layout: 
 export function usePinSpace(columns: ViewColumn[], layout: TableColumnLayout, worksheet: boolean, enabled: boolean, expandable = false) {
   const container = useRef<HTMLElement>(null);
   const [width, setWidth] = useState(0);
+  const requested = layout.pinned ?? defaultPins;
+  const reserve = (worksheet ? 88 : 48) + (expandable ? 40 : 0) + 208;
+  // 已能容纳全部固定列后，继续拉宽容器无需重新渲染工作表。
+  const needed = columns.reduce((sum, col) => !col.hidden && requested[col.id] ? sum + col.width : sum, reserve);
   useEffect(() => {
     const node = container.current;
     if (!node || !enabled || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(entries => setWidth(Math.floor(entries[0].contentRect.width)));
+    const observer = new ResizeObserver(entries => setWidth(Math.min(needed, Math.floor(entries[0].contentRect.width))));
     observer.observe(node);
     return () => observer.disconnect();
-  }, [enabled]);
-  const requested = layout.pinned ?? defaultPins;
+  }, [enabled, needed]);
   const pinned: NonNullable<TableColumnLayout["pinned"]> = {};
   // 始终预留可滚动区域。编号、操作优先，空间不足只暂时解除固定。
-  let budget = width - (worksheet ? 88 : 48) - (expandable ? 40 : 0) - 208;
+  let budget = width - reserve;
   let limited = false;
   if (enabled) {
     for (const col of [...columns].sort((a, b) => Number(b.locked) - Number(a.locked))) {

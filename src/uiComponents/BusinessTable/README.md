@@ -1,8 +1,14 @@
 # 业务管理表与可编辑工作表
 
+第七阶段的[字段管理与授权说明](../../shared/businessTable/GOVERNANCE.md)包含模拟身份、独立开关、临时放权、应急审批和后端接入示例。两种表格均可通过 `governance` 启用，不传时保留原有权限行为。
+
 工作台的「业务表格」位于 `/business-table`。先选「A · 管理表格」或「C · 可编辑工作表」，再从「项目分类」切换场景。下拉框支持搜索分类名称、简称和字段名，例如输入「供应商」查找 ERP，输入「不良数」查找 QMS。
 
 在「表格设置」调整参数后，点击「复制当前配置」。生成的 React 示例包含当前分类的字段、记录、计算公式、校验和批量操作，无需导入调试页。两个表格共用同一分类的记录，不同分类的修改彼此独立。刷新页面后恢复样例数据。
+
+拖动换位时长、文件按钮圆角或表格宽度时，滑块和数值实时变化。停顿 180 毫秒、松手或移出焦点时提交参数，表格与示例代码同步更新。
+
+两种表格的关键词和文本字段筛选共用项目的[防抖工具](../../utils/debounce/README.md)。停止输入 220 毫秒后提交查询，按 Enter、清空输入或失焦会立即提交。使用中文输入法时，组词期间不触发查询。
 
 ## 项目分类
 
@@ -47,7 +53,12 @@ export default function Orders() {
 
 要使用可编辑工作表，从 `./uiComponents/WorksheetTable` 导入 `WorksheetTable` 并使用同样的参数。双击可编辑单元格进入编辑，Enter 提交。两种入口分别加载自己的渲染器。它们使用 `src/shared/businessTable/` 中的字段、表单、筛选、分页和 Excel 逻辑。
 
-独立迁移时，复制所选组件目录、共享目录，以及 `src/utils/` 下的 `downloadBlob`、`prepareAttachmentForUpload`、`compressImage` 和 `compressVideo` 目录。运行环境需要 React、Ant Design 和 ExcelJS。附件处理依赖 `browser-image-compression`、`mediabunny` 及支持 Worker 和 `?url` 资源导入的构建工具。工作表还需要版本匹配的 `ag-grid-community` 和 `ag-grid-react`。
+独立迁移时，复制所选组件目录、共享目录和以下 `src/utils/` 子目录。详见[工具迁移指南](../../utils/MIGRATION.md)。
+
+- 表格展示与偏好设置需要 `formatCurrency`、`getPageRange` 和 `readStoredJson`。
+- 附件与下载需要 `resolveHttpUrl`、`downloadBlob`、`prepareAttachmentForUpload`、`compressImage` 和 `compressVideo`。
+
+运行环境需要 React、Ant Design 和 ExcelJS。附件处理依赖 `browser-image-compression`、`mediabunny` 及支持 Worker 和 `?url` 资源导入的构建工具。工作表还需要版本匹配的 `ag-grid-community` 和 `ag-grid-react`。
 
 ## 配置与数据
 
@@ -305,7 +316,7 @@ const editing: WorksheetEditing = {
 
 - 选区跟随显示顺序，不包含勾选框、附件、操作列和展开详情。粘贴不会新增记录，不跨出已加载的行和可见字段。编号、计算列、只读和脱敏列不允许写入。任何一格无效则拒绝本次区域操作，保留之前的修改。
 - `permissions.edit` 关闭时无法修改。`permissions.batch` 关闭时一次只能保存一个单元格。复制只读取已经过权限处理的展示值。以公式符号开头的文本复制时会加单引号。
-- 切换页码和筛选条件会保留未保存草稿。页内合计和筛选结果使用已保存数据，选区求和会随草稿更新。保存或放弃修改后再导出、导入或执行其他写操作。放弃修改会清空当前编辑历史。
+- 切换页码和筛选条件会保留未保存草稿。筛选和排序沿用已保存数据，结束单元格编辑后，工作表、页内合计、本地筛选合计、选区求和及 Excel 预览同步显示校验通过的草稿。服务端筛选合计仍使用接口返回的已保存结果。保存或放弃修改后再导出文件、导入或执行其他写操作。放弃修改会清空当前编辑历史。
 - 草稿只保存在当前组件会话中。刷新或关闭页面时会请求浏览器提醒。项目内路由、替换数据集或切换角色时，请用 `onSheetPendingChange(pending)` 记录状态，在卸载前提醒用户处理草稿。切换业务对象时为表格使用不同的 React `key`。
 
 **接口和重试**
@@ -326,7 +337,9 @@ A 管理表格与 C 可编辑工作表使用相同参数。在「表格设置 �
   excelOptions={{
     duplicatePolicy: "skip", manualMapping: true, failureReport: true,
     maxImportMB: 5, maxImportRows: 5000,
-    fileName: "订单明细", exportFields: ["id", "name", "qty"],
+    fileName: "订单明细", exportFields: ["id", "name", "qty", "paid"],
+    includeTotals: true, totalFields: ["qty", "paid"], styleTotals: false,
+    allowInlinePreview: true, defaultInlinePreview: false,
     taskCenter: true, backgroundThreshold: 1000, pdf: true,
   }}
   virtualScroll={{ height: 420, blockSize: 100 }}
@@ -342,7 +355,15 @@ A 管理表格与 C 可编辑工作表使用相同参数。在「表格设置 �
 
 ### 导出与下载任务
 
+表格工具栏的「预览 Excel」可以直接在分页或加载栏下方展开工作表。预览跟随当前筛选和排序，可切换到「仅看已勾选记录」。点击「导出设置」会沿用预览的记录范围。预览独立翻页，不影响上方表格。C 可编辑工作表在编辑期间保留预览，保存失败后仍可查看草稿。使用本地数据时，保存工作表会保留「仅看已勾选记录」预览中的勾选项。
+
+`excelOptions.allowInlinePreview` 默认开启，设为 `false` 可隐藏表格上的预览入口。`defaultInlinePreview` 默认关闭，`onInlinePreviewChange(open)` 可接收展开状态。预览需要 Excel 导出权限。远程模式需要实现 `source.exportFile`，预览只读取当前已加载的记录，不会自动请求导出。
+
 - 默认导出全部符合筛选条件的记录，可改为仅导出勾选记录。`exportFields` 使用字段键，省略时包含全部获准导出的字段。文件名和列可在导出窗口临时调整。隐藏权限、脱敏规则同样用于本地 Excel、PDF 和打印。附件原件单独下载。
+- A 管理表格和 C 可编辑工作表都可在导出窗口勾选「Excel 末尾添加合计行」。`excelOptions.includeTotals` 默认跟随表格合计的显示状态，`totalFields` 默认沿用 `summary.fields`。用户可为本次导出单独勾选数值列，全部取消时仅统计记录条数。电商示例默认合计数量和实付金额，单价可另选。在字段上设置 `totalLabel` 可自定义「总数量」「总金额」等标题。
+- 「启用合计行样式」默认关闭，合计值沿用明细列的数字格式，保留原表头。勾选后合计行使用浅绿色底色、粗体、加高行和自适应列宽，并显示配置的 `totalLabel`。在组件中设置 `excelOptions.styleTotals` 可改变默认值。导出窗口里的修改只影响本次导出。
+- 导出窗口下方的「Excel 预览」按每页 5 条展示明细，带列字母、工作表行号和横向滚动条。切换导出范围、字段或样式时同步更新。网格最多预览前 5 组合计，实际导出包含所有组。仅有导出权限的字段不会在预览中显示原文。服务端分页时仅预览已加载的明细，合计行展示样式示意。
+- 本地预览、直接导出和后台导出都按实际导出范围合计，跨页筛选时包含所有匹配记录。只有本次导出且允许汇总的数字和金额列可选。`totalGroupBy` 默认沿用 `summary.groupBy`，例如按币种分别合计。分组字段未导出或无权读取时停用合计，避免混算。合计值保存为导出时的数字，修改 Excel 明细后不会自动重算。本组件重新导入时会跳过保留了 `_BusinessTableTotals` 命名标记的合计行。
 - `taskCenter` 默认开启。达到 `backgroundThreshold`（默认 1000 条）时自动进入后台，小批量 Excel 也可手动选择后台导出。可查看进度、取消任务、再次下载或清理记录。每次处理一个任务，表格实例在内存中保留最近 5 个任务。关闭弹窗后任务继续，刷新、卸载、切换用户权限或停用任务中心会释放任务。
 - `pdf` 默认开启。直接下载的 PDF 按 A4 横向分组分页，使用浏览器字体绘制为图片，文字无法选中。需要文本版时可从「打印预览」另存为 PDF。仅当导出范围内数据已全部加载时提供本地打印预览，避免打印残缺的服务端结果。
 
@@ -382,4 +403,6 @@ A 管理表格与 C 可编辑工作表使用相同参数。在「表格设置 �
 
 `source.save(change)` 收到创建、修改、导入的记录或待删除编号；保存成功后组件重新请求当前页。附件可以携带本地 `File`，由调用方上传，随后在加载结果中返回持久化的附件地址。后端应按记录校验权限、编号唯一性与批量变更，在写入失败时拒绝 Promise，界面会保留可重试的内容。
 
-服务端模式优先使用 `source.exportFile`。兼容旧接口 `source.exportExcel(conditions, selectedIds?, permissions?)`，由旧接口自行管理文件名、字段和下载，不提供新任务中心及 PDF 操作。两者均未提供时禁用服务端导出，避免只导出当前页。
+服务端模式优先使用 `source.exportFile`。勾选 Excel 合计后，`request.totals` 包含求和字段 `fields`、可选分组字段 `groupBy` 和样式开关 `styled`，例如 `{ fields: ["qty", "paid"], styled: false }`。后端需要按授权后的筛选条件或所选编号计算合计，按 `styled` 决定是否突出显示合计行。未勾选合计或导出 PDF 时省略该参数。
+
+兼容旧接口 `source.exportExcel(conditions, selectedIds?, permissions?)`，由旧接口自行管理文件名、字段和下载，不提供合计选项、新任务中心及 PDF 操作。两者均未提供时禁用服务端导出，避免只导出当前页。

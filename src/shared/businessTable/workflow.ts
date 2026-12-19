@@ -18,6 +18,7 @@ export interface BatchReport extends TableBatchResult {
 }
 type Access = ReturnType<typeof tableAccess>;
 type Options = Pick<BusinessTableProps, "source" | "validate" | "validateBatchRow" | "onRowsChange"> & {
+  signal?: AbortSignal;
   workflow: TableWorkflow;
   access: Access;
   rawRows: TableRecord[];
@@ -28,7 +29,7 @@ export function isConflict(error: unknown) {
   if (!error || typeof error !== "object") return false;
   const cause = error as { code?: string; status?: number; response?: { status?: number } };
   const status = cause.status ?? cause.response?.status;
-  return status === 409 || status === 412 || cause.code === "VERSION_CONFLICT";
+  return ("code" in error && (error.code === 409 || error.code === 412)) || status === 409 || status === 412 || cause.code === "VERSION_CONFLICT";
 }
 
 function conflict(id: string) {
@@ -118,7 +119,7 @@ export async function persist(request: WriteRequest, options: Options) {
         prepared.set(row.id, source ? row : old!);
       } else {
         const edited = request.worksheetFields?.[row.id];
-        if (edited && (!edited.length || edited.some(key => !access.writable(key)))) throw new Error("工作表包含不可编辑的字段");
+        if (edited && (!edited.length || edited.some(key => !access.writable(key, row.id)))) throw new Error("工作表包含不可编辑的字段");
         const merged = edited && old && !source
           ? { ...old, values: { ...old.values, ...Object.fromEntries(edited.map(key => [key, row.values[key]])) } }
           : old && replacing.has(row.id) && !source
@@ -136,8 +137,10 @@ export async function persist(request: WriteRequest, options: Options) {
   const records = [...prepared.values()];
   if (!records.length) return { result, entries };
   const ids = [...prepared.keys()];
+  options.signal?.throwIfAborted();
   if (source) {
     const context = writeContext({ ...request, rows: records }, workflow.versionCheck);
+    context.signal = options.signal;
     let response: void | TableBatchResult;
     if (type === "import" && source.importExcel) {
       response = await source.importExcel(records, context);
@@ -180,7 +183,8 @@ export async function persist(request: WriteRequest, options: Options) {
     : type === "delete" && !workflow.softDelete ? rawRows.filter(row => !prepared.has(row.id))
     : rawRows.map(row => prepared.get(row.id) ?? row);
   await options.onRowsChange?.(next);
+  options.signal?.throwIfAborted();
   options.setLocal?.(next);
   result.succeeded = ids;
-  return { result, entries };
+  return { result, entries, saved: prepared };
 }

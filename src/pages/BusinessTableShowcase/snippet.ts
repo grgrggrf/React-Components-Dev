@@ -1,5 +1,6 @@
 import type { BusinessTableProps, TableField, TableRecord } from "../../uiComponents/BusinessTable/types";
 import { tableAccess } from "../../shared/businessTable/access";
+import { isFinancial, isSuper } from "../../shared/businessTable/governance";
 import { cleanLayout } from "../../shared/businessTable/preferences";
 import * as rowRules from "./rowRules";
 import ruleSource from "./rowRules.ts?raw";
@@ -21,16 +22,36 @@ const definitions = ruleSource.split(/^export function /m).slice(1);
 
 export function buildSnippet(engine: TableEngine, props: BusinessTableProps & { rows: TableRecord[] }) {
   const { fields: schema, rows: data, query: input, validate, columnLayout, preferenceKey, ...config } = props;
-  const access = tableAccess(schema, props.permissions);
-  const { fields } = access;
+  const governance = props.governance;
+  const modes = { ...props.permissions?.fields };
+  if (governance?.features.roles && governance.user.role === "普通员工") {
+    for (const f of schema) if (isFinancial(f)) modes[f.key] = "hidden";
+  }
+  const access = tableAccess(schema, { ...props.permissions, fields: modes });
+  const fields = access.fields;
+  // 仅有恢复权限的最高角色可携带未受保护的归档定义和原值。
+  const archived = governance?.features.restore && isSuper(governance.user)
+    ? schema.filter(f => f.archived && (!modes[f.key] || modes[f.key] === "edit")) : [];
   // 示例使用自己的日志，避免把上一角色的修改前原值复制到源码。
   delete config.auditEntries;
-  if (config.excelOptions?.exportFields) {
+  // 可复制开关、模拟身份与表结构，不能将临时授权、待审批请求或日志固化到示例里。
+  delete config.governanceState;
+  if (config.governance) config.governance = { ...config.governance, adapter: undefined };
+  if (config.excelOptions) {
     const keys = new Set(fields.map(field => field.key));
-    config.excelOptions = { ...config.excelOptions, exportFields: config.excelOptions.exportFields.filter(key => keys.has(key)) };
+    config.excelOptions = { ...config.excelOptions,
+      exportFields: config.excelOptions.exportFields?.filter(key => keys.has(key)),
+      totalFields: config.excelOptions.totalFields?.filter(key => keys.has(key) && access.clear(key)),
+    };
   }
   const includeTrash = props.workflow?.softDelete && (props.permissions?.restore ?? (props.permissions?.delete !== false));
-  const rows = data.filter(row => !row.deletedAt || includeTrash).map(row => access.project(row, true));
+  const rows = data.filter(row => !row.deletedAt || includeTrash).map(row => {
+    const projected = access.project(row, true);
+    for (const field of archived) {
+      if (Object.hasOwn(row.values, field.key)) projected.values[field.key] = row.values[field.key];
+    }
+    return projected;
+  });
   const query = input && access.sanitizeQuery(input, props.allowAttachments !== false, !!props.allowMultiSort, props.statusKey, props.scopeKey);
   if (!access.canCreate) config.permissions = { ...props.permissions, create: false, importExcel: false };
   if (!access.batchAllowed(props.batchAction)) delete config.batchAction;
@@ -46,7 +67,7 @@ export function buildSnippet(engine: TableEngine, props: BusinessTableProps & { 
     used.add(name);
     return name;
   }
-  const serializedFields = fields.map(field => {
+  const serializedFields = [...fields, ...archived].map(field => {
     const base = JSON.stringify(field);
     return field.derive ? base.slice(0, -1) + ', "derive": ' + ruleName(field.derive) + '}' : base;
   });

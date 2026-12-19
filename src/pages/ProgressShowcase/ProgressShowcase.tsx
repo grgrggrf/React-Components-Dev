@@ -29,9 +29,10 @@ function RangeField({ label, value, max, min = 0, unit, onChange }: {
 function usage(config: ProgressBarProps, current: number) {
   const interactive = config.mode === "seek" || config.mode === "buffer";
   const task = config.mode === "simulated" || config.mode === "indeterminate";
-  const adjustable = interactive || config.mode === "measured" || config.mode === "stages";
+  const hasStages = config.mode === "stages" && !!config.stages?.length;
+  const adjustable = interactive || config.mode === "measured" || hasStages;
   const lines = [
-    'import { useState } from "react";',
+    ...(adjustable || task ? ['import { useState } from "react";'] : []),
     `import { ProgressBar${task ? ", type ProgressTaskStatus" : ""} } from "./uiComponents/ProgressBar/ProgressBar";`,
     "", "export default function ProgressExample() {",
   ];
@@ -66,7 +67,7 @@ function usage(config: ProgressBarProps, current: number) {
     '    </div>');
   if (config.mode === "indeterminate") lines.push('    <button onClick={() => setStatus(status === "success" ? "running" : "success")}>{status === "success" ? "重新查找" : "收到结果"}</button>');
   if (config.mode === "measured") lines.push(`    <input aria-label="已传输量" type="range" min={0} max={${config.total}} value={value} onChange={e => setValue(Number(e.target.value))} />`);
-  if (config.mode === "stages") lines.push(`    <button onClick={() => setValue(n => n >= ${config.stages?.length} ? 0 : n + 1)}>{value >= ${config.stages?.length} ? "重新发布" : "下一阶段"}</button>`);
+  if (hasStages) lines.push(`    <button onClick={() => setValue(n => n >= ${config.stages?.length} ? 0 : n + 1)}>{value >= ${config.stages?.length} ? "重新发布" : "下一阶段"}</button>`);
   lines.push("  </div>;", "}");
   return lines.join("\n");
 }
@@ -85,6 +86,7 @@ export default function ProgressShowcase() {
   const [step, setStep] = useState(1), [bytes, setBytes] = useState(32), [stage, setStage] = useState(0);
   const [color, setColor] = useState("#2864dc"), [trackColor, setTrackColor] = useState("#d8e3ef");
   const [thickness, setThickness] = useState(8);
+  const [emptyStages, setEmptyStages] = useState(false);
   const [messageApi, messages] = message.useMessage();
   const details = useRef<HTMLDetailsElement>(null);
   const total = schedule.reduce((sum, n) => sum + n, 0);
@@ -99,7 +101,7 @@ export default function ProgressShowcase() {
   if (media) { config.step = step; config.total = 100; }
   if (mode === "buffer") config.buffered = cached;
   if (mode === "measured") { config.total = 80; config.unit = " MB"; }
-  if (mode === "stages") config.stages = stageNames;
+  if (mode === "stages") config.stages = emptyStages ? [] : stageNames;
   const snippet = usage(config, current);
   const onTick = useCallback((elapsed: number, _percent: number, waiting: boolean) => {
     setTick(previous => previous.elapsed === elapsed && previous.waiting === waiting ? previous : { elapsed, waiting });
@@ -136,9 +138,11 @@ export default function ProgressShowcase() {
           </>}
         </div>}
         {mode === "indeterminate" && <Button onClick={() => setStatus(status === "success" ? "running" : "success")}>{status === "success" ? "重新查找" : "收到结果"}</Button>}
-        {mode === "stages" && <Button onClick={() => setStage(stage >= stageNames.length ? 0 : stage + 1)}>{stage >= stageNames.length ? "重新发布" : "下一阶段"}</Button>}
+        {mode === "stages" && !emptyStages && <Button onClick={() => setStage(stage >= stageNames.length ? 0 : stage + 1)}>{stage >= stageNames.length ? "重新发布" : "下一阶段"}</Button>}
       </section>
       <section className={box + " space-y-4"}><h2 className="font-semibold">参数</h2>
+        {mode === "stages" && <label className={row}>模拟暂无阶段
+          <Switch aria-label="模拟暂无阶段" checked={emptyStages} onChange={setEmptyStages} /></label>}
         {simulated && <>
           <Segmented<typeof pattern> block aria-label="模拟推进方式" value={pattern} options={[{ value: "fixed", label: "每秒固定" }, { value: "schedule", label: "逐秒设置" }]}
             onChange={v => { setPattern(v); reset(); }} />

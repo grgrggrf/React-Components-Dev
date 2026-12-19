@@ -99,13 +99,11 @@ function editor(field: TableField): ColDef<TableRecord> {
 }
 
 export default function GridRows({
-  fields, rows: savedRows, selected, onSelect, renderActions, actionWidth, maskedKeys, revealCell, onCellEdit, onSort, columnsView,
+  fields, rows, selected, onSelect, renderActions, actionWidth, maskedKeys, revealCell, onCellEdit, onSort, columnsView,
   sorts, expansion, cellFormat, appearance, busy, readOnly, showAttachmentColumn, onAttachments, versionCheck, virtualHeight, onReachEnd,
 }: RendererProps) {
   const layout = useContext(WorksheetLayout)
   const sheet = useContext(SheetContext)
-  const drafts = sheet?.drafts
-  const rows = useMemo(() => drafts?.size ? savedRows.map(row => drafts.get(row.id)?.row ?? row) : savedRows, [drafts, savedRows])
   const gridRef = useRef<HTMLDivElement>(null)
   const range = useRange(gridRef, rows, fields, columnsView, busy || readOnly)
   const { pinned, widths, order, resizable } = columnsView
@@ -199,7 +197,7 @@ export default function GridRows({
         cellRenderer: maskedKeys.has(field.key) && revealCell
           ? ({ data, value }: ICellRendererParams<TableRecord>) => data && value ? revealCell(data, field, value) : '—'
           : undefined,
-        editable, sortable: false,
+        editable: field.editableRows ? ({ data }) => !!data && editable && !!field.editableRows?.includes(data.id) : editable, sortable: false,
         valueGetter: ({ data }) => data ? fieldValue(data, field) : '',
         valueFormatter: ({ value }) => {
           if (value == null || value === '') return '—'
@@ -372,7 +370,7 @@ export default function GridRows({
           if (busy || readOnly || isDetail(data) || newValue === oldValue) return
           const key = column.getColId().slice('field:'.length)
           const field = fields.find(item => item.key === key)
-          if (!field || field.key === 'id' || field.readonly || field.derive) return
+          if (!field || field.key === 'id' || field.readonly || field.derive || (field.editableRows && !field.editableRows.includes(data.id))) return
           const value = newValue ?? ''
           const snapshot = editing.current
           editing.current = null

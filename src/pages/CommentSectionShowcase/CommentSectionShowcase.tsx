@@ -51,13 +51,16 @@ export default function CommentSectionShowcase() {
     [copied, setCopied] = useState(""),
     [loginUrl, setLoginUrl] = useState(""),
     [loginVisible, setLoginVisible] = useState(false);
+  const sample = useMemo(
+    () => createCommentMockSource({ failFirstList: mock.failFirstList }),
+    [mock.failFirstList],
+  );
+  // 空白场景使用独立讨论区，返回示例时保留已发表的评论。
   const source = useMemo(
-    () =>
-      createCommentMockSource({
-        seed: mock.seed,
-        failFirstList: mock.failFirstList,
-      }),
-    [mock.seed, mock.failFirstList],
+    () => mock.seed === false
+      ? createCommentMockSource({ seed: false, failFirstList: mock.failFirstList })
+      : sample,
+    [sample, mock.seed, mock.failFirstList],
   );
   useEffect(() => source.configure(mock), [source, mock]);
   const [remoteRole, setRemoteRole] = useState<"作者" | "管理员" | "审核系统">(
@@ -139,6 +142,22 @@ export default function CommentSectionShowcase() {
         )}
         <aside className="grid min-w-0 grid-cols-1 gap-3 rounded-xl border border-app-border bg-app-surface p-4">
           <h2 className="font-semibold">预览与参数</h2>
+          {check("模拟暂无评论", mock.seed === false, (empty) => {
+            setMock({ ...mock, seed: !empty });
+            setRemoteNotice("");
+            setCopied("");
+          })}
+          {mock.seed === false && <small className="text-app-secondary">
+            此处从零条评论开始。关闭模拟后恢复示例记录，模拟期间发出的评论不会合并到示例中。
+          </small>}
+          <label className="grid gap-1">
+            无评论提示
+            <Input value={settings.emptyText} onChange={e => put("emptyText", e.target.value)} />
+          </label>
+          <label className="grid gap-1">
+            筛选无结果提示
+            <Input value={settings.noResultsText} onChange={e => put("noResultsText", e.target.value)} />
+          </label>
           <Select
             label="布局"
             value={settings.layout}
@@ -319,11 +338,10 @@ export default function CommentSectionShowcase() {
             </div>
           </details>
           <details>
-            <summary>空状态与网络模拟</summary>
+            <summary>网络模拟</summary>
             <div className="grid gap-2 pt-2">
               {(
                 [
-                  ["seed", "使用示例记录"],
                   ["failFirstList", "首次加载失败"],
                   ["failFirstUpload", "首次上传失败"],
                   ["loseFirstReceipt", "首次发送回执丢失"],

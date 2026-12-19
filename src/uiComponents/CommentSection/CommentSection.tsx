@@ -1,3 +1,4 @@
+import { useRequest } from "../../shared/network/context";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import MessageOutlined from "@ant-design/icons/MessageOutlined";
@@ -10,7 +11,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { createCommentMockSource } from "./mockSource";
-import { demoViewer, isStaff } from "./types";
+import { defaultCommentEmptyText, demoViewer, isStaff } from "./types";
 import type {
   CommentCommand,
   CommentContext,
@@ -75,6 +76,7 @@ function Thread({
   filter: CommentFilter;
   render: (row: CommentItem) => ReactNode;
 }) {
+  const run = useRequest();
   const [expanded, setExpanded] = useState(false),
     section = useRef<HTMLElement>(null);
   const first = thread.replies;
@@ -93,7 +95,7 @@ function Thread({
     enabled: expanded && first.length < thread.replyCount,
     initialPageParam: first.length,
     queryFn: ({ pageParam, signal }) =>
-      source.replies(ctx, thread.root.id, filter, pageParam, batch, signal),
+      run("读取回复", s => source.replies(ctx, thread.root.id, filter, pageParam, batch, s), {signal, read:true}),
     getNextPageParam: (page) => page.next ?? undefined,
   });
   const replies = expanded
@@ -159,7 +161,7 @@ type Prompt =
   | { type: "ban" }
   | { type: "photo" | "copy"; value: string };
 export function CommentSection(props: CommentSectionProps) {
-  const [mock] = useState(() => createCommentMockSource());
+  const [mock] = useState(() => createCommentMockSource({ initialComments: props.initialComments }));
   const source = props.source ?? mock;
   // 数据源替换时一起丢弃旧查询、草稿与弹窗，避免展示上个数据源的内容。
   const [session, setSession] = useState({ source, id: 0 });
@@ -177,8 +179,8 @@ function CommentSession({
     () =>
       new QueryClient({
         defaultOptions: {
-          queries: { retry: false, staleTime: 0, refetchOnWindowFocus: false },
-          mutations: { retry: false },
+          queries: { networkMode:"always", retry: false, staleTime: 0, refetchOnWindowFocus: false },
+          mutations: { networkMode:"always", retry: false },
         },
       }),
   );
@@ -225,6 +227,7 @@ function Discussion({
   ctx: CommentContext;
   drafts: Map<string, Draft>;
 }) {
+  const run = useRequest();
   const client = useQueryClient();
   useEffect(
     () =>
@@ -300,19 +303,19 @@ function Discussion({
     queryKey: ["threads", ...scope, filter, pageSize, preview],
     initialPageParam: 0,
     queryFn: ({ pageParam, signal }) =>
-      source.list(ctx, filter, pageParam, pageSize, preview, signal),
+      run("读取评论", s => source.list(ctx, filter, pageParam, pageSize, preview, s), {signal, read:true}),
     getNextPageParam: (page) => page.next ?? undefined,
     enabled: !located,
   });
   const activity = useQuery({
     queryKey: ["activity", ...scope, ctx.slowSeconds, ctx.sharedInterval],
-    queryFn: ({ signal }) => source.activity(ctx, signal),
+    queryFn: ({ signal }) => run("读取动态", s => source.activity(ctx, s), {signal, read:true}),
     enabled: !!ctx.viewer,
   });
   const focus = useQuery({
     queryKey: ["locate", ...scope, located, preview],
     enabled: !!located,
-    queryFn: ({ signal }) => source.locate(ctx, located!, preview, signal),
+    queryFn: ({ signal }) => run("查看评论", s => source.locate(ctx, located!, preview, s), {signal, read:true}),
   });
   useEffect(() => {
     if (!located || !focus.data || !open) return;
@@ -334,7 +337,7 @@ function Discussion({
     open && lazy && !!list.hasNextPage && !list.isFetching && !list.isError,
   );
   const mutation = useMutation({
-    mutationFn: (cmd: CommentCommand) => source.act(ctx, cmd),
+    mutationFn: (cmd: CommentCommand) => run("发布或操作评论", s => source.act(ctx, cmd, s), {}),
     onSettled: () => client.invalidateQueries(),
   });
   async function act(cmd: CommentCommand) {
@@ -396,7 +399,7 @@ function Discussion({
   }
   async function current(row: CommentItem) {
     try {
-      const thread = await source.locate(ctx, row.id, preview),
+      const thread = await run("查看评论", s => source.locate(ctx, row.id, preview, s), {read:true}),
         value =
           thread?.root.id === row.id
             ? thread.root
@@ -438,7 +441,7 @@ function Discussion({
     }
     if (!guard(op === "reply" || op === "edit")) return;
     if (op === "tree" && row.removed) {
-      const thread = await source.locate(ctx, row.id, 0);
+      const thread = await run("查看评论", s => source.locate(ctx, row.id, 0, s), {read:true});
       if (thread)
         setPrompt({
           type: "tree",
@@ -568,6 +571,12 @@ function Discussion({
   }
   const pending = located ? focus.isPending : list.isPending,
     error = located ? focus.isError : list.isError;
+  function emptyMessage() {
+    if (located) return "该评论已移除或无法查看";
+    if (filter.search || filter.authorOnly) return o.noResultsText?.trim() || "没有匹配的评论或回复";
+    if (ctx.readOnly || until > now) return "暂无评论";
+    return o.emptyText?.trim() || defaultCommentEmptyText;
+  }
   return (
     <section
       ref={root}
@@ -752,7 +761,7 @@ function Discussion({
                     if (d.text || d.images.length) drafts.set(key, d);
                     else drafts.delete(key);
                   }}
-                  upload={(file) => source.upload(ctx, file)}
+                  upload={(file) => run("上传评论图片", s => source.upload(ctx, file, s), {timeoutMs:60000})}
                   send={async (d) => {
                     if (!guard(true)) return false;
                     if (target && !(await current(target.row))) {
@@ -813,13 +822,10 @@ function Discussion({
               render={rowView}
             />
           ))}
-          {!pending && !error && !threads.length && (
-            <p>
-              {located
-                ? "该评论已移除或无法查看"
-                : filter.search || filter.authorOnly
-                  ? "没有匹配的评论或回复"
-                  : "还没有评论，来写第一条吧。"}
+          {!pending && !error && !threads.length && (located || !list.hasNextPage) && (
+            <p className={s.empty} role="status">
+              <MessageOutlined aria-hidden />
+              {emptyMessage()}
             </p>
           )}
           {!located && list.hasNextPage && (

@@ -132,10 +132,12 @@ function AvatarForAccount(p: MemberAvatarProps) {
 
 export function MemberAvatarGroup({
   members,
+  emptyText = "暂无协作成员",
   maxVisible = 3,
   layout = "stack",
   size = 42,
 }: MemberAvatarGroupProps) {
+  if (!members.length) return <span role="status">{emptyText}</span>;
   const count = Math.floor(
     clampFinite(maxVisible, 1, Math.max(1, members.length), 3),
   );

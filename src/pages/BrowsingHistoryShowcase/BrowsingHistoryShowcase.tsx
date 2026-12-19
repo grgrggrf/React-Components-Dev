@@ -1,12 +1,14 @@
 import { useRef, useState } from "react";
 import { Button, Modal, Segmented, Slider, message } from "antd";
 import { useNavigate } from "react-router";
-import { BrowsingHistory, type BrowsingHistoryOptions, type HistoryEntry } from "../../uiComponents/BrowsingHistory";
+import { BrowsingHistory, createLocalHistoryStore, type BrowsingHistoryOptions, type HistoryEntry } from "../../uiComponents/BrowsingHistory";
 import { workbenchHistory } from "../../routes/workbenchHistory";
 import { copyText } from "../../utils/copyText/copyText";
 import { sampleHistory } from "./samples";
 import styles from "./studio.module.css";
 
+// 独立空间不接入路由记录器，切换预览不会清空个人浏览历史。
+const emptyHistory = createLocalHistoryStore("component-workbench-empty");
 type Settings = Required<BrowsingHistoryOptions>;
 const defaults: Settings = { theme: "teal", appearance: "auto", layout: "masonry", columns: 2, gap: 14, loading: "page", pageSize: 6, defaultPeriod: "30", defaultVideoDuration: "all" };
 const themes = { teal: "青绿", blue: "海蓝", violet: "暮紫", slate: "石墨" };
@@ -15,13 +17,14 @@ const layouts = { list: "纵向时间列表", grid: "等宽网格", masonry: "�
 const loads = { page: "分页", lazy: "触底懒加载" };
 const periods = { "7": "最近 7 天", "30": "最近 30 天", "90": "最近 90 天", half: "最近半年" };
 
-function makeSnippet(settings: Settings, recording: boolean) {
+function makeSnippet(settings: Settings, recording: boolean, empty: boolean) {
+  const scope = empty ? "my-site:empty-example" : "my-site:guest";
   return [
     'import { Outlet, useLocation, useNavigate } from "react-router";',
     'import { BrowsingHistory, createLocalHistoryStore, useRecordPageVisit, type HistoryVisit } from "./uiComponents/BrowsingHistory";',
     '',
     '// 同一用户的路由布局和历史页共用一个实例。登录后可用用户 ID 作为存储空间。',
-    `const store = createLocalHistoryStore("my-site:guest", { defaultRecording: ${recording} });`,
+    `const store = createLocalHistoryStore(${JSON.stringify(scope)}, { defaultRecording: ${recording} });`,
     '',
     '// 作为父路由的 element，可记录直达、站内跳转以及前进和后退。',
     'export function SiteLayout({ visit }: { visit?: HistoryVisit } = {}) {',
@@ -46,13 +49,13 @@ function makeSnippet(settings: Settings, recording: boolean) {
 
 export default function BrowsingHistoryShowcase() {
   const [settings, setSettings] = useState(defaults);
-  const [source, setSource] = useState<"live" | "sample">("live");
+  const [source, setSource] = useState<"live" | "sample" | "empty">("live");
   const [recording, setRecording] = useState(true);
   const [detail, setDetail] = useState<HistoryEntry | null>(null);
   const [messageApi, context] = message.useMessage();
   const navigate = useNavigate();
   const code = useRef<HTMLDetailsElement>(null);
-  const snippet = makeSnippet(settings, recording);
+  const snippet = makeSnippet(settings, recording, source === "empty");
   const sample = source === "sample";
 
   function update<K extends keyof Settings>(key: K, value: Settings[K]) {
@@ -79,10 +82,10 @@ export default function BrowsingHistoryShowcase() {
 
   return <main className={styles.studio}>{context}
     <header className={styles.top}><h1>浏览历史</h1>
-      <Segmented<"live" | "sample"> aria-label="历史数据来源" value={source} onChange={setSource}
-        options={[{ value: "live", label: "我的记录" }, { value: "sample", label: "示例记录" }]} /></header>
+      <Segmented<"live" | "sample" | "empty"> aria-label="历史数据来源" value={source} onChange={setSource}
+        options={[{ value: "live", label: "我的记录" }, { value: "sample", label: "示例记录" }, { value: "empty", label: "暂无记录" }]} /></header>
     <div className={styles.workspace}>
-      <BrowsingHistory key={settings.defaultPeriod} {...settings} store={sample ? sampleHistory : workbenchHistory} onOpen={open}
+      <BrowsingHistory key={source + settings.defaultPeriod} {...settings} store={source === "empty" ? emptyHistory : sample ? sampleHistory : workbenchHistory} onOpen={open}
         onRecordingChange={setRecording} onVideoDurationChange={range => update("defaultVideoDuration", range)} />
       <aside className={styles.settings}><h2>组件参数</h2>
         {select("theme", "主题风格", themes)}{select("appearance", "记录外观", appearances)}{select("layout", "记录布局", layouts)}

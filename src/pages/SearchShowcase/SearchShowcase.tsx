@@ -1,3 +1,4 @@
+import { useRequest } from "../../shared/network/context";
 import { useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Button, Input, Segmented, Switch, theme } from "antd";
@@ -38,14 +39,16 @@ export default function SearchShowcase() {
   const [suggestionValue, setSuggestionValue] = useState("");
   const [feedback, setFeedback] = useState({ code: "", text: "" });
   const codeRef = useRef<HTMLElement>(null);
-  const request = useMutation({ mutationFn: mockSearch });
-  const suggestions = getSearchSuggestions(value);
+  const [empty, setEmpty] = useState(false);
+  const run = useRequest();
+  const request = useMutation({ networkMode:"always", mutationFn: (keyword:string) => run("搜索", () => mockSearch(keyword, empty), {read:true}) });
+  const suggestions = empty ? [] : getSearchSuggestions(value);
   const settings = { variant, placeholder, size, color, allowClear, showIcon, iconPosition, showButton, buttonPosition, buttonText, disabled, enableShortcut,
     ...(enableShortcut && {
       shortcutBackgroundColor: shortcutBackgroundColor ?? token.colorFillSecondary,
       shortcutTextColor: shortcutTextColor ?? token.colorTextSecondary,
     }) };
-  const code = buildSearchCode(settings, value);
+  const code = buildSearchCode(settings, value, empty);
   /** 每次输入新关键词，自动释放上一轮搜索状态，再由当前文字生成联想列表。 */
   function resetSearchState(nextValue: string) {
     request.reset();
@@ -95,21 +98,27 @@ export default function SearchShowcase() {
     <section className={panel}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">实时预览</h2>
+        <label className="flex items-center gap-2">模拟空数据源
+          <Switch aria-label="模拟空数据源" checked={empty} onChange={checked => {
+            request.reset();
+            setEmpty(checked);
+          }} />
+        </label>
         <Segmented value={device} options={Object.keys(devices)} onChange={next => setDevice(next as keyof typeof devices)} />
       </div>
       <div className="rounded-[var(--app-radius)] bg-app-elevated p-2 sm:p-4">
         <div className="mx-auto max-w-full space-y-4 rounded-lg bg-app-surface p-3" style={{ width: devices[device] }}>
           <SearchInput {...settings} value={value} onChange={resetSearchState} onSearch={keyword => request.mutate(keyword)} loading={request.isPending} suggestions={suggestions} filterSuggestions={false} />
           {request.isPending ? <p role="status" className="text-sm text-app-secondary">正在搜索…</p>
-            : request.isError ? <p role="alert">搜索失败，请重新搜索。</p>
+            : request.isError ? <p role="alert">{request.error.message} <button type="button" onClick={() => request.mutate(value)}>重新搜索</button></p>
             : request.data ? <div aria-live="polite">
               <p className="mb-3 text-sm text-app-secondary">“{request.data.keyword || "全部内容"}” · {request.data.items.length} 条结果</p>
               {request.data.items.map(item => <article key={item.id} className="border-t border-app-divider py-3">
                 <h3 className="font-medium">{item.title} <span className="text-xs font-normal text-app-secondary">{item.category}</span></h3>
                 <p className="mt-1 text-sm text-app-secondary">{item.description}</p>
               </article>)}
-              {request.data.items.length === 0 && <p className="text-sm">没有找到结果，请换个关键词。</p>}
-            </div> : <p className="text-sm text-app-secondary">输入 xg、xigua 或 watermelon 可查看西瓜相关建议，选择建议或按回车搜索。</p>}
+              {request.data.items.length === 0 && <p className="text-sm">{empty ? "暂无可搜索的内容。" : "没有找到结果，请换个关键词。"}</p>}
+            </div> : <p role="status" className="text-sm text-app-secondary">{empty ? "暂无可搜索的内容。" : "输入 xg、xigua 或 watermelon 可查看西瓜相关建议，选择建议或按回车搜索。"}</p>}
         </div>
       </div>
     </section>

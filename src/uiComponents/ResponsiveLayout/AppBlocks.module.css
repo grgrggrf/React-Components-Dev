@@ -1,0 +1,48 @@
+.widget { width: 100%; container: appblock / inline-size; color: inherit }
+.product { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: clamp(16px,4cqi,56px); align-items: center }
+.photo { width: 100%; aspect-ratio: 1.5; object-fit: cover; border-radius: var(--round,12px); display: block }
+.thumbs, .options, .line, .user, .saved { display: flex; flex-wrap: wrap; align-items: center; gap: 10px }
+.widget button:not(:disabled) { cursor: pointer }
+.thumbs { margin-top: 12px }
+.thumbs button, .options button:not(:global(.ant-btn)) { background: transparent; padding: 6px 14px; border: 1px solid var(--stroke); color: inherit; border-radius: 7px; font: inherit; max-width: 100% }
+.thumbs button { padding: 2px; width: min(22%,76px) }
+.thumbs img { width: 100%; height: auto; display: block; border-radius: 5px }
+.thumbs button[aria-pressed="true"], .options button[aria-pressed="true"]:not(:global(.ant-btn)) {
+  color: var(--brand); background: color-mix(in srgb,var(--brand) 9%,transparent); border-color: var(--brand)
+}
+.details, .form { display: grid; gap: 18px; grid-template-columns: minmax(0,1fr) }
+.details h2, .form h2 { font-size: clamp(20px, 3cqi, 30px) }
+.details p, .widget small { color: var(--muted); font-size: 13px }
+.price { font-size: 29px; color: var(--brand); font-variant-numeric: tabular-nums }
+.primary, .secondary, .upload { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 18px; border-radius: 8px; color: var(--brand); border: 1px solid var(--brand); background: transparent; font: inherit; font-weight: 600 }
+.primary { color: white; background: var(--brand) }
+.line button:disabled { opacity: .5 }
+.options small { margin-inline-start: auto }
+.cards { display: grid; gap: 14px }
+.cards button { display: grid; gap: 7px; padding: 0 0 12px; overflow: hidden; text-align: left; color: inherit; font: inherit; border: 1px solid var(--stroke); background: var(--paper); border-radius: 10px }
+.cards button:hover { border-color: var(--brand) }
+.cards img { width: 100%; aspect-ratio: 1.75; object-fit: cover; margin-bottom: 3px }
+.cards strong, .cards small { padding-inline: 12px }
+.cards strong { font-size: 16px }
+.empty { display: grid; justify-items: center; gap: 14px; padding: 28px 4px }
+.user { gap: 18px; padding: clamp(14px,3cqi,32px); border-radius: 14px; background: linear-gradient(120deg,color-mix(in srgb,var(--brand) 14%,var(--paper)),var(--chip)) }
+.saved { justify-content: space-between; border-bottom: 1px solid var(--stroke); padding: 3px 0 14px }
+.saved button, .code button { background: none; color: inherit; border: 0; padding: 0; font: inherit }
+.saved button:last-child { color: var(--muted) }
+.form { width: min(620px,100%); margin-inline: auto; background: var(--paper); padding: clamp(12px,4cqi,36px); border: 1px solid var(--stroke); border-radius: 16px; box-shadow: 0 6px 24px #14233a0d }
+.field { display: grid; gap: 6px; grid-template-columns: minmax(0,1fr) }
+.upload { cursor: pointer; position: relative; border-style: dashed; overflow: hidden }
+.upload input { cursor: pointer; position: absolute; inset: 0; width: 100%; opacity: 0 }
+.upload:focus-within { outline: 2px solid var(--brand) }
+.form [role="alert"] { color: #cb483e }
+.auth { max-width: 440px; margin-inline: auto }
+.code { background: #182333; color: #f2f6fc; border-radius: 10px; padding: 16px }
+.code .line { justify-content: space-between; color: #a3c1df; border-bottom: 1px solid #48607c; padding-bottom: 10px }
+.code button { display: flex; align-items: center; gap: 6px }
+.code pre { margin-bottom: 0; overflow: auto; font: 13px/1.65 ui-monospace,monospace }
+@container appblock (max-width: 570px) {
+  .product { grid-template-columns: minmax(0,1fr) }
+  .details, .form { gap: 13px }
+  .options { gap: 6px }
+  .options button:not(:global(.ant-btn)) { padding-inline: 10px }
+}

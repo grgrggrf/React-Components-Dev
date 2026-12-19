@@ -1,3 +1,4 @@
+import { networkError } from "../utils/network/request";
 import { isAxiosError } from "axios";
 import { isRouteErrorResponse, useNavigate, useRouteError } from "react-router";
 import { HttpStatusPage } from "../uiComponents/HttpStatusPage/HttpStatusPage";
@@ -22,13 +23,21 @@ export default function RouteErrorPage() {
   if (isRouteErrorResponse(error)) status = error.status;
   else if (isAxiosError(error)) status = error.response?.status;
 
+  const failure = networkError(error);
+  if (typeof failure?.code === "number") status = failure.code;
+  const chunk = error instanceof Error && /dynamically imported module|loading chunk|module script/i.test(error.message);
+  const offline = !status && (failure?.code === "offline" || !navigator.onLine);
+  const connection = !status && (chunk || offline || failure?.code === "network" || failure?.code === "timeout");
   const code = httpStatusCodes.find(value => value === status) ?? 500;
   const canRetry = code === 429 || code >= 500;
   return (
     <main>
       <HttpStatusPage
         code={code}
-        {...messages[code]}
+        {...(connection ? {
+          title: offline ? "当前设备离线" : chunk ? "页面资源加载失败" : "暂时无法连接服务",
+          description: failure?.message ?? "请检查网络连接，然后重新加载页面。",
+        } : messages[code])}
         primaryLabel={canRetry ? "重新加载" : "返回组件目录"}
         secondaryLabel={canRetry ? "返回组件目录" : ""}
         onAction={action => {

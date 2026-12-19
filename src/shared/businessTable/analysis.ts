@@ -61,10 +61,17 @@ export function summaryFields(fields: TableField[], summary: TableSummary) {
 export function summarize(rows: TableRecord[], fields: TableField[], summary: TableSummary) {
   const groupField = fields.find(f => f.key === summary.groupBy);
   if (summary.groupBy && !groupField) return [];
-  const metrics = summaryFields(fields, summary);
+  return sumRows(rows, summaryFields(fields, summary), fieldValue,
+    groupField ? row => fieldValue(row, groupField) : undefined);
+}
+
+// 工作表按字段键取值，Excel Worker 按列下标取值，共用同一套分组和金额精度规则。
+export function sumRows<Row, Field extends Pick<TableField, "key" | "type">>(
+  rows: Row[], metrics: Field[], valueOf: (row: Row, field: Field) => unknown, groupOf?: (row: Row) => unknown,
+) {
   const groups = new Map<string | undefined, TableSummaryGroup>();
   for (const row of rows) {
-    const group = groupField ? String(fieldValue(row, groupField)) || "未分类" : undefined;
+    const group = groupOf ? String(groupOf(row) ?? "") || "未分类" : undefined;
     let bucket = groups.get(group);
     if (!bucket) {
       bucket = { group, count: 0, sums: Object.fromEntries(metrics.map(f => [f.key, 0])) };
@@ -72,7 +79,7 @@ export function summarize(rows: TableRecord[], fields: TableField[], summary: Ta
     }
     bucket.count++;
     for (const field of metrics) {
-      const n = Number(fieldValue(row, field));
+      const n = Number(valueOf(row, field));
       if (!Number.isFinite(n)) continue;
       // 货币以分累加，避免大量小数相加后产生分位误差。
       bucket.sums[field.key] += field.type === "money" ? Math.round(n * 100) : n;

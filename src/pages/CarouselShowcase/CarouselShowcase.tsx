@@ -23,7 +23,9 @@ export default function CarouselShowcase() {
   const nextId = useRef(1);
   const pendingSlide = useRef<string | null>(null);
   const codeBox = useRef<HTMLDetailsElement>(null);
-  const item = items[active];
+  const [empty, setEmpty] = useState(false);
+  const shown = empty ? [] : items;
+  const item = shown[active];
   useEffect(() => {
     if (!pendingSlide.current) return;
     const index = items.findIndex(entry => entry.id === pendingSlide.current);
@@ -46,16 +48,17 @@ export default function CarouselShowcase() {
     setItems(previous => previous.map(entry => entry.id === item.id ? { ...entry, ...patch } : entry));
   }
   async function copy() {
-    if (await copyText(componentCode(items, config, active))) api.success("已复制当前配置的走马灯组件");
+    if (await copyText(componentCode(shown, config, empty ? 0 : active))) api.success("已复制当前配置的走马灯组件");
     else { if (codeBox.current) codeBox.current.open = true; api.warning("请从下方展开的代码中手动复制。"); }
   }
   return <main className={styles.studio}>
     {context}<header><h1>走马灯</h1></header>
     <div className={styles.workspace}>
       <section className={styles.card}><h2>精选内容</h2>
-        <MediaCarousel ref={control} items={items} {...config} label="精选内容" paused={panel === "内容"} onChange={onSlideChange} />
+        <MediaCarousel ref={control} items={shown} {...config} label="精选内容" paused={panel === "内容"} onChange={onSlideChange} />
       </section>
       <aside className={styles.card} aria-label="走马灯参数"><h2>轮播设置</h2>
+        <Toggle label="模拟暂无轮播内容" value={empty} change={setEmpty} />
         <Segmented<Panel> block aria-label="参数分类" options={["外观", "导航", "播放", "内容"]} value={panel} onChange={setPanel} />
         {panel === "导航" && <NavigationSettings config={config} update={update} />}
         {panel === "外观" && <>
@@ -75,7 +78,7 @@ export default function CarouselShowcase() {
           <Toggle label="悬停画面时暂停" value={config.pauseOnHover} change={pauseOnHover => update({ pauseOnHover })} />
           <Toggle label="鼠标拖动 / 触屏滑动翻页" value={config.draggable} change={draggable => update({ draggable })} />
         </>}
-        {panel === "内容" && <>
+        {panel === "内容" && !empty && <>
           <div className={styles.buttons}><button type="button" onClick={addItem}>添加轮播项</button>
             {item && <button type="button" onClick={removeItem}>移除当前项</button>}</div>
           {item && <>
@@ -92,7 +95,7 @@ export default function CarouselShowcase() {
     </div>
     <section className={styles.card}><div className={styles.inline}><h2>当前配置的 React 用法</h2><Button type="primary" onClick={copy}>复制组件</Button></div>
       <details ref={codeBox} onToggle={event => setCodeOpen(event.currentTarget.open)}><summary>查看组件代码</summary>
-        {codeOpen && <pre><code>{componentCode(items, config, active)}</code></pre>}
+        {codeOpen && <pre><code>{componentCode(shown, config, empty ? 0 : active)}</code></pre>}
       </details>
     </section>
   </main>;

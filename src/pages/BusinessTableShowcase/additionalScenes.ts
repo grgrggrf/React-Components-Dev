@@ -93,7 +93,7 @@ export const additionalScenes = {
       id("流水号"), text("title", "业务摘要"), text("name", "经办人"),
       choice("channel", "收支类型", ["收入", "支出", "费用报销"]), choice("state", "审批状态", ["待提交", "待复核", "已退回", "已入账"]),
       date("发生时间"), choice("currency", "币种", ["CNY", "USD", "EUR"]),
-      { key: "amount", label: "原币金额", type: "number", required: true, min: 0, max: 1e10 },
+      { key: "amount", label: "原币金额", type: "number", financial: true, required: true, min: 0, max: 1e10 },
       text("account", "结算账户"),
     ],
     rows: records("FIN", [

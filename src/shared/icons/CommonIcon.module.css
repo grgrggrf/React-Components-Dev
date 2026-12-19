@@ -20,7 +20,8 @@
 .motion { transform-origin: 12px 12px; }
 @media (prefers-reduced-motion: no-preference) {
   .icon[data-animated="true"] .character { animation: float 2s ease-in-out infinite; }
-  .icon[data-animated="true"] .taskMark { animation: float 2s ease-in-out infinite; }
+  .icon[data-animated="true"] .taskMark,
+  .icon[data-animated="true"] .componentMark { animation: float 2s ease-in-out infinite; }
   .icon[data-animated="true"][data-name^="site-"] .motion { animation: float 2s ease-in-out infinite; }
 }
 .icon[data-animated="true"][data-name="search"] .motion { animation: explore 1.8s ease-in-out infinite; }

@@ -1,0 +1,250 @@
+.lib-chat {
+  & .print {
+    width: 100%;
+    aspect-ratio: 3/1;
+    display: block;
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    border-radius: 12px;
+    container-type: inline-size;
+    text-align: left;
+    cursor: zoom-in;
+    background:
+      radial-gradient(ellipse 46% 80% at 69% 52%, #ffedbd 2%, #f7b480ad 41%, transparent 84%),
+      linear-gradient(115deg, #284a77 0%, #578eae 34%, #f5bc97 80%, #db947d);
+  }
+  & .print span {
+    position: absolute;
+    display: block;
+  }
+  & .print .sun {
+    left: 63%;
+    top: 26%;
+    width: 9%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #fff6ce;
+    box-shadow: 0 0 6cqw #ffeda2;
+  }
+  & .print .cloud {
+    height: 1%;
+    border-radius: 50%;
+    background: #fff2d949;
+    width: 28%;
+    top: 23%;
+    left: 32%;
+    box-shadow:
+      6cqw 1cqw #ffe0c056,
+      -13cqw 1.4cqw #fee5d329,
+      35cqw -2cqw #fff7df7d,
+      31cqw -3cqw #fff7df44,
+      7cqw 8cqw #f7eaeb33,
+      31cqw 8cqw #ffe7cb82;
+  }
+  & .print .sea {
+    inset: 58% 0 0;
+    background: linear-gradient(180deg, #a2c4bc, #548ca1 36%, #24537b 90%);
+    overflow: hidden;
+  }
+  & .sea:before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, #fff7c1, #f3be89b8 62%, transparent);
+    clip-path: polygon(
+      60% 0,
+      75% 0,
+      70% 6%,
+      72% 9%,
+      70% 12%,
+      74% 16%,
+      71% 21%,
+      74% 28%,
+      68% 33%,
+      77% 36%,
+      72% 38%,
+      78% 47%,
+      69% 48%,
+      77% 58%,
+      71% 61%,
+      79% 73%,
+      70% 71%,
+      73% 79%,
+      55% 93%,
+      61% 78%,
+      54% 72%,
+      61% 65%,
+      55% 63%,
+      65% 55%,
+      59% 47%,
+      62% 43%,
+      55% 40%,
+      63% 35%,
+      57% 31%,
+      64% 24%,
+      59% 21%,
+      65% 17%,
+      59% 15%,
+      65% 11%
+    );
+  }
+  & .print .sea i {
+    position: absolute;
+    display: block;
+    height: 0.25cqw;
+    background: #fff2cf85;
+    border-radius: 50%;
+  }
+  & .print .range {
+    inset: 33% 0 39%;
+    background: linear-gradient(90deg, #2d4a6c, #c58c77 78%);
+    clip-path: polygon(
+      0 12%,
+      5% 26%,
+      7% 20%,
+      13% 45%,
+      17% 40%,
+      24% 66%,
+      30% 53%,
+      32% 57%,
+      35% 53%,
+      48% 89%,
+      52% 82%,
+      57% 91%,
+      62% 94%,
+      63% 100%,
+      0 100%
+    );
+  }
+  & .print .cape {
+    inset: 40% 0 0;
+    clip-path: polygon(
+      100% 8%,
+      95% 20%,
+      92% 23%,
+      91% 33%,
+      87% 33%,
+      85% 37%,
+      80% 39%,
+      78% 48%,
+      76% 56%,
+      70% 64%,
+      68% 73%,
+      65% 74%,
+      59% 88%,
+      52% 95%,
+      50% 100%,
+      100% 100%
+    );
+    background: linear-gradient(155deg, #f9c385 0 57%, #a87557 62%, #453840 69%, #152d40 80%);
+  }
+  & .print .rock {
+    inset: 42% 0 0;
+    background: linear-gradient(155deg, #ce9673, #162c41 75%);
+    clip-path: polygon(
+      100% 14%,
+      93% 35%,
+      91% 36%,
+      90% 45%,
+      86% 44%,
+      84% 51%,
+      79% 63%,
+      81% 51%,
+      76% 62%,
+      72% 77%,
+      68% 81%,
+      64% 92%,
+      61% 91%,
+      53% 100%,
+      100% 100%
+    );
+  }
+  & .print .tower {
+    height: 32%;
+    top: 32%;
+    left: 81.8%;
+    width: 3.55%;
+    background:
+      linear-gradient(90deg, transparent 37%, #482a315e 38%, #241d3570),
+      linear-gradient(#fff0cc 0 25%, #bb4c3a 26% 42%, #ffeac1 43% 72%, #b24e3e 73% 86%, #ffe6b5 87%);
+    clip-path: polygon(21% 0, 78% 0, 100% 100%, 0 100%);
+  }
+  & .print .lamp {
+    left: 82.35%;
+    width: 2.5%;
+    height: 6.8%;
+    bottom: 68%;
+    background: linear-gradient(
+      90deg,
+      #403946 17%,
+      #fff6bf 18% 46%,
+      #69524a 47% 55%,
+      #ffc578 56% 80%,
+      #2c2e40 82%
+    );
+    box-shadow: 0 0 2cqw #ffd781;
+  }
+  & .lamp:before,
+  & .lamp:after {
+    content: "";
+    position: absolute;
+    left: -25%;
+    width: 150%;
+    background: #353242;
+  }
+  & .lamp:before {
+    height: 113%;
+    bottom: 96%;
+    clip-path: polygon(0 100%, 0 78%, 43% 33%, 48% 0, 53% 0, 57% 33%, 100% 78%, 100% 100%);
+  }
+  & .lamp:after {
+    height: 27%;
+    top: 95%;
+  }
+  & .print .shade {
+    inset: 0;
+    background:
+      linear-gradient(94deg, #10294775, transparent 60%), linear-gradient(0deg, #10274429, transparent 30%);
+  }
+  & .print .bird {
+    height: 2.2%;
+    width: 2.6%;
+    transform: rotate(-12deg);
+  }
+  & .bird:before,
+  & .bird:after {
+    content: "";
+    position: absolute;
+    top: 0;
+    width: 60%;
+    height: 100%;
+    border-top: 0.35cqw solid #4b5660;
+    border-radius: 65%;
+    transform: rotate(27deg);
+  }
+  & .bird:after {
+    right: 0;
+    transform: rotate(-27deg);
+  }
+  & .print .letter {
+    left: 7%;
+    top: 30%;
+    color: #fff9ee;
+    font:
+      500 6.7cqw/1.5 "Songti SC",
+      "SimSun",
+      serif;
+    letter-spacing: 1cqw;
+    text-shadow: 0 0.4cqw 1.5cqw #18395855;
+  }
+  & .print .en {
+    top: 64%;
+    left: 7.7%;
+    color: #fff8e3;
+    font:
+      500 2.3cqw/1.4 Georgia,
+      serif;
+    letter-spacing: 0.52cqw;
+  }
+}

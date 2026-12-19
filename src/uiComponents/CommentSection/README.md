@@ -17,6 +17,23 @@ export default function ProductDiscussion() {
 
 参数类型见 CommentSectionProps。默认触底加载，一批 6 条主评论，每楼预览 2 条、追加 20 条回复。slowSeconds 为 0 时关闭慢速模式，editMinutes 默认为 15。media 和 replyMedia 独立设置格式、大小、张数和纯图片发布；上传提示中的 {maxMB} 会替换为实际限制。默认使用系统 Unicode 表情。
 
+## 从零条评论开始
+
+在「评论区 → 预览与参数」勾选「模拟暂无评论」。可直接修改「无评论提示」和「筛选无结果提示」。勾选后复制的示例会使用 `createCommentMockSource({ seed: false })`，可以发表第一条评论。退出模拟后恢复示例数据，未提交的草稿不会跨数据源保留。
+
+独立使用内置 Mock 时，也可以直接传空数组。
+
+```tsx
+<CommentSection
+  contentId="article:42"
+  initialComments={[]}
+  emptyText="还没有人评论哦，请在这里留下属于你的话语吧！"
+  noResultsText="没有匹配的评论或回复"
+/>
+```
+
+`initialComments` 仅在初始化内置 Mock 时读取。传入自定义 `source` 后，由 `list` 决定是否为空。首次请求成功且没有讨论时，返回 `{ items: [], total: 0, next: null }`。搜索或只看作者无匹配时使用 `noResultsText`。评论关闭或当前用户被禁言时显示「暂无评论」。加载失败保留重试入口，定位失效评论时提示已移除或无法查看。
+
 ## 切换到业务接口
 
 调试页复制出的代码使用 `createCommentMockSource`。在真实项目中注入 HTTP 数据源，把 `viewer` 绑定到当前会话，保留复制出的外观和交互参数，去除模拟身份和模拟登录按钮。只使用 Mock 时不依赖 Axios 和 Zod。

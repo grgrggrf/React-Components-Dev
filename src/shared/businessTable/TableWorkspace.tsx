@@ -1,3 +1,5 @@
+import { useRequest } from "../network/context";
+import { RequestError } from "../../utils/network/request";
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ComponentType, CSSProperties, ReactNode } from "react";
 import { Modal } from "antd";
@@ -13,9 +15,12 @@ import { createCellFormatter } from "./analysis";
 import { RowDetails, SortSettings, TableTotals } from "./TableAnalysis";
 import { cleanLayout, preferenceStorageKey, readPreferences, useRememberView, usePinSpace, useTableToggle, viewColumns } from "./preferences";
 import { ColumnSettings } from "./ColumnSettings";
+import { useGovernance, type TableAuthority } from "./useGovernance";
+import { GrantNotice } from "./GrantNotice";
 import "./table.css";
 
 const ExcelPanel = lazy(() => import("./ExcelPanel"));
+const GovernancePanel = lazy(() => import("./GovernancePanel"));
 const HistoryPanel = lazy(() => import("./WorkflowPanel").then(m => ({ default: m.HistoryPanel })));
 const BatchPanel = lazy(() => import("./WorkflowPanel").then(m => ({ default: m.BatchPanel })));
 const ConflictPanel = lazy(() => import("./WorkflowPanel").then(m => ({ default: m.ConflictPanel })));
@@ -25,6 +30,7 @@ const emptyRows: TableRecord[] = [];
 const errorText = (e: unknown) => e instanceof Error ? e.message : "操作失败，请重试";
 type Editor = { mode: "create" | "edit" | "detail"; row: TableRecord; initialError?: string };
 type RemotePage = Awaited<ReturnType<TableSource["load"]>>;
+type SheetDrafts = ReadonlyMap<string, { row: TableRecord; keys: ReadonlySet<string> }>;
 export interface WorksheetEditorProps {
   children: ReactNode;
   fields: BusinessTableProps["fields"];
@@ -33,10 +39,11 @@ export interface WorksheetEditorProps {
   writable: boolean;
   allowBatch: boolean;
   validate?: BusinessTableProps["validate"];
-  onPending: (pending: boolean) => void;
+  onDraftsChange: (drafts: SheetDrafts) => void;
   save: (records: TableRecord[], changes: Record<string, string[]>) => Promise<TableBatchResult>;
 }
 interface WorkspaceProps extends BusinessTableProps {
+  authority?: TableAuthority;
   Renderer: ComponentType<RendererProps>;
   worksheet?: {
     Editor?: ComponentType<WorksheetEditorProps>;
@@ -47,8 +54,9 @@ interface WorkspaceProps extends BusinessTableProps {
   };
 }
 
-function useRemotePage(source: TableSource | undefined, query: TableQuery, revision: number,
+function useRemotePage(source: TableSource | undefined, query: TableQuery, revision: string,
   invalid: boolean, summary: TableSummary | undefined, blockSize?: number) {
+  const run = useRequest();
   const request = useMemo(() => ({ source, query, revision, invalid, summary, blockSize }),
     [source, query, revision, invalid, summary, blockSize]);
   const [result, setResult] = useState<{ request: typeof request; data?: RemotePage; error?: string;
@@ -66,7 +74,8 @@ function useRemotePage(source: TableSource | undefined, query: TableQuery, revis
       if (data) setResult({ request, data, appending: true });
       try {
         const params = request.blockSize ? { ...request.query, page, pageSize: request.blockSize } : request.query;
-        const next = await request.source!.load(params, signal, request.summary);
+        const next = await run("读取表格", s => request.source!.load(params, s, request.summary), { signal, read:true });
+        if (!Array.isArray(next?.rows) || !Number.isSafeInteger(next.total) || next.total < 0) throw new RequestError("invalid");
         if (signal.aborted) return;
         if (request.blockSize) {
           const previous = data?.rows ?? [];
@@ -86,22 +95,26 @@ function useRemotePage(source: TableSource | undefined, query: TableQuery, revis
     }
     void load();
     return () => controller.abort();
-  }, [request]);
+  }, [request, run]);
   return result?.request === request ? result : undefined;
 }
 export function TableWorkspace(props: WorkspaceProps) {
   const [local, setLocal] = useState(props.defaultRows ?? emptyRows);
   const [entries, setEntries] = useState<TableAuditEntry[]>([]);
-  // 身份或权限变化时丢弃旧弹窗、勾选快照和异步请求，独立保留本地业务记录。
-  const session = JSON.stringify([props.preferenceUserId, props.permissions, props.workflow?.softDelete, props.workflow?.versionCheck]);
-  return <Workspace key={session} {...props} local={local} setLocal={setLocal}
+  const { authority, error, loading, retry, fields, permissions } = useGovernance(props, props.rows ?? local, setLocal);
+  if (error) return <p role="alert">{error} <button type="button" onClick={retry}>重试</button></p>;
+  if (loading) return <p role="status">正在同步表格权限…</p>;
+  // 切换身份清空会话，临时权限到期保留草稿。
+  const session = JSON.stringify([props.preferenceUserId, props.permissions, authority?.ctx.tableId,
+    authority?.ctx.user.id, authority?.ctx.user.role, props.workflow?.softDelete, props.workflow?.versionCheck]);
+  return <Workspace key={session} {...props} fields={fields} permissions={permissions} authority={authority} local={local} setLocal={setLocal}
     auditEntries={props.auditEntries ?? entries} onAuditChange={next => {
       if (!props.auditEntries) setEntries(next);
       props.onAuditChange?.(next);
     }} />;
 }
 
-function Workspace({ Renderer, fields: schema, title = "业务表格", noun = "记录", rows, local, setLocal,
+function Workspace({ Renderer, fields: schema, title = "业务表格", noun = "记录", rows, local, setLocal, authority,
   workflow = {}, auditEntries = [], onAuditChange, validateBatchRow, excelOptions, virtualScroll,
   onRowsChange, source, query: externalQuery, defaultQuery, onQueryChange, validate, statusKey: statusFieldKey, scopeKey: scopeFieldKey,
   batchAction: batch, pageSize = 10, appearance = {}, permissions, rowActions = [], onRowAction,
@@ -110,6 +123,7 @@ function Workspace({ Renderer, fields: schema, title = "业务表格", noun = "�
   columnLayout, defaultColumnLayout, onColumnLayoutChange, preferenceKey, preferenceUserId, rememberFilters = false,
   allowAttachments: files = true, maxAttachmentSizeMB, showAttachmentColumn = true, allowExcel = true
 }: WorkspaceProps & { local: TableRecord[]; setLocal: (rows: TableRecord[]) => void }) {
+  const run = useRequest();
   const access = useMemo(() => tableAccess(schema, permissions), [schema, permissions]);
   const { fields, maskedKeys } = access;
   const statusKey = statusFieldKey && access.clear(statusFieldKey) ? statusFieldKey : undefined;
@@ -128,11 +142,13 @@ function Workspace({ Renderer, fields: schema, title = "业务表格", noun = "�
   const canAudit = workflow.audit && permissions?.audit !== false && (!source || !!source.audit);
   const canCreate = writable && permissions?.create !== false && access.canCreate;
   const canImport = writable && allowExcel && permissions?.importExcel !== false && access.canCreate;
-  const canExport = allowExcel && permissions?.exportExcel !== false;
+  const canExport = allowExcel && permissions?.exportExcel !== false && (!authority || !source || !!source.exportFile);
   const batchAction = writable && access.batchAllowed(batch) ? batch : undefined;
-  const actions = rowActions.filter(a => access.permits(a) && (a.print || onRowAction || (source ? source.action : writable && a.to !== undefined)));
+  const actions = rowActions.filter(a => access.permits(a) && (!authority || !a.print || canExport)
+    && (a.print || onRowAction || (source ? source.action : writable && a.to !== undefined)));
   const [pending, setPending] = useState<{ key: string; id: string; version?: TableRecord["version"] }>();
   const [history, setHistory] = useState<"audit" | "trash">();
+  const [manage, setManage] = useState<"fields" | "grants">();
   const [report, setReport] = useState<BatchReport>();
   const [conflict, setConflict] = useState(false);
   const [reveal, setReveal] = useState<RevealRequest>();
@@ -201,19 +217,30 @@ function Workspace({ Renderer, fields: schema, title = "业务表格", noun = "�
   const [revision, refresh] = useState(0);
   const [editor, setEditor] = useState<Editor>();
   const [excel, setExcel] = useState<"import" | "export" | "tasks" | "closed">();
+  const excelMode = (excel === "import" ? canImport : canExport) ? excel : undefined;
+  const previewId = useId();
+  const canPreview = canExport && excelOptions?.allowInlinePreview !== false && (!source || !!source.exportFile);
+  const [previewOpen, togglePreview] = useTableToggle(!!excelOptions?.defaultInlinePreview, excelOptions?.onInlinePreviewChange);
+  const showPreview = canPreview && previewOpen;
+  const previewing = showPreview || excelMode === "export";
+  const [previewSelected, setPreviewSelected] = useState(false);
+  function changePreview(open: boolean) {
+    setPreviewSelected(false);
+    togglePreview(open);
+  }
   const [deleting, setDeleting] = useState<TableRecord[]>([]);
   const [bulkDelete, setBulkDelete] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   const [selection, setSelection] = useState<Map<string, TableRecord>>(() => new Map());
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [sheetPending, setSheetPending] = useState(false);
+  const [sheetDrafts, setSheetDrafts] = useState<SheetDrafts>();
   const [sheetRevision, resetSheet] = useState(0);
   const SheetEditor = worksheet?.Editor;
-  const pendingEdits = !!SheetEditor && sheetPending;
+  const pendingEdits = !!SheetEditor && !!sheetDrafts?.size;
   const saving = useRef(false);
   // 受控调用方也可直接切换筛选，远程模式不能沿用旧条件下跨页勾选的编号。
-  const selectionScope = JSON.stringify([query.keyword, query.scope, query.status, query.filters]);
+  const selectionScope = JSON.stringify([query.keyword, query.scope, query.status, query.filters, authority?.signature]);
   const [selectedFor, setSelectedFor] = useState({ source, selectionScope });
   if (selection.size && (selectedFor.source !== source || selectedFor.selectionScope !== selectionScope)) {
     setSelection(new Map());
@@ -232,13 +259,13 @@ function Workspace({ Renderer, fields: schema, title = "业务表格", noun = "�
   const requestedSummary = useMemo<TableSummary | undefined>(() => summaryKey ? JSON.parse(summaryKey) : undefined, [summaryKey]);
   const virtualHeight = virtualScroll ? Math.min(1200, Math.max(180, virtualScroll.height ?? 420)) : undefined;
   const blockSize = virtualScroll ? Math.min(1000, Math.max(1, Math.floor(virtualScroll.blockSize ?? 100))) : undefined;
-  const remote = useRemotePage(source, query, revision, !!filterError, requestedSummary, blockSize);
+  const remote = useRemotePage(source, query, revision + (authority?.signature ?? ""), !!filterError, requestedSummary, blockSize);
   const loading = !!source && !remote && !filterError;
   const rawRows = source ? remote?.data?.rows || emptyRows : rows ?? local;
   const allRows = useMemo(() => {
     const active = rawRows.filter(row => !row.deletedAt);
-    return permissions ? active.map(row => access.project(row)) : active;
-  }, [rawRows, access, permissions]);
+    return permissions || schema.some(f => f.archived) ? active.map(row => access.project(row)) : active;
+  }, [rawRows, access, permissions, schema]);
   const {keyword, scope, status, filters, sort, thenBy} = query;
   const candidates = useMemo(() => filterError ? emptyRows : source ? allRows : matchingRecords(allRows, fields, { keyword, scope, filters, sort, thenBy }, scopeKey),
     [source, allRows, fields, keyword, scope, filters, sort, thenBy, scopeKey, filterError]);
@@ -284,7 +311,26 @@ function Workspace({ Renderer, fields: schema, title = "业务表格", noun = "�
       : rowExpansion === "single" ? [id] : [...prev, id]),
     render: renderExpandedRow ?? (row => <RowDetails fields={fields} row={row} />),
   } : undefined;
-  const selectedRows = source ? Array.from(selection.values()) : matched.filter(row => selection.has(row.id));
+  const selectedRows = useMemo(() => source ? Array.from(selection.values()) : matched.filter(row => selection.has(row.id)),
+    [source, selection, matched]);
+  // 只覆盖当前仍可编辑的单元格。筛选、排序、版本校验和写入始终以已保存的数据为准。
+  const draftView = useMemo(() => {
+    if (!pendingEdits || !canEdit || !sheetDrafts) return { page: visible, filtered: matched, selected: selectedRows };
+    const overlay = (row: TableRecord) => {
+      const draft = sheetDrafts.get(row.id);
+      if (!draft) return row;
+      const values = { ...row.values };
+      for (const key of draft.keys) {
+        if (access.writable(key, row.id)) values[key] = draft.row.values[key];
+      }
+      return { ...row, values };
+    };
+    return {
+      page: visible.map(overlay),
+      filtered: previewing || (!source && summary && summary.scope !== "page") ? matched.map(overlay) : matched,
+      selected: previewing ? selectedRows.map(overlay) : selectedRows,
+    };
+  }, [pendingEdits, canEdit, sheetDrafts, visible, matched, selectedRows, access, previewing, source, summary]);
   const selectedIds = selectedRows.map(row => row.id);
   const statusField = fields.find(f => f.key === statusKey), scopeField = fields.find(f => f.key === scopeKey);
   const choices = (key: string | undefined) => key ? [...new Set(allRows.map(row => String(row.values[key] ?? "")).filter(Boolean))] : [];
@@ -307,6 +353,7 @@ function Workspace({ Renderer, fields: schema, title = "业务表格", noun = "�
     onAuditChange?.([...entries, ...auditEntries].slice(0, limit));
   }
   async function commit(request: WriteRequest, skipped = 0, previous?: BatchReport) {
+    authority?.assertFresh();
     if (saving.current) throw new Error("正在保存，请稍候");
     if (pendingEdits && !request.worksheetFields) throw new Error("请先保存或放弃工作表修改");
     const allowed = { create: canCreate, update: canEdit, delete: canDelete, import: canImport, restore: canRestore };
@@ -316,13 +363,21 @@ function Workspace({ Renderer, fields: schema, title = "业务表格", noun = "�
     if (!permitted || ((request.batch || multiple) && permissions?.batch === false)) throw new Error("无权执行此操作");
     saving.current = true; setBusy(true);
     try {
-      const { result, entries } = await persist(request, {
+      const { result, entries, saved } = await run(request.worksheetFields ? "保存工作表" : "保存表格", signal => persist(request, {
+        signal,
         source, rawRows, workflow, access, validate, validateBatchRow, onRowsChange,
         setLocal: rows === undefined ? setLocal : undefined,
-      });
+      }), {timeoutMs:60000});
       addEntries(entries);
       if (source) refresh(n => n + 1);
-      setSelection(new Map());
+      // 本地保存时保留预览正在查看的勾选项，同步更新其版本，避免下次操作沿用旧快照。
+      if (request.worksheetFields && saved && showPreview && previewSelected) {
+        setSelection(previous => {
+          const next = new Map(previous);
+          for (const [id, record] of saved) if (next.has(id)) next.set(id, access.project(record));
+          return next;
+        });
+      } else setSelection(new Map());
       if (request.batch && (workflow.batchResults || result.failed.length)) {
         const succeeded = [...(previous?.succeeded ?? []), ...result.succeeded];
         const failed = [...(previous?.failed.filter(f => f.retryable === false) ?? []), ...result.failed];
@@ -332,6 +387,10 @@ function Workspace({ Renderer, fields: schema, title = "业务表格", noun = "�
       return result;
     } catch (e) {
       if (isConflict(e)) setConflict(true);
+      if (e instanceof RequestError && ["lost","timeout","network",500,502,503,504].includes(e.code)) {
+        if (source) refresh(n => n + 1);
+        throw new Error(e.message + " 保存结果待确认，请核对最新记录再操作。", {cause:e});
+      }
       throw e;
     } finally { saving.current = false; setBusy(false); }
   }
@@ -357,6 +416,7 @@ function Workspace({ Renderer, fields: schema, title = "业务表格", noun = "�
     const values: TableRecord["values"] = {};
     for (const f of fields) {
       if (!access.writable(f.key)) continue;
+      if (f.defaultValue !== undefined) { values[f.key] = f.defaultValue; continue; }
       if (f.type === "select" && f.options?.length) values[f.key] = f.options[0];
       if (f.type === "date") {
         const now = new Date(); values[f.key] = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16).replace("T", " ");
@@ -390,14 +450,19 @@ function Workspace({ Renderer, fields: schema, title = "业务表格", noun = "�
       return;
     }
     try {
+      authority?.assertFresh();
       if (action.print) {
-        printRecord(title, displayFields, row);
+        if (authority) {
+          const permitted = authority.exportAccess.fields.filter(f => displayFields.some(d => f.key === d.key));
+          if (!canExport || !permitted.length) throw new Error("无权打印这些字段");
+          printRecord(title, permitted, authority.exportAccess.project(row));
+        } else printRecord(title, displayFields, row);
         setMessage("已打开打印窗口 · " + id);
         return;
       } else if (onRowAction || source?.action) {
         saving.current = true; setBusy(true);
-        if (onRowAction) await onRowAction(key, row);
-        else await source!.action!(id, key, writeContext({ type: "update", rows: [row], label: action.label, actionKey: key }, workflow.versionCheck));
+        if (onRowAction) await run("表格操作", () => onRowAction(key, row));
+        else await run("表格操作", signal => source!.action!(id, key, { ...writeContext({ type: "update", rows: [row], label: action.label, actionKey: key }, workflow.versionCheck), signal }));
         addEntries([{ id, action: action.label, operator: workflow.operator || "当前用户", at: new Date().toISOString(), changes: [] }]);
         if (source) refresh(n => n + 1);
         setSelection(new Map());
@@ -414,14 +479,14 @@ function Workspace({ Renderer, fields: schema, title = "业务表格", noun = "�
         <strong>{filterError || (hasFilters ? "没有符合条件的" + noun : "暂无" + noun + "记录")}</strong>
         {hasFilters ? <><span>可移除上方条件，或查看全部记录。</span><button type="button" onClick={reset}>清空筛选，查看全部</button></>
           : canCreate && <button type="button" disabled={pendingEdits} onClick={create}>新增第一条{noun}</button>}
-      </div> : <Renderer fields={displayFields} columnsView={columnsView} rows={visible} appearance={appearance} selected={selectedIds} busy={busy} readOnly={!canEdit}
+      </div> : <Renderer fields={displayFields} columnsView={columnsView} rows={draftView.page} appearance={appearance} selected={selectedIds} busy={busy} readOnly={!canEdit}
         showAttachmentColumn={showFiles} onAttachments={setAttachmentRow}
         actionWidth={actionWidth} maskedKeys={maskedKeys} versionCheck={workflow.versionCheck}
         virtualHeight={virtualHeight} onReachEnd={remote?.appendError ? undefined : loadNext}
         onDetail={canView ? row => setEditor({ mode: "detail", row }) : undefined}
         renderActions={row => <RowOperations disabled={busy || pendingEdits}
           detail={canView ? () => setEditor({ mode: "detail", row }) : undefined}
-          edit={canEdit ? () => setEditor({ mode: "edit", row }) : undefined}
+          edit={canEdit && (!authority || fields.some(f => access.writable(f.key, row.id))) ? () => setEditor({ mode: "edit", row }) : undefined}
           remove={canDelete ? () => confirmDeletion([row]) : undefined}
           actions={actions.filter(item => matchesAction(item, row))}
           run={action => action.confirm ? setPending({ key: action.key, id: row.id, version: row.version }) : void execute(action.key, row.id)} />}
@@ -447,7 +512,7 @@ function Workspace({ Renderer, fields: schema, title = "业务表格", noun = "�
         expansion={expansion} cellFormat={cellFormat} sorts={sorts}
         onSort={key => { if (access.clear(key)) changeSort([{ key, direction: sorts.find(s => s.key === key)?.direction === "asc" ? "desc" : "asc" }]); }}
         onCellEdit={(row, key, value) => {
-          if (!canEdit || !access.writable(key)) return;
+          if (!canEdit || !access.writable(key, row.id)) return;
           const draft = { ...row, values: { ...row.values, [key]: value } };
           void commit({ type: "update", rows: [draft], label: "单元格编辑" }).then(() => setMessage("已保存 " + row.id)).catch(e => {
             if (isConflict(e)) return;
@@ -462,8 +527,14 @@ function Workspace({ Renderer, fields: schema, title = "业务表格", noun = "�
     width: appearance.layout && appearance.layout !== "full" ? Math.min(100, Math.max(30, appearance.width ?? 85)) + "%" : undefined,
     marginInline: appearance.layout === "center" ? "auto" : undefined,
   } as CSSProperties;
-  return <section ref={container} className="bt-workspace" style={style} aria-label={title} aria-busy={loading || busy}>
+  return <section ref={container} className="bt-workspace" style={style} aria-label={title} aria-busy={loading || busy}
+    data-sheet-drafts={pendingEdits || undefined}>
     <header className="bt-top"><h2>{title}</h2><div className="bt-actions">
+      {authority && Object.entries(authority.ctx.features).some(([key, value]) => value && ["add","rename","configure","archive","restore"].includes(key)) &&
+        <button type="button" disabled={busy || pendingEdits} onClick={() => setManage("fields")}>字段管理</button>}
+      {authority && (authority.ctx.features.direct || authority.ctx.features.requests || authority.ctx.features.approval
+        || authority.ctx.features.history || authority.ctx.state.grants.length > 0) &&
+        <button type="button" disabled={busy} onClick={() => setManage("grants")}>授权管理</button>}
       {summaryConfig?.allowToggle && <label><input type="checkbox" checked={showTotals}
         onChange={event => toggleTotals(event.target.checked)} /> 显示合计</label>}
       {canAudit && <button type="button" disabled={busy} onClick={() => setHistory("audit")}>操作日志</button>}
@@ -474,10 +545,16 @@ function Workspace({ Renderer, fields: schema, title = "业务表格", noun = "�
         onClick={() => setColumnsOpen(!columnsOpen)}>列设置</button>}
       {canCreate && <button type="button" className="bt-primary" disabled={busy || pendingEdits} onClick={create}>新增{noun}</button>}
       {canImport && <button type="button" disabled={busy || pendingEdits} onClick={() => setExcel("import")}>导入 Excel</button>}
-      {canExport && <button type="button" disabled={pendingEdits || !total || loading || !!filterError || (!!source && !source.exportExcel && !source.exportFile)} onClick={() => setExcel("export")}>导出 Excel</button>}
+      {canPreview && <label><input type="checkbox" checked={showPreview} aria-controls={showPreview ? previewId : undefined}
+        onChange={event => changePreview(event.target.checked)} /> 预览 Excel</label>}
+      {canExport && <button type="button" disabled={!total || loading || !!filterError || (!!source && !source.exportFile && (pendingEdits || !source.exportExcel))} onClick={() => setExcel("export")}>导出 Excel</button>}
       {canExport && excelOptions?.taskCenter !== false && (!source || source.exportFile) &&
         <button type="button" onClick={() => setExcel("tasks")}>下载任务</button>}
     </div></header>
+    {authority && <GrantNotice authority={authority} />}
+    {manage && authority && <Suspense fallback={<p role="status">正在加载权限面板…</p>}>
+      <GovernancePanel authority={authority} mode={manage} close={() => setManage(undefined)} />
+    </Suspense>}
     {allowMultiSort && sortOpen && <SortSettings fields={displayFields.filter(f => !maskedKeys.has(f.key))} sorts={sorts} onChange={changeSort} />}
     {hasSettings && columnsOpen && <ColumnSettings id={columnsId} close={() => setColumnsOpen(false)}
       columns={columns} layout={layout} pinning={allowColumnPinning} visibility={allowColumnVisibility}
@@ -485,27 +562,16 @@ function Workspace({ Renderer, fields: schema, title = "业务表格", noun = "�
     {saveFailed && <p className="bt-message" role="status">无法保存到此设备，当前表格仍可使用。</p>}
     <Filters fields={access.queryFields} query={query} statusField={statusField} scopeField={scopeField} scopes={scopes} statuses={statuses} counts={counts}
       attachments={allowAttachments} change={filter} reset={reset} />
-    {excel && allowExcel && (canImport || canExport) && <Suspense fallback={<p>正在加载 Excel 面板…</p>}>
-      <ExcelPanel key={excelOptions?.taskCenter === false ? "direct" : "center"} mode={excel} setMode={setExcel} options={excelOptions}
-        fields={fields}
-        rows={rawRows} filtered={matched} selected={selectedRows} filteredCount={total} title={title} validate={validate}
-        canEdit={canEdit} query={query} source={source} permissions={permissions}
-        onImport={async ({ valid, overwriteIds }, policy) => {
-          if (overwriteIds.length && !canEdit) throw new Error("没有覆盖已有记录的权限");
-          await commit({ type: "import", rows: valid, label: "导入", overwriteIds, importPolicy: policy });
-          setExcel("closed"); reset(); setMessage("已导入 " + valid.length + " 条记录，覆盖 " + overwriteIds.length + " 条");
-        }} />
-    </Suspense>}
     {!!selectedRows.length && <div className="bt-bulk">已选 {selectedRows.length} 条
       {writable && batchAction && <button type="button" disabled={!eligible.length || busy || pendingEdits} onClick={() => void batchUpdate()}>{batchAction.label}</button>}
       {canDelete && permissions?.batch !== false && <button type="button" disabled={busy || pendingEdits} onClick={() => confirmDeletion(snapshots, true)}>删除所选</button>}
       <button type="button" onClick={() => setSelection(new Map())}>取消选择</button></div>}
     {SheetEditor ? <SheetEditor key={sheetRevision} fields={fields} records={allRows} writable={canEdit} busy={busy || loading}
-      allowBatch={permissions?.batch !== false} validate={validate} onPending={setSheetPending}
+      allowBatch={permissions?.batch !== false} validate={validate} onDraftsChange={setSheetDrafts}
       save={(records, worksheetFields) => commit({ type: "update", rows: records, worksheetFields, label: "工作表保存" })}>
       {tableContent}
     </SheetEditor> : tableContent}
-    {summary && visible.length > 0 && !filterError && <TableTotals config={summary} page={visible} matched={matched}
+    {summary && visible.length > 0 && !filterError && <TableTotals config={summary} page={draftView.page} matched={draftView.filtered}
       fields={fields} remote={!!source} serverGroups={remote?.data?.summary} virtual={!!virtualHeight} />}
     {virtualHeight ? <footer className="bt-footer">
       <span>已加载 {visible.length} / {total} 条 · 虚拟滚动</span>
@@ -518,8 +584,30 @@ function Workspace({ Renderer, fields: schema, title = "业务表格", noun = "�
         onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }} /> 条</label>
         <button type="button" disabled={!hasPrevious} onClick={() => setQuery(prev => ({ ...prev, page: page - 1 }))}>上一页</button>
         <span>{page} / {pages}</span><button type="button" disabled={!hasNext} onClick={() => setQuery(prev => ({ ...prev, page: page + 1 }))}>下一页</button></div>}</footer>}
+    {(showPreview || excelMode) && <Suspense fallback={<p role="status">正在加载 Excel 面板…</p>}>
+      <ExcelPanel key={(excelOptions?.taskCenter === false ? "direct" : "center") + (authority?.signature ?? "")} mode={excelMode ?? "closed"} setMode={setExcel}
+        inline={showPreview ? {
+          id: previewId, selectedOnly: previewSelected, select: setPreviewSelected, close: () => changePreview(false),
+          message: filterError || (loading ? "正在加载数据…"
+            : remote?.error ? "数据加载失败，暂时无法预览。" : undefined),
+        } : undefined}
+        options={{ ...excelOptions, includeTotals: excelOptions?.includeTotals ?? !!summary,
+          totalFields: excelOptions?.totalFields ?? totals?.fields, totalGroupBy: excelOptions?.totalGroupBy ?? totals?.groupBy }}
+        previewFields={access.queryFields} pendingEdits={pendingEdits}
+        authority={authority}
+        fields={fields}
+        rows={rawRows} filtered={draftView.filtered} selected={draftView.selected} filteredCount={total} filteredOffset={source && !blockSize ? offset : 0}
+        title={title} validate={validate}
+        canEdit={canEdit} query={query} source={source} permissions={permissions}
+        onImport={async ({ valid, overwriteIds }, policy) => {
+          if (overwriteIds.length && !canEdit) throw new Error("没有覆盖已有记录的权限");
+          await commit({ type: "import", rows: valid, label: "导入", overwriteIds, importPolicy: policy });
+          setExcel("closed"); reset(); setMessage("已导入 " + valid.length + " 条记录，覆盖 " + overwriteIds.length + " 条");
+        }} />
+    </Suspense>}
     {message && <p role="status" className="bt-message">{message}</p>}
-    {reveal && <RevealDialog request={reveal} load={source?.reveal} close={() => setReveal(undefined)} />}
+    {reveal && permissions?.reveal && maskedKeys.has(reveal.key) &&
+      <RevealDialog request={reveal} load={source?.reveal} close={() => setReveal(undefined)} />}
     {pending && pendingAction && <Modal open title={pendingAction.label + " · " + pending.id} okText="确认执行" cancelText="取消"
       okButtonProps={{ danger: pendingAction.danger }} confirmLoading={busy} onCancel={() => { if (!busy) setPending(undefined); }}
       onOk={() => execute(pending.key, pending.id)}><p>{pendingAction.confirm}</p></Modal>}
@@ -527,6 +615,7 @@ function Workspace({ Renderer, fields: schema, title = "业务表格", noun = "�
       <RecordAttachments row={attachmentRow} onClose={() => setAttachmentRow(undefined)} />
     </Suspense>}
     {editor && <Suspense fallback={<p>正在打开记录…</p>}><RecordDialog {...editor} fields={fields} noun={noun} allowAttachments={allowAttachments}
+      policyKey={authority && JSON.stringify([permissions?.fields, canEdit, canCreate, allowAttachments, fields.map(f => [f.key, f.readonly, f.editableRows])])}
       maxAttachmentSizeMB={maxAttachmentSizeMB} onClose={() => setEditor(undefined)} onSave={saveRow} /></Suspense>}
     <Modal title={"删除" + noun} open={deleting.length > 0} mask={{ closable: !busy }} okText={workflow.softDelete ? "移入回收站" : "确认删除"} cancelText="取消" okButtonProps={{ danger: true }}
       confirmLoading={busy} onCancel={() => { if (!busy) setDeleting([]); }} onOk={async () => {
