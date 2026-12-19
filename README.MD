@@ -1,23 +1,21 @@
-######
+## 项目前端使用技术栈模板
 
-######
-
-我的个人项目前端使用技术栈模板
-
+```json
 {
-"@hookform/resolvers": "^5.9.1",
-"@tailwindcss/vite": "^4.3.3",
-"@tanstack/react-query": "^5.103.2",
-"antd": "^6.6.5",
-"axios": "^1.20.0",
-"react": "^19.3.0",
-"react-dom": "^19.3.0",
-"react-hook-form": "^7.88.0",
-"react-router": "^8.4.0",
-"tailwindcss": "^4.3.3",
-"zod": "^4.6.5",
-"zustand": "^5.0.15"
+  "@hookform/resolvers": "^7.0.22",
+  "@tailwindcss/vite": "^4.3.5",
+  "@tanstack/react-query": "^5.108.9",
+  "antd": "^6.7.4",
+  "axios": "^1.22.0",
+  "react": "^19.3.1",
+  "react-dom": "^19.3.1",
+  "react-hook-form": "^7.94.0",
+  "react-router": "^8.5.5",
+  "tailwindcss": "^4.3.5",
+  "zod": "^4.6.7",
+  "zustand": "^5.1.0"
 }
+```
 
 ## 使用已配置的公共组件
 

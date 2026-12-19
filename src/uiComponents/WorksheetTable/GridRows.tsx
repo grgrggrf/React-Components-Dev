@@ -173,6 +173,27 @@ export default function GridRows({
   }), [grid, headerColor, headerTextColor, striped, accentColor])
 
   const columns = useMemo<ColDef<TableRecord>[]>(() => {
+    // AG Grid 37 把普通单元格的空格选行绑定到鼠标点击选行。保留单击定位、双击编辑的行为。
+    const selectWithSpace: ColDef<TableRecord>['suppressKeyboardEvent'] = ({ api, node, event, editing }) => {
+      if (event.key !== ' ' || editing || event.isComposing || event.altKey || event.ctrlKey || event.metaKey ||
+        !(event.target instanceof HTMLElement) || !event.target.matches('[role="gridcell"]')) return false
+      event.preventDefault()
+      if (busy || event.repeat || node.rowPinned || !node.selectable || node.rowIndex == null) return true
+      const anchor = event.shiftKey ? api.getSelectedNodes().at(-1)?.rowIndex : null
+      if (anchor == null) {
+        node.setSelected(!node.isSelected(), false, 'spaceKey')
+      } else {
+        const nodes = []
+        const end = Math.max(anchor, node.rowIndex)
+        for (let index = Math.min(anchor, node.rowIndex); index <= end; index++) {
+          const row = api.getDisplayedRowAtIndex(index)
+          if (row?.selectable) nodes.push(row)
+        }
+        api.setNodesSelected({ nodes, newValue: true, source: 'spaceKey' })
+      }
+      return true
+    }
+
     function sizing(id: string, fallback: number, flex: number): ColDef<TableRecord> {
       const fixedWidth = widths[id] !== undefined || pinned[id] || !flex
       return {
@@ -188,6 +209,7 @@ export default function GridRows({
       const arrow = priority < 0 ? '' : (sorts[priority].direction === 'asc' ? ' ↑' : ' ↓') + (sorts.length > 1 ? priority + 1 : '')
       return {
         ...editor(field),
+        suppressKeyboardEvent: selectWithSpace,
         colId: 'field:' + field.key,
         hide: !!field.hidden,
         lockPosition: field.key === 'id' ? 'left' : false,
@@ -218,6 +240,7 @@ export default function GridRows({
     })
     definitions.push({
       colId: '__attachments', headerName: '附件', hide: !showAttachmentColumn, ...sizing('__attachments', 168, 0),
+      suppressKeyboardEvent: selectWithSpace,
       sortable: false, editable: false, cellStyle: { textAlign: bodyAlign ?? 'left' },
       cellRenderer: ({ data }: ICellRendererParams<TableRecord>) => data && <AttachmentCell row={data} onOpen={onAttachments} />,
     })
