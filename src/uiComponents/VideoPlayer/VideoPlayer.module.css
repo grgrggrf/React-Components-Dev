@@ -1,15 +1,3 @@
-.empty {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  box-sizing: border-box;
-  padding: 16px;
-  text-align: center;
-  overflow-wrap: anywhere;
-  background: #0b151d;
-  color: #d2dde6;
-}
 .player {
   position: relative;
   min-width: 0;
@@ -35,9 +23,13 @@
   border-radius:inherit;
 }
 .stage:focus-visible { outline: 2px solid var(--vp-accent); outline-offset: 2px; }
+.stage:not(:fullscreen,[data-wide=true]) [data-video-status]:not([data-standalone]) {
+  min-height:min-content;
+}
 .video {
   display: block;
   grid-area: picture;
+  align-self:center;
   width: 100%;
   aspect-ratio: 16/9;
   height: auto;
@@ -46,7 +38,7 @@
   border-radius: inherit;
   cursor: pointer;
 }
-.overlay, .title, .playButton, .failure { grid-area: picture; position: absolute; }
+.overlay, .title, .playButton { grid-area: picture; position: absolute; }
 .overlay { inset: 0; overflow: hidden; pointer-events: none; border-radius: inherit; }
 .title {
   top: 30%; left: 6.5%; max-width: 72%; margin: 0;
@@ -69,8 +61,6 @@
   left: clamp(var(--half),var(--vp-x),calc(100% - var(--half)));
   top: clamp(var(--half),var(--vp-y),calc(100% - var(--vp-cover,var(--vp-controls-height,65px)) - var(--half)));
 }
-.failure { inset: 0; background: #0c1721d9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6em; padding: 0 1rem var(--vp-cover,55px); text-align: center; font-size: 14px; }
-.failure button { border-radius: 5px; padding: 5px 12px; }
 .controls {
   z-index: 2; grid-area: picture; align-self: end; position: relative; min-width: 0;
   display: grid; grid-template-columns: auto auto 1fr; grid-template-areas: "seek seek seek" "transport time options";
@@ -86,7 +76,7 @@
   min-width:var(--vp-tool-size); height:var(--vp-tool-size); border-radius:6px; white-space:nowrap;
 }
 .seekBar { grid-area:seek; position:relative; display:flex; align-items:center; min-width:0; }
-.seek {appearance:none; box-sizing:border-box; width:100%; height:17px; padding:0; border:0; margin:0; cursor:pointer; background:transparent}
+.seek {appearance:none; box-sizing:border-box; width:100%; height:17px; padding:0; border:0; margin:0; cursor:pointer; background:transparent; touch-action:pan-y}
 .seek::-webkit-slider-runnable-track { height:4px; border-radius:4px; background:linear-gradient(to right,var(--vp-accent) var(--played),#96a4a9 var(--played) var(--buffered),#596871 var(--buffered)); }
 .seek::-webkit-slider-thumb {appearance:none; width:12px;height:12px;margin-top:-4px;border-radius:50%;background:var(--vp-accent)}
 .seek::-moz-range-track {height:4px;background:#586873}
@@ -128,6 +118,27 @@
   font:500 10px/1.1 system-ui,sans-serif; vertical-align:middle; white-space:nowrap;
 }
 .menu[data-menu=settings] .popover {width:min(190px,65vw); left:auto; right:0; transform:none; gap:10px}
+.menu[data-menu=download] .popover {
+  width:min(174px,58cqw); box-sizing:border-box; left:auto; right:0; transform:none;
+  text-align:start; overflow-wrap:anywhere; line-height:1.4;
+}
+.menu[data-menu=download] .popover button {
+  display:flex; align-items:center; justify-content:space-between; gap:8px; white-space:normal;
+}
+.menu[data-menu=download] .popover svg {flex:none}
+.downloadIcon {position:relative;display:inline-flex}
+.downloadBadge {
+  position:absolute;top:-6px;right:-7px;display:grid;place-items:center;
+  width:16px;height:16px;border-radius:50%;background:#ffd479;color:#352403;
+  box-shadow:0 0 0 1.5px #13232e;pointer-events:none;
+}
+.downloadBadge svg {stroke-width:2.5}
+.surface [data-video-status][data-standalone] {padding-bottom:58px}
+.unavailableDownload {
+  grid-area:picture;place-self:end;z-index:2;margin:6px 12px;
+  --vp-tool-size:44px;--vp-button-bg:#29444e;--vp-button-color:white;
+}
+.downloadError {font-size:12px;color:#ffbfb8}
 .popover label {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .popover label input[type=range] {width:100%}
 .popover .compactVolume, .popover .compactQuality {display:none}
@@ -185,15 +196,23 @@
   .options>.menu[data-menu=volume] {display:none}
   .popover .compactVolume {display:block}
 }
-@container video-stage (max-width: 375px) {
+@container video-stage (max-width: 420px) {
   .options>.menu[data-menu=quality] {display:none}
   .popover .compactQuality {display:flex}
+}
+@container video-stage (max-width: 375px) {
   .controls {grid-template-columns:auto 1fr}
 }
 @media(pointer:coarse) {
   .transport>button,.options>button,.menu>button,.popover button {min-height:44px;min-width:44px}
 }
+@container video-stage (max-width: 330px) {
+  .controls :is(.transport,.options,.menu)>button {
+    box-sizing:border-box; min-width:14cqw; padding-inline:1px;
+  }
+}
 .stage[data-portrait] .surface {
+  --vp-feedback-top:calc(55px + env(safe-area-inset-top));
   grid-template:"picture" minmax(0,1fr) / minmax(0,1fr);
   width:min(100%, 56.25dvh); margin-inline:auto;
 }
@@ -221,8 +240,8 @@
 .endTime {grid-area:end;justify-self:end;font-size:12px;font-variant-numeric:tabular-nums}
 .stage[data-portrait] .options {justify-self:start}
 .stage[data-portrait] .transport {justify-self:center}
-.stage[data-portrait] .transport>button:nth-child(2),.stage[data-portrait] .options>.menu:not([data-menu=settings]),.stage[data-portrait] .options>button {display:none}
-.stage[data-portrait] .menu[data-menu=settings] .popover {left:0;right:auto}
+.stage[data-portrait] .transport>button:nth-child(2),.stage[data-portrait] .options>.menu:not([data-menu=settings],[data-menu=download]),.stage[data-portrait] .options>button {display:none}
+.stage[data-portrait] .menu:is([data-menu=settings],[data-menu=download]) .popover {left:0;right:auto}
 .stage[data-portrait] .captionMenu {order:-1}
 .stage[data-portrait] .compactVolume {display:block}
 .stage[data-portrait] .compactQuality {display:flex}

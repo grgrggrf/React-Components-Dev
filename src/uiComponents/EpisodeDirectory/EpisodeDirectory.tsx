@@ -8,6 +8,7 @@ import { defaultEpisodeBadges } from "./types";
 import type { EpisodeDirectoryProps, EpisodeItem, EpisodeOrder } from "./types";
 import { useEpisodeWindow } from "./useEpisodeWindow";
 import { useEpisodeGrid } from "./useEpisodeGrid";
+import { defaultBandSize, episodeTabs, episodeWindowAt } from "./bands";
 import { EpisodeLoadingFeedback } from "./EpisodeLoadingFeedback";
 import type { EpisodeLoadingStage } from "./EpisodeLoadingFeedback";
 import styles from "./EpisodeDirectory.module.css";
@@ -31,6 +32,8 @@ function Selection(p: EpisodeDirectoryProps) {
   const order = p.order ?? localOrder;
   const selected = p.selectedNumber ?? localNumber;
   const size = integer(p.pageSize, 100, 1000);
+  const bandSize = integer(p.bandSize, defaultBandSize, Number.MAX_SAFE_INTEGER);
+  const grouped = p.showBandTabs !== false && total > bandSize;
   const chunk =
     p.loading === "lazy" && p.batchUnit === "pages" ? size * integer(p.batchPages, 1, 1000) : size;
   function choose(item: EpisodeItem, number: number) {
@@ -43,8 +46,10 @@ function Selection(p: EpisodeDirectoryProps) {
   }
   return (
     <DirectoryView
-      key={JSON.stringify([total, order, chunk, p.loading])}
+      key={JSON.stringify([total, order, chunk, p.loading, grouped ? bandSize : 0])}
       {...p}
+      bandSize={bandSize}
+      grouped={grouped}
       total={total}
       chunk={chunk}
       currentOrder={order}
@@ -58,13 +63,15 @@ function Selection(p: EpisodeDirectoryProps) {
 type ViewProps = EpisodeDirectoryProps & {
   total: number;
   chunk: number;
+  bandSize: number;
+  grouped: boolean;
   currentOrder: EpisodeOrder;
   current: number;
   choose: (item: EpisodeItem, n: number) => void;
   sort: (order: EpisodeOrder) => void;
 };
 function DirectoryView(p: ViewProps) {
-  const { total, chunk, current, currentOrder: order, media = "video" } = p;
+  const { total, chunk, current, currentOrder: order, media = "video", bandSize, grouped } = p;
   const [unit, heading, action] = names[media];
   const lazy = p.loading === "lazy",
     descending = order === "desc";
@@ -74,27 +81,23 @@ function DirectoryView(p: ViewProps) {
   const numberAt = (rank: number) => (descending ? total - rank : rank + 1);
   const rankOf = (number: number) => (descending ? total - number : number - 1);
   const initial = integer(p.initialNumber, 0, total);
-  const initialRank = initial ? rankOf(initial) : 0;
-  const initialOrigin = Math.floor(initialRank / chunk) * chunk;
-  const [range, setRange] = useState({
-    origin: initialOrigin,
-    low: initialOrigin,
-    high: Math.min(total, initialOrigin + chunk),
-  });
+  const startNumber = initial || (grouped && p.initialNumber === undefined ? current : 0);
+  const initialRank = startNumber ? rankOf(startNumber) : 0;
+  const windowAt = (rank: number) => episodeWindowAt(total, order, chunk, rank, grouped ? bandSize : undefined);
+  const [range, setRange] = useState(() => windowAt(initialRank));
+  const { lower, upper, anchor } = range;
+  const windowTotal = upper - lower;
   const [located, setLocated] = useState(initial),
-    [anchor, setAnchor] = useState(initialRank),
     [input, setInput] = useState(""),
     [note, setNote] = useState("");
-  const [scroll, setScroll] = useState<{ rank: number } | null>(initial ? { rank: initialRank } : null);
+  const [scroll, setScroll] = useState<{ rank: number } | null>(startNumber ? { rank: initialRank } : null);
   const { first, end, itemAt, query } = useEpisodeWindow(
     p.items,
     p.source,
     order,
     total,
     chunk,
-    range.origin,
-    range.low,
-    range.high,
+    range,
     lazy,
   );
   const busy = !!p.source && query.isFetching,
@@ -110,7 +113,7 @@ function DirectoryView(p: ViewProps) {
   }
   const pendingCount = Math.min(
     chunk,
-    stage === "append" ? total - end : stage === "prepend" ? first : total - range.origin,
+    stage === "append" ? upper - end : stage === "prepend" ? first - lower : upper - range.origin,
   );
   const feedback =
     stage && pendingCount > 0 ? (
@@ -134,23 +137,20 @@ function DirectoryView(p: ViewProps) {
   }, [first, end, columns, scroll, located, unit]);
   function navigate(rank: number, highlight = false) {
     if (rank < 0 || rank >= total) return;
-    setAnchor(rank);
     setLocated(highlight ? numberAt(rank) : 0);
     setScroll({ rank });
     setNote("");
-    if (rank >= first && rank < end) return;
-    const origin = Math.floor(rank / chunk) * chunk;
-    setRange({ origin, low: origin, high: Math.min(origin + chunk, total) });
+    setRange(rank >= first && rank < end ? { ...range, anchor: rank } : windowAt(rank));
   }
   function more(previous: boolean) {
-    if (!lazy || busy || (previous ? first <= 0 : end >= total) || end === first) return;
-    if (previous) setScroll({ rank: Math.max(0, first - chunk) });
+    if (!lazy || busy || (previous ? first <= lower : end >= upper) || end === first) return;
+    if (previous) setScroll({ rank: Math.max(lower, first - chunk) });
     if (p.source) {
       if (previous) void query.fetchPreviousPage({ cancelRefetch: false });
       else void query.fetchNextPage({ cancelRefetch: false });
     } else
       setRange((r) =>
-        previous ? { ...r, low: Math.max(0, first - chunk) } : { ...r, high: Math.min(total, end + chunk) },
+        previous ? { ...r, low: Math.max(lower, first - chunk) } : { ...r, high: Math.min(upper, end + chunk) },
       );
   }
   function retry() {
@@ -167,11 +167,22 @@ function DirectoryView(p: ViewProps) {
     }
     navigate(rankOf(n), true);
   }
-  const bandSize = integer(p.bandSize, 100, Number.MAX_SAFE_INTEGER),
-    bands = Math.ceil(total / bandSize);
+  const bands = Math.ceil(total / bandSize);
   const perArea = bands <= 200 ? 10 : Math.ceil(Math.sqrt(bands)),
     band = Math.max(0, Math.floor((numberAt(anchor) - 1) / bandSize)),
     area = Math.floor(band / perArea);
+  const labels = useMemo(() => grouped ? episodeTabs(total, bandSize, order, band) : undefined,
+    [grouped, total, bandSize, order, band]);
+  const activeTab = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    const button = activeTab.current;
+    const group = button?.parentElement;
+    if (!button || !group) return;
+    // 只滚动标签区，避免跳号时把整个工作台带离当前位置。
+    const top = button.offsetTop, bottom = top + button.offsetHeight;
+    if (top < group.scrollTop) group.scrollTop = top;
+    else if (bottom > group.scrollTop + group.clientHeight) group.scrollTop = bottom - group.clientHeight;
+  }, [labels, columns]);
   function ranges(start: number, count: number, size: number) {
     return Array.from({ length: count }, (_, i) => {
       const value = start + (descending ? count - 1 - i : i);
@@ -180,7 +191,7 @@ function DirectoryView(p: ViewProps) {
   }
   function openBand(value: number | undefined, size: number) {
     if (value !== undefined)
-      navigate(rankOf(descending ? Math.min(total, (value + 1) * size) : value * size + 1), true);
+      navigate(rankOf(descending ? Math.min(total, (value + 1) * size) : value * size + 1), !grouped);
   }
   const theme = {
     "--paper": "var(--app-surface, light-dark(#fff, #18232c))",
@@ -196,7 +207,7 @@ function DirectoryView(p: ViewProps) {
     "--ed-selected-text": p.selectedColor,
   } as CSSProperties;
   const scope = p.badges;
-  const currentPage = Math.floor(range.origin / chunk) + 1;
+  const currentPage = Math.floor((range.origin - lower) / chunk) + 1;
   return (
     <section className={styles.directory} style={theme} data-media={media} aria-label={p.title ?? heading}>
       <header className={styles.mast}>
@@ -230,7 +241,7 @@ function DirectoryView(p: ViewProps) {
         </div>
         {isLong && total > 0 && (
           <div className={styles.tools}>
-            {bands > perArea && (
+            {!grouped && bands > perArea && (
               <Select<number>
                 aria-label="分区"
                 transitionName=""
@@ -240,7 +251,7 @@ function DirectoryView(p: ViewProps) {
                 onChange={(v) => openBand(v, bandSize * perArea)}
               />
             )}
-            {bands > 1 && (
+            {!grouped && bands > 1 && (
               <Select<number>
                 aria-label="区间"
                 transitionName=""
@@ -264,6 +275,22 @@ function DirectoryView(p: ViewProps) {
                 </label>
                 <button>定位</button>
               </form>
+            )}
+          </div>
+        )}
+        {labels && (
+          <div className={styles.bands} role="group" aria-label={heading + "区间"}>
+            {labels.previous !== undefined && (
+              <button type="button" onClick={() => openBand(labels.previous, bandSize)}>上一组标签</button>
+            )}
+            {labels.tabs.map(({ index, label }) => (
+              <button type="button" key={index} aria-pressed={index === band} ref={index === band ? activeTab : undefined}
+                aria-label={label + " " + unit} onClick={() => openBand(index, bandSize)}>
+                {label}
+              </button>
+            ))}
+            {labels.next !== undefined && (
+              <button type="button" onClick={() => openBand(labels.next, bandSize)}>下一组标签</button>
             )}
           </div>
         )}
@@ -369,29 +396,32 @@ function DirectoryView(p: ViewProps) {
         {lazy && total > 0 ? (
           <div className={styles.controls}>
             <small>
-              已加载 {end - first} / {total} {unit}
+              {grouped ? "本组已加载" : "已加载"} {end - first} / {windowTotal} {unit}
               {end > first ? " · " + numberAt(first) + "–" + numberAt(end - 1) : ""}
             </small>
             <div>
-              {first > 0 && (
+              {first > lower && (
                 <button type="button" disabled={busy || failed} onClick={() => more(true)}>
                   加载前一批
                 </button>
               )}
-              <button type="button" disabled={busy || failed || end >= total} onClick={() => more(false)}>
-                {end >= total ? "已到末尾" : "加载下一批"}
+              <button type="button" disabled={busy || failed || end >= upper} onClick={() => more(false)}>
+                {end >= upper ? (grouped ? "本组已加载完" : "已到末尾") : "加载下一批"}
               </button>
             </div>
           </div>
         ) : (
-          total > chunk && (
+          windowTotal > chunk && (
             <nav aria-label="分页" className={styles.pager}>
-              <small role="status">第 {range.origin + 1}–{Math.min(range.origin + chunk, total)} 条，共 {total} 条</small>
+              <small role="status">
+                {grouped ? <>第 {numberAt(range.origin)}–{numberAt(Math.min(range.origin + chunk, upper) - 1)} {unit}，本组共 {windowTotal} {unit}</>
+                  : <>第 {range.origin + 1}–{Math.min(range.origin + chunk, total)} 条，共 {total} 条</>}
+              </small>
               <Pagination
-                total={total}
+                total={windowTotal}
                 pageSize={chunk}
                 current={currentPage}
-                onChange={(page) => navigate((page - 1) * chunk)}
+                onChange={(page) => navigate(lower + (page - 1) * chunk)}
                 showSizeChanger={false}
                 showLessItems
                 itemRender={(page, type, original) => {

@@ -1,4 +1,7 @@
-import { useRef, useState } from "react";
+import { WorkbenchText } from "../../components/WorkbenchLanguage/text";
+import { PresetButton } from "../../components/WorkbenchPresets/PresetButton";
+import { usePresetState } from "../../components/WorkbenchPresets/PresetScope";
+import { useRef } from "react";
 import { Button, ColorPicker, Input, InputNumber, Segmented, Slider, Switch, message, theme } from "antd";
 import { CommonIcon, DropdownSelect } from "../../uiComponents";
 import type { DropdownAnimation, DropdownSelectProps, PriorityLevel } from "../../uiComponents";
@@ -51,9 +54,9 @@ function RangeSetting({ label, value, min, max, step = 1, unit, disabled, onChan
 }
 
 export default function DropdownShowcase() {
-  const [settings, setSettings] = useState(initial);
-  const [colors, setColors] = useState<Partial<Record<ColorKey, string>>>({});
-  const [value, setValue] = useState<string | undefined>("normal");
+  const [settings, setSettings] = usePresetState("settings", initial);
+  const [colors, setColors] = usePresetState<Partial<Record<ColorKey, string>>>("colors", {});
+  const [value, setValue] = usePresetState<string | undefined>("value", "normal");
   const [messageApi, messages] = message.useMessage();
   const details = useRef<HTMLDetailsElement>(null);
   const { token } = theme.useToken();
@@ -66,8 +69,8 @@ export default function DropdownShowcase() {
   function update<K extends keyof typeof initial>(key: K, next: typeof initial[K]) {
     setSettings(previous => previous[key] === next ? previous : { ...previous, [key]: next });
   }
-  const [empty, setEmpty] = useState(false);
-  const [emptyText, setEmptyText] = useState("暂无可选项");
+  const [empty, setEmpty] = usePresetState("empty", false);
+  const [emptyText, setEmptyText] = usePresetState("emptyText", "暂无可选项");
   const config = { ...settings, ...fallbackColors, ...colors, ...(empty && { emptyText: emptyText.trim() || "暂无可选项" }) };
   const selected = empty ? undefined : value;
   const snippet = [
@@ -97,7 +100,7 @@ export default function DropdownShowcase() {
   }
   return <main className="mx-auto max-w-7xl space-y-4 p-2 text-app-text sm:p-4">
     {messages}
-    <h1 className="text-2xl font-semibold">下拉框</h1>
+    <h1 className="text-2xl font-semibold"><WorkbenchText>下拉框</WorkbenchText></h1>
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(22rem,1fr)]">
       <section className={settings.sticky ? panel + " lg:sticky" : panel}
         style={{ top: settings.sticky ? settings.stickyOffset : undefined }}>
@@ -135,7 +138,7 @@ export default function DropdownShowcase() {
           </select></label>
       </section>
       <section className={panel}>
-        <h2 className="text-lg font-semibold">外观</h2>
+        <h2 className="text-lg font-semibold"><WorkbenchText>外观</WorkbenchText></h2>
         <div className="space-y-2">{dimensions.map(([key, label, min, max]) => <RangeSetting key={key}
           label={label} min={min} max={max} unit="px" value={settings[key]} onChange={n => update(key, n)} />)}</div>
         <div className={grid}>{colorFields.map(([key, label]) => <div key={key} className="flex items-center justify-between gap-2">
@@ -158,7 +161,10 @@ export default function DropdownShowcase() {
     </div>
     <section className={panel}>
       <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-semibold">当前配置的 React 用法</h2>
-        <Button type="primary" onClick={copyComponent}>复制组件</Button></div>
+        <PresetButton code={snippet}
+          params={{ settings, colors, value, empty, emptyText }}>
+          <Button type="primary" onClick={copyComponent}><WorkbenchText>复制组件</WorkbenchText></Button>
+        </PresetButton></div>
       <details ref={details}><summary className="cursor-pointer">查看组件代码</summary>
         <pre className="mt-2 max-h-96 overflow-auto rounded bg-app-elevated p-3 text-xs"><code>{snippet}</code></pre></details>
     </section>

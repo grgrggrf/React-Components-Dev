@@ -1,3 +1,6 @@
+import { WorkbenchText } from "../../components/WorkbenchLanguage/text";
+import { PresetButton } from "../../components/WorkbenchPresets/PresetButton";
+import { usePresetState } from "../../components/WorkbenchPresets/PresetScope";
 import { useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { Button, Segmented, message } from "antd";
@@ -18,9 +21,9 @@ const groups = [
 const modeOptions = [{ value: "page" as const, label: "整页" }, { value: "inline" as const, label: "局部区域" }];
 
 export default function HttpStatusShowcase() {
-  const [code, setCode] = useState<HttpStatusCode>(404);
-  const [mode, setMode] = useState<"page" | "inline">("page");
-  const [pages, setPages] = useState<Partial<Record<HttpStatusCode, PageSettings>>>({});
+  const [code, setCode] = usePresetState<HttpStatusCode>("code", 404);
+  const [mode, setMode] = usePresetState<"page" | "inline">("mode", "page");
+  const [pages, setPages] = usePresetState<Partial<Record<HttpStatusCode, PageSettings>>>("pages", {});
   const [showCode, setShowCode] = useState(false);
   const [recent, setRecent] = useState(false);
   const [messageApi, messages] = message.useMessage();
@@ -87,7 +90,7 @@ export default function HttpStatusShowcase() {
   return <main className="mx-auto max-w-6xl space-y-4 text-app-text">
     {messages}
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-2xl font-semibold">状态码页面</h1>
+      <h1 className="text-2xl font-semibold"><WorkbenchText>状态码页面</WorkbenchText></h1>
       <Segmented<typeof mode> aria-label="展示范围" options={modeOptions} value={mode} onChange={setMode} />
     </div>
     <div className="grid overflow-hidden rounded-xl border border-app-border bg-app-surface md:grid-cols-[11rem_minmax(0,1fr)]">
@@ -120,7 +123,10 @@ export default function HttpStatusShowcase() {
     </div>
     <section className="rounded-xl border border-app-border bg-app-surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold">当前配置的 React 用法</h2>
-        <Button type="primary" onClick={copy}>复制组件</Button></div>
+        <PresetButton code={snippet} summary={String(code)}
+          params={{ code, mode, pages }}>
+          <Button type="primary" onClick={copy}><WorkbenchText>复制组件</WorkbenchText></Button>
+        </PresetButton></div>
       <details open={showCode} onToggle={event => setShowCode(event.currentTarget.open)}>
         <summary className="mt-2 cursor-pointer text-sm">查看组件代码</summary>
         {showCode && <pre className="mt-3 max-h-96 overflow-auto rounded bg-app-page p-3 text-xs"><code>{snippet()}</code></pre>}

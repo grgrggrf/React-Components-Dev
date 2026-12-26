@@ -1,16 +1,18 @@
 import { useRequest } from "../../shared/network/context";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type Hls from "hls.js";
-import type { VideoSource } from "./types";
+import { networkError } from "../../utils/network/request";
+import { clampFinite } from "../../utils/clampFinite/clampFinite";
+import { failureKind, watchPlayback, type PlaybackPoint, type VideoStatus } from "./playback";
+import { videoFeedbackDefaults } from "./feedback";
+import type { VideoFeedbackOptions, VideoSource } from "./types";
 
 type Quality = { id: string; label: string };
 const automatic: Quality = { id: "auto", label: "自动" };
 
-type ResumePoint = {
+type ResumePoint = PlaybackPoint & {
   video: HTMLVideoElement;
   sourceKey: string;
-  time: number;
-  playing: boolean;
   rate: number;
   hlsVariant?: string;
 };
@@ -42,12 +44,13 @@ function mediaErrorMessage(error: MediaError) {
 export function useVideoSource(
   video: HTMLVideoElement | null,
   source: VideoSource,
-  options: { autoPlay: boolean; speed: number; videoId?: string },
+  options: { autoPlay: boolean; speed: number; videoId?: string; feedback?: VideoFeedbackOptions },
 ) {
   const [fileChoice, setFileChoice] = useState({ sourceKey: "", index: 0 });
   const [hlsChoices, setHlsChoices] = useState<Quality[]>([automatic]);
   const [hlsQuality, setHlsQuality] = useState(automatic.id);
-  const [error, setError] = useState("");
+  const [status, setStatus] = useState<VideoStatus>();
+  const monitor = useRef<ReturnType<typeof watchPlayback> | null>(null);
   const [attempt, setAttempt] = useState(0);
   const hls = useRef<Hls | null>(null);
   const run = useRequest();
@@ -66,7 +69,7 @@ export function useVideoSource(
   const [previous, setPrevious] = useState({ sourceKey, url, attempt });
   if (previous.sourceKey !== sourceKey || previous.url !== url || previous.attempt !== attempt) {
     setPrevious({ sourceKey, url, attempt });
-    setError("");
+    setStatus(undefined);
     setHlsQuality(automatic.id);
     setHlsChoices([automatic]);
   }
@@ -75,6 +78,11 @@ export function useVideoSource(
     : hlsChoices;
   const quality = source.kind === "file" ? String(fileIndex) : hlsQuality;
   const getOptions = useEffectEvent(() => options);
+  const timing = useEffectEvent(() => ({
+    delayMs: clampFinite(options.feedback?.delayMs, 0, 3000, videoFeedbackDefaults.delayMs),
+    timeoutMs: clampFinite(options.feedback?.timeoutMs, 1000, 120000, videoFeedbackDefaults.timeoutMs),
+    metadataTimeoutMs: clampFinite(options.feedback?.metadataTimeoutMs, 1000, 120000, videoFeedbackDefaults.metadataTimeoutMs),
+  }));
 
   useEffect(() => {
     if (!video) return;
@@ -93,28 +101,31 @@ export function useVideoSource(
     if (!url?.trim()) return;
     const media = video;
     const address = url;
+    const watch = watchPlayback(media, () => timing(), setStatus,
+      pending.current ?? { time: 0, playing: getOptions().autoPlay });
+    monitor.current = watch;
+    const controller = new AbortController();
 
     function onMetadata() {
+      if (disposed || watch.failed) return;
+      watch.metadata();
       const resume = pending.current;
       const { speed, autoPlay } = getOptions();
       applySpeed(media, resume?.rate ?? speed);
       if (resume && resume.time > 0) {
         if (Number.isFinite(media.duration)) {
-          media.currentTime = Math.min(resume.time, media.duration);
+          watch.seek(Math.min(resume.time, media.duration), resume);
         } else if (media.seekable.length > 0) {
           const first = media.seekable.start(0);
           const last = media.seekable.end(media.seekable.length - 1);
-          media.currentTime = Math.min(last, Math.max(first, resume.time));
+          watch.seek(Math.min(last, Math.max(first, resume.time)), resume);
         }
       }
       pending.current = null;
-      if (resume ? resume.playing : autoPlay) {
-        // 浏览器阻止自动播放时保持暂停，用户仍可点击播放。
-        void media.play().catch(() => {});
-      }
+      if (resume ? resume.playing : autoPlay) watch.requestPlay(true);
     }
     function onError() {
-      if (media.error) setError(mediaErrorMessage(media.error));
+      if (media.error) watch.fail(failureKind(media.error.code === 2 ? "network" : undefined), mediaErrorMessage(media.error));
     }
     function loadNative() {
       media.src = address;
@@ -122,7 +133,7 @@ export function useVideoSource(
     }
     function nativeHlsOrError(message: string) {
       if (media.canPlayType("application/vnd.apple.mpegurl")) loadNative();
-      else setError(message);
+      else { watch.fail("unknown", message); controller.abort(); }
     }
     async function loadHls() {
       try {
@@ -161,10 +172,13 @@ export function useVideoSource(
         player.on(HlsPlayer.Events.LEVELS_UPDATED, syncLevels);
         player.on(HlsPlayer.Events.LEVEL_SWITCHED, syncQuality);
         engine.on(HlsPlayer.Events.ERROR, (_, data) => {
-          if (!data.fatal) return;
-          setError(data.type === HlsPlayer.ErrorTypes.NETWORK_ERROR
-            ? "HLS 视频加载失败，请检查网络和视频源后重试。"
-            : "HLS 视频无法播放，请重试。");
+          if (disposed || !data.fatal) return;
+          const network = data.type === HlsPlayer.ErrorTypes.NETWORK_ERROR;
+          const code = data.response?.code;
+          const timeout = network && /loadtimeout$/i.test(data.details);
+          const reason = failureKind(code || (timeout ? "timeout" : network ? "network" : undefined));
+          watch.fail(reason, reason === "timeout" ? "视频服务响应超时，请重试。" : undefined);
+          controller.abort();
         });
         engine.loadSource(address);
         engine.attachMedia(media);
@@ -179,7 +193,6 @@ export function useVideoSource(
 
     media.addEventListener("loadedmetadata", onMetadata, { once: true });
     media.addEventListener("error", onError);
-    const controller = new AbortController();
     void run("加载视频", signal => new Promise<void>((resolve, reject) => {
       const ready = () => { clear(); resolve(); };
       const fail = () => { clear(); reject(new Error(media.error ? mediaErrorMessage(media.error) : "视频加载失败")); };
@@ -192,18 +205,23 @@ export function useVideoSource(
       media.addEventListener("error", fail);
       if (kind === "hls") void loadHls();
       else loadNative();
-    }), {signal:controller.signal, timeoutMs:30000}).catch(error => {
+    }), {signal:controller.signal, timeoutMs:timing().metadataTimeoutMs}).catch(error => {
       if (disposed) return;
       disposed = true;
+      watch.fail(failureKind(networkError(error)?.code));
       media.removeEventListener("loadedmetadata", onMetadata);
-      media.pause();
       engine?.destroy();
       engine = null;
       hls.current = null;
-      setError(previous => previous || (error instanceof Error ? error.message : "视频加载失败"));
+      if (media.hasAttribute("src")) {
+        media.removeAttribute("src");
+        media.load();
+      }
     });
     return () => {
       disposed = true;
+      watch.dispose();
+      monitor.current = null;
       controller.abort();
       media.removeEventListener("loadedmetadata", onMetadata);
       media.removeEventListener("error", onError);
@@ -214,16 +232,21 @@ export function useVideoSource(
     };
   }, [video, sourceKey, url, kind, attempt, run]);
 
-  function rememberPosition() {
+  function rememberPosition(override?: PlaybackPoint) {
     if (!video) return;
     // 连续切换时，新文件可能还没有元数据，此时继续使用第一次切换前的位置。
-    if (pending.current?.video === video && pending.current.sourceKey === sourceKey) return;
+    if (pending.current?.video === video && pending.current.sourceKey === sourceKey) {
+      if (override) Object.assign(pending.current, override);
+      return;
+    }
     const player = hls.current;
+    const point = override ?? monitor.current?.position();
     pending.current = {
       video,
       sourceKey,
-      time: Number.isFinite(video.currentTime) ? video.currentTime : 0,
-      playing: !video.paused && !video.ended,
+      time: point?.time ?? (Number.isFinite(video.currentTime) ? video.currentTime : 0),
+      playing: point?.playing ?? (!video.paused && !video.ended),
+      from: point?.from,
       rate: video.playbackRate,
       hlsVariant: player?.levels[player.manualLevel]?.uri,
     };
@@ -235,14 +258,39 @@ export function useVideoSource(
       if (source.variants[index].src !== url) rememberPosition();
       setFileChoice({ sourceKey, index });
     } else if (hls.current) {
+      if (monitor.current?.failed) {
+        rememberPosition();
+        if (pending.current) pending.current.hlsVariant = hls.current.levels[Number(id)]?.uri;
+        setAttempt(previous => previous + 1);
+        return;
+      }
       hls.current.nextLevel = id === automatic.id ? -1 : Number(id);
       setHlsQuality(id);
     }
   }
-  function retry() {
-    rememberPosition();
+  function retry(back = false) {
+    const watch = monitor.current;
+    const point = watch?.position();
+    // 超时后原位置仍在缓冲区时直接返回，避免重新下载已可用的画面。
+    if (back && point?.from !== undefined && watch?.canSeek && video) {
+      const ranges = video.buffered;
+      for (let i = 0; i < ranges.length; i++) {
+        if (ranges.start(i) <= point.from && point.from < ranges.end(i)) {
+          watch.seek(point.from);
+          return;
+        }
+      }
+    }
+    rememberPosition(back && point?.from !== undefined ? { time: point.from, playing: point.playing, from: undefined } : undefined);
     setAttempt((previous) => previous + 1);
   }
 
-  return { qualities, quality, selectQuality, error: url?.trim() ? error : "缺少视频播放地址。", retry };
+  function seek(time: number) {
+    if (!video || !monitor.current) return;
+    if (monitor.current.failed && !monitor.current.canSeek) {
+      rememberPosition({ ...monitor.current.position(), time });
+      setAttempt(previous => previous + 1);
+    } else monitor.current.seek(time);
+  }
+  return { qualities, quality, selectQuality, status, retry, seek, play: () => monitor.current?.requestPlay() };
 }

@@ -1,6 +1,7 @@
 import { formatCurrency } from "../../utils/formatCurrency/formatCurrency";
 import { useState } from "react";
 import { Panel, type RecordsProps } from "../../shared/records/Panel";
+import { useRecordScopeKey } from "../../shared/records/useRecordScopeKey";
 
 export interface SkuSelectorItem {
   id: string;
@@ -14,6 +15,10 @@ export interface SkuSelectorProps extends RecordsProps<SkuSelectorItem> {
   onConfirm?: (sku: SkuSelectorItem, count: number) => void;
 }
 export function SkuSelector(props: SkuSelectorProps) {
+  return <SkuSelectorView key={useRecordScopeKey(props)} {...props} />;
+}
+
+function SkuSelectorView(props: SkuSelectorProps) {
   const { limit = 8, button = "确认规格", emptyText = "暂无可售规格" } = props;
   const [choice, pick] = useState<Record<string, string>>({});
   const [quantity, change] = useState(1);

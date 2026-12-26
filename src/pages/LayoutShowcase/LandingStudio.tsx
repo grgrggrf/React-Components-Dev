@@ -1,3 +1,6 @@
+import { WorkbenchText } from "../../components/WorkbenchLanguage/text";
+import { PresetButton } from "../../components/WorkbenchPresets/PresetButton";
+import { encodeTemplate } from "./templates";
 import { useMemo, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { Button, Input, Modal, Segmented, Select, Switch, Tooltip } from "antd";
@@ -161,7 +164,8 @@ function PageBar({ studio }: { studio: Studio }) {
 }
 
 function CopyPanel({ studio }: { studio: Studio }) {
-  const code = useMemo(() => landingCode(studio.published), [studio.published]);
+  const code = useMemo(() => studio.originalPreset?.code ?? landingCode(studio.published),
+    [studio.originalPreset, studio.published]);
   const [expanded, setExpanded] = useState(false);
   async function copy() {
     if (await copyText(code)) void studio.notice.success("组件已复制");
@@ -172,10 +176,13 @@ function CopyPanel({ studio }: { studio: Studio }) {
   }
   return <section className="mt-5 rounded-xl border border-app-border bg-app-surface p-4">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <h2>直接用在你的项目里</h2>
+      <h2><WorkbenchText>直接用在你的项目里</WorkbenchText></h2>
       <div className="flex flex-wrap gap-2">
         <Button onClick={() => setExpanded(!expanded)} aria-expanded={expanded}>{expanded ? "收起代码" : "查看 TSX"}</Button>
-        <Button type="primary" icon={<CopyOutlined />} onClick={copy}>复制组件</Button>
+        <PresetButton code={code} group="landing" title="页面搭建" summary={studio.draft.name}
+            params={() => studio.originalPreset?.params ?? { mode: "页面搭建", template: encodeTemplate(studio.draft) }}>
+          <Button type="primary" icon={<CopyOutlined />} onClick={copy}><WorkbenchText>复制组件</WorkbenchText></Button>
+        </PresetButton>
       </div>
     </div>
     <p className="mt-2 text-sm text-app-secondary">复制当前{pageTypes[studio.draft.type]}的配置和组件引用。请按项目目录调整导入路径。</p>

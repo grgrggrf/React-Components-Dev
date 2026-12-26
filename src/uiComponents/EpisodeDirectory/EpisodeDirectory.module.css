@@ -92,6 +92,44 @@
 .tools input {
   width: 8ch;
 }
+.bands {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  max-height: 252px;
+  overflow-y: auto;
+  min-width: 0;
+}
+.bands button {
+  box-sizing: border-box;
+  min-width: min(80px, 100%);
+  max-width: 100%;
+  min-height: 32px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 0;
+  color: light-dark(#475569, #cbd5e1);
+  background: light-dark(#f4f6f8, #293545);
+  font: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.bands button:hover {
+  background: light-dark(#e9f2fb, #354a63);
+}
+.bands button[aria-pressed="true"] {
+  color: light-dark(#0369b7, #91d6ff);
+  background: light-dark(#def1ff, #154366);
+  font-weight: 600;
+}
+@media (pointer: coarse) {
+  .bands { gap: 8px; }
+  .bands button { min-height: 44px; }
+}
 .list,
 .row {
   min-width: 0;

@@ -2,6 +2,7 @@ import { createRecordId } from "../../shared/records/createRecordId";
 import { useState } from "react";
 import { localDay, calendarDays, shiftDay } from "./dates";
 import { Panel, type EditableProps } from "../../shared/records/Panel";
+import { useRecordScopeKey } from "../../shared/records/useRecordScopeKey";
 
 export interface ScheduleCalendarItem {
   id: string;
@@ -14,6 +15,10 @@ export interface ScheduleCalendarProps extends EditableProps<ScheduleCalendarIte
   conflict?: boolean;
 }
 export function ScheduleCalendar(props: ScheduleCalendarProps) {
+  return <ScheduleCalendarView key={useRecordScopeKey(props)} {...props} />;
+}
+
+function ScheduleCalendarView(props: ScheduleCalendarProps) {
   const { view = "月", conflict = true, emptyText = "暂无日程，可以添加第一项安排" } = props;
   const [day, pick] = useState(() => localDay(new Date()));
   const [mode, setMode] = useState({ preset: view, active: String(view) });

@@ -1,6 +1,11 @@
 import { createRecordId } from "../../shared/records/createRecordId";
 import { useState } from "react";
 import { Panel, type EditableProps } from "../../shared/records/Panel";
+import { useRecordScopeKey } from "../../shared/records/useRecordScopeKey";
+import styles from "./Favorites.module.css";
+import { Library, type FavoriteLibraryProps } from "./Library";
+
+export type { FavoriteLibraryProps } from "./Library";
 
 export interface FavoritesItem {
   id: string;
@@ -11,7 +16,15 @@ export interface FavoritesProps extends EditableProps<FavoritesItem> {
   batch?: boolean;
   groupName?: string;
 }
-export function Favorites(props: FavoritesProps) {
+export function Favorites(props: FavoritesProps | FavoriteLibraryProps) {
+  return "library" in props ? <Library {...props} /> : <LegacyFavorites {...props} />;
+}
+
+function LegacyFavorites(props: FavoritesProps) {
+  return <LegacyFavoritesView key={useRecordScopeKey(props)} {...props} />;
+}
+
+function LegacyFavoritesView(props: FavoritesProps) {
   const {
     batch = true,
     groupName = "默认收藏",
@@ -40,7 +53,7 @@ export function Favorites(props: FavoritesProps) {
         }
         return (
           <>
-            <div className="rc-row">
+            <div className={`rc-row ${styles.fields}`}>
               <input placeholder="收藏名称" value={name} onChange={(e) => input(e.target.value)} />
               <input
                 placeholder={groupName}
@@ -63,8 +76,8 @@ export function Favorites(props: FavoritesProps) {
               </button>
             </div>
             {!!rows.length && (
-              <div className="rc-row">
-                <input placeholder="搜索收藏" value={query} onChange={(e) => search(e.target.value)} />
+              <div className={`rc-row ${styles.fields}`}>
+                <input aria-label="搜索收藏" placeholder="搜索收藏" value={query} onChange={(e) => search(e.target.value)} />
                 <select aria-label="筛选分组" value={filter} onChange={(e) => pick(e.target.value)}>
                   <option value="">全部分组</option>
                   {[...new Set(rows.map((r) => r.group))].map((g) => (

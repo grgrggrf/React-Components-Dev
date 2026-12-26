@@ -1,3 +1,6 @@
+import { WorkbenchText } from "../../components/WorkbenchLanguage/text";
+import { PresetButton } from "../../components/WorkbenchPresets/PresetButton";
+import { usePresetState } from "../../components/WorkbenchPresets/PresetScope";
 import { useRequest } from "../../shared/network/context";
 import { useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -18,28 +21,28 @@ const panel = "min-w-0 rounded-[var(--app-radius)] border border-app-border bg-a
 /** 搜索参数、Mock 请求和结果列表属于页面，组件只接收配置与事件。 */
 export default function SearchShowcase() {
   const { token } = theme.useToken();
-  const [variant, setVariant] = useState<SearchVariant>("suggest");
-  const [value, setValue] = useState("");
-  const [placeholder, setPlaceholder] = useState("输入 xg、xigua 或 watermelon");
-  const [size, setSize] = useState<SearchInputProps["size"]>("middle");
-  const [customColor, setColor] = useState<string>();
+  const [variant, setVariant] = usePresetState<SearchVariant>("variant", "suggest");
+  const [value, setValue] = usePresetState("value", "");
+  const [placeholder, setPlaceholder] = usePresetState("placeholder", "输入 xg、xigua 或 watermelon");
+  const [size, setSize] = usePresetState<SearchInputProps["size"]>("size", "middle");
+  const [customColor, setColor] = usePresetState<string | undefined>("customColor", undefined);
   const color = customColor ?? token.colorPrimary;
-  const [allowClear, setAllowClear] = useState(true);
-  const [showIcon, setShowIcon] = useState(true);
-  const [showButton, setShowButton] = useState(false);
-  const [iconPosition, setIconPosition] = useState<"left" | "right">("left");
-  const [buttonPosition, setButtonPosition] = useState<"left" | "right">("right");
-  const [buttonText, setButtonText] = useState("搜索");
-  const [disabled, setDisabled] = useState(false);
-  const [enableShortcut, setEnableShortcut] = useState(false);
-  const [shortcutBackgroundColor, setShortcutBackgroundColor] = useState<string>();
-  const [shortcutTextColor, setShortcutTextColor] = useState<string>();
+  const [allowClear, setAllowClear] = usePresetState("allowClear", true);
+  const [showIcon, setShowIcon] = usePresetState("showIcon", true);
+  const [showButton, setShowButton] = usePresetState("showButton", false);
+  const [iconPosition, setIconPosition] = usePresetState<"left" | "right">("iconPosition", "left");
+  const [buttonPosition, setButtonPosition] = usePresetState<"left" | "right">("buttonPosition", "right");
+  const [buttonText, setButtonText] = usePresetState("buttonText", "搜索");
+  const [disabled, setDisabled] = usePresetState("disabled", false);
+  const [enableShortcut, setEnableShortcut] = usePresetState("enableShortcut", false);
+  const [shortcutBackgroundColor, setShortcutBackgroundColor] = usePresetState<string | undefined>("shortcutBackgroundColor", undefined);
+  const [shortcutTextColor, setShortcutTextColor] = usePresetState<string | undefined>("shortcutTextColor", undefined);
   const [device, setDevice] = useState<keyof typeof devices>("电脑");
   const [examples, setExamples] = useState<Partial<Record<SearchVariant, string>>>({});
   const [suggestionValue, setSuggestionValue] = useState("");
   const [feedback, setFeedback] = useState({ code: "", text: "" });
   const codeRef = useRef<HTMLElement>(null);
-  const [empty, setEmpty] = useState(false);
+  const [empty, setEmpty] = usePresetState("empty", false);
   const run = useRequest();
   const request = useMutation({ networkMode:"always", mutationFn: (keyword:string) => run("搜索", () => mockSearch(keyword, empty), {read:true}) });
   const suggestions = empty ? [] : getSearchSuggestions(value);
@@ -74,11 +77,11 @@ export default function SearchShowcase() {
     }
   }
   return <div className="mx-auto max-w-7xl space-y-6 p-3 text-app-text sm:p-6">
-    <h1 className="text-2xl font-semibold sm:text-3xl">搜索框</h1>
+    <h1 className="text-2xl font-semibold sm:text-3xl"><WorkbenchText>搜索框</WorkbenchText></h1>
     <div className="grid gap-4 md:grid-cols-2">
       {variants.map(option => <section key={option.value} className={panel}>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold">{option.label}</h2><Button size="small" onClick={() => choose(option.value)}>使用此样式</Button>
+          <h2 className="font-semibold">{option.label}</h2><Button size="small" onClick={() => choose(option.value)}><WorkbenchText>使用此样式</WorkbenchText></Button>
         </div>
         <SearchInput variant={option.value}
           {...(option.value === "suggest" ? {
@@ -97,7 +100,7 @@ export default function SearchShowcase() {
     </div>
     <section className={panel}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">实时预览</h2>
+        <h2 className="text-lg font-semibold"><WorkbenchText>实时预览</WorkbenchText></h2>
         <label className="flex items-center gap-2">模拟空数据源
           <Switch aria-label="模拟空数据源" checked={empty} onChange={checked => {
             request.reset();
@@ -123,7 +126,7 @@ export default function SearchShowcase() {
       </div>
     </section>
     <section className={panel}>
-      <h2 className="mb-4 text-lg font-semibold">参数设置</h2>
+      <h2 className="mb-4 text-lg font-semibold"><WorkbenchText>参数设置</WorkbenchText></h2>
       <ResponsiveTabs items={[
         { key: "appearance", label: "外观与文字", children: <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 [&_label]:grid [&_label]:gap-2 [&_label]:text-sm">
           <label>样式<DropdownSelect appearance="theme" className="contents" value={variant} options={variants}
@@ -153,7 +156,15 @@ export default function SearchShowcase() {
       ]} />
     </section>
     <section className={panel}>
-      <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">直接用在你的项目里</h2><Button type="primary" onClick={copy}>复制代码</Button></div>
+      <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold"><WorkbenchText>直接用在你的项目里</WorkbenchText></h2>
+        <PresetButton code={code} summary={placeholder}
+          params={{
+            variant, value, placeholder, size, customColor, allowClear, showIcon, showButton,
+            iconPosition, buttonPosition, buttonText, disabled, enableShortcut, shortcutBackgroundColor,
+            shortcutTextColor, empty,
+          }}>
+          <Button type="primary" onClick={copy}><WorkbenchText>复制代码</WorkbenchText></Button>
+        </PresetButton></div>
       <p role="status" className="mt-2 text-sm">{feedback.code === code && feedback.text}</p>
       <pre className="mt-3 max-h-96 overflow-auto rounded-lg bg-app-page p-4 text-xs leading-6"><code ref={codeRef}>{code}</code></pre>
     </section>

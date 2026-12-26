@@ -1,0 +1,25 @@
+.pair,.trigger,.between,.overview {display:flex;align-items:center;gap:8px}
+.pair {flex-wrap:wrap;min-width:0;max-width:100%}
+.pair>button {flex:auto;justify-content:center}
+.related {display:grid;min-width:0;max-width:14em;color:var(--app-primary);font-size:12px;cursor:pointer;text-align:center}
+.related span {color:var(--app-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.related:hover {text-decoration:underline}
+.gold {color:light-dark(#c17a03,#ffcb4b)}
+.trigger {border:1px solid var(--app-border);background:var(--app-surface);border-radius:8px;padding:0 11px;cursor:pointer;min-height:40px;font-size:14px}
+.trigger[aria-expanded=true],.trigger:hover {color:var(--app-primary);background:var(--app-selected)}
+.trigger small {border-radius:99px;background:var(--app-page);min-width:20px;padding:1px 5px}
+.workspace {display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:16px}
+.workspace:has(>.shelf){grid-template-columns:minmax(0,1fr) 352px}
+.shelf {position:sticky;top:12px;max-height:calc(100dvh - 24px);overflow:auto;border-radius:var(--app-radius);padding:15px;background:var(--app-surface);border:1px solid var(--app-border)}
+.between {justify-content:space-between;margin-bottom:8px}
+.form {display:grid;gap:14px;margin-block:18px;grid-template-columns:minmax(0,1fr)}
+.form label {display:grid;gap:6px}
+.form small {color:var(--app-secondary)}
+.overview {padding:12px;border-radius:12px;gap:16px;background:var(--app-page);overflow-wrap:anywhere}
+.diff details {margin-top:10px;overflow-wrap:anywhere}
+.diff summary {cursor:pointer}
+.diff details>div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.diff pre {white-space:pre-wrap;overflow-wrap:anywhere;background:var(--app-page);border-radius:8px;padding:8px;font-size:12px;max-height:220px;overflow:auto}
+@media(max-width:1220px){.trigger>span:nth-child(2){display:none}}
+@media(max-width:560px){.trigger{padding:0 8px;gap:4px;min-width:44px;justify-content:center}.trigger small{display:none}}
+@media(pointer:coarse){.pair>button,.trigger{min-height:44px}}

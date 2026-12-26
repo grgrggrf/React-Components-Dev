@@ -1,3 +1,6 @@
+import { useWorkbenchText } from "./WorkbenchLanguage/text";
+import { PresetButton } from "./WorkbenchPresets/PresetButton";
+import { usePresetState } from "./WorkbenchPresets/PresetScope";
 import { useCallback, useState, type ReactNode } from "react";
 import { Button, Switch, Input, Select, InputNumber } from "antd";
 import { copyText } from "../utils/copyText/copyText";
@@ -23,13 +26,14 @@ export function Studio<T, const C extends Record<string, string | number | boole
   controls,
   render,
 }: StudioProps<T, C>) {
+  const t = useWorkbenchText();
   const [guide, setGuide] = useState("");
-  const [sample, setSample] = useState(items);
-  const [options, setOptions] = useState<C>(defaults);
-  const [empty, setEmpty] = useState(false);
-  const [message, setMessage] = useState(emptyText);
-  const [accent, setAccent] = useState("#087775");
-  const [compact, setCompact] = useState(false);
+  const [sample, setSample] = usePresetState("sample", items);
+  const [options, setOptions] = usePresetState<C>("options", defaults);
+  const [empty, setEmpty] = usePresetState("empty", false);
+  const [message, setMessage] = usePresetState("message", emptyText);
+  const [accent, setAccent] = usePresetState("accent", "#087775");
+  const [compact, setCompact] = usePresetState("compact", false);
   const [result, setResult] = useState("");
   const [revision, setRevision] = useState(0);
   const load = useCallback(async () => (empty ? [] : sample), [empty, sample]);
@@ -52,21 +56,21 @@ export function Studio<T, const C extends Record<string, string | number | boole
     >
       <section className="min-w-0 rounded-2xl border border-app-border bg-app-surface p-3 sm:p-6">
         <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-xl font-semibold">{title}</h1>
-          <Button onClick={() => setRevision((n) => n + 1)}>重新加载示例</Button>
+          <h1 className="text-xl font-semibold">{t(title)}</h1>
+          <Button onClick={() => setRevision((n) => n + 1)}>{t("重新加载示例")}</Button>
         </header>
         <div data-preview key={String(empty) + revision}>
           {render({ ...config, load })}
         </div>
       </section>
       <aside className="grid min-w-0 content-start gap-4 rounded-2xl border border-app-border bg-app-surface p-4">
-        <h2 className="font-semibold">预览与参数</h2>
+        <h2 className="font-semibold">{t("预览与参数")}</h2>
         <label className="flex items-center justify-between gap-2">
-          模拟空数据
-          <Switch aria-label="模拟空数据" checked={empty} onChange={setEmpty} />
+          {t("模拟空数据")}
+          <Switch aria-label={t("模拟空数据")} checked={empty} onChange={setEmpty} />
         </label>
         <label className={inputClass}>
-          空数据提示
+          {t("空数据提示")}
           <Input value={message} onChange={(e) => setMessage(e.target.value)} />
         </label>
         {controls.map(({ key, label, choices }) => {
@@ -76,16 +80,16 @@ export function Studio<T, const C extends Record<string, string | number | boole
           }
           return (
             <label key={key} className={inputClass}>
-              {label}
+              {t(label)}
               {choices ? (
                 <Select
-                  aria-label={label}
+                  aria-label={t(label)}
                   value={String(value)}
-                  options={choices.map((value) => ({ value }))}
+                  options={choices.map((value) => ({ value, label: t(value) }))}
                   onChange={change}
                 />
               ) : typeof value === "boolean" ? (
-                <Switch aria-label={label} className="justify-self-start" checked={value} onChange={change} />
+                <Switch aria-label={t(label)} className="justify-self-start" checked={value} onChange={change} />
               ) : typeof value === "number" ? (
                 <InputNumber<number>
                   min={1}
@@ -103,15 +107,15 @@ export function Studio<T, const C extends Record<string, string | number | boole
           );
         })}
         <label className="flex items-center justify-between">
-          紧凑布局
+          {t("紧凑布局")}
           <Switch checked={compact} onChange={setCompact} />
         </label>
         <label className="flex items-center justify-between">
-          强调色
+          {t("强调色")}
           <input type="color" value={accent} onChange={(e) => setAccent(e.target.value)} />
         </label>
         <details>
-          <summary className="cursor-pointer">编辑示例数据</summary>
+          <summary className="cursor-pointer">{t("编辑示例数据")}</summary>
           {sample.map((row, index) => (
             <fieldset key={index} className="my-2 grid min-w-0 gap-2 rounded-lg border border-app-border p-2">
               <legend>第 {index + 1} 项</legend>
@@ -142,15 +146,18 @@ export function Studio<T, const C extends Record<string, string | number | boole
             </fieldset>
           ))}
         </details>
-        <Button
-          type="primary"
-          onClick={async () =>
-            setResult((await copyText(snippet)) ? "已复制" : "复制失败，请展开代码手动复制")
-          }
-        >
-          复制组件
-        </Button>
-        {result && <span role="status">{result}</span>}
+        <PresetButton code={snippet} group={name} title={name === "Favorites" ? "基础列表" : undefined}
+          params={{ sample, options, empty, message, accent, compact, legacy: true }}>
+          <Button
+            type="primary"
+            onClick={async () =>
+              setResult((await copyText(snippet)) ? "已复制" : "复制失败，请展开代码手动复制")
+            }
+          >
+            {t("复制组件")}
+          </Button>
+        </PresetButton>
+        {result && <span role="status">{t(result)}</span>}
         <details
           onToggle={async (event) => {
             if (!event.currentTarget.open || guide) return;
@@ -162,7 +169,7 @@ export function Studio<T, const C extends Record<string, string | number | boole
             }
           }}
         >
-          <summary className="cursor-pointer font-medium">组件开发指南</summary>
+          <summary className="cursor-pointer font-medium">{t("组件开发指南")}</summary>
           <p className="my-2 text-sm">
             复制内容使用当前初始数据。接入业务时可用 load(signal) 替换 items，调试面板无需迁移。
           </p>
@@ -170,7 +177,7 @@ export function Studio<T, const C extends Record<string, string | number | boole
         </details>
       </aside>
       <details className="min-w-0 rounded-xl border border-app-border bg-app-surface p-4 xl:col-span-2">
-        <summary className="cursor-pointer">直接用在你的项目里 · TSX</summary>
+        <summary className="cursor-pointer">{t("直接用在你的项目里 · TSX")}</summary>
         <pre className="mt-3 max-h-96 overflow-auto text-sm">{snippet}</pre>
       </details>
     </main>

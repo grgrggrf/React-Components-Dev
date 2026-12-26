@@ -53,14 +53,21 @@ export const members: CommentUser[] = [
   { id: "9001", name: "管理员", role: "admin" },
   { id: "9002", name: "超级管理员", role: "superadmin" },
 ];
+export const profilePeople = [
+  ...members.map(({ id, name }) => ({ id, name })),
+  ...["陈川", "阿禾", "松间", "小牧", "陆洲", "郁青"].map((name, i) => ({ id: String(1003 + i), name })),
+];
 export function copyCode(
   settings: Settings,
   viewer: CommentUser | null,
   mock: CommentMockOptions,
   loginUrl: string,
   loginMember = members[0],
+  showProfiles = false,
 ) {
   const localLogin = !viewer && !loginUrl.trim();
+  const viewerId = localLogin ? 'session === "member" ? ' + JSON.stringify(loginMember.id) + ' : null'
+    : JSON.stringify(viewer?.id ?? null);
   const loginProps = localLogin
     ? 'viewer={session === "member" ? ' +
       JSON.stringify(loginMember) +
@@ -72,16 +79,21 @@ export function copyCode(
         ? " loginUrl={" + JSON.stringify(loginUrl.trim()) + "}"
         : "");
   return [
-    'import { useState } from "react";',
+    showProfiles ? 'import { useState, useMemo } from "react";' : 'import { useState } from "react";',
+    ...(showProfiles ? ['import { UserProfileCard, createProfileMock } from "./uiComponents/UserProfileCard";'] : []),
     'import { CommentSection, createCommentMockSource } from "./uiComponents/CommentSection";',
     "",
     "export default function Example() {",
     "  const [source] = useState(() => createCommentMockSource(" +
       JSON.stringify(mock) +
       "));",
+    ...(localLogin ? ['  const [session, setSession] = useState("guest");'] : []),
+    ...(showProfiles ? [
+      "  const viewerId = " + viewerId + ";",
+      "  const profiles = useMemo(() => createProfileMock({ viewerId, members: " + JSON.stringify(profilePeople) + " }), [viewerId]);",
+    ] : []),
     ...(localLogin
       ? [
-          '  const [session, setSession] = useState("guest");',
           '  if (session === "login") return <section aria-label="账号登录">',
           "    <h2>账号登录</h2>",
           '    <button onClick={() => setSession("member")}>模拟登录并返回评论区</button>',
@@ -91,6 +103,7 @@ export function copyCode(
       : []),
     "  return <CommentSection source={source} " +
       loginProps +
+      (showProfiles ? '\n    renderIdentity={(user, identity) => <UserProfileCard userId={user.id} source={profiles} trigger={identity} triggerLabel={"查看" + user.name + "的个人信息"} />}\n   ' : "") +
       " {..." +
       JSON.stringify(settings, null, 2) +
       "} />;",

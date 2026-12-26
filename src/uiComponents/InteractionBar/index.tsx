@@ -2,6 +2,7 @@ import { useState } from "react";
 import { copyText } from "../../utils/copyText/copyText";
 import { resolveHttpUrl } from "../../utils/resolveHttpUrl/resolveHttpUrl";
 import { Panel, type EditableProps } from "../../shared/records/Panel";
+import { useRecordScopeKey } from "../../shared/records/useRecordScopeKey";
 
 export interface InteractionBarItem {
   likes: number;
@@ -17,6 +18,10 @@ export interface InteractionBarProps extends EditableProps<InteractionBarItem> {
   counts?: boolean;
 }
 export function InteractionBar(props: InteractionBarProps) {
+  return <InteractionBarView key={useRecordScopeKey(props)} {...props} />;
+}
+
+function InteractionBarView(props: InteractionBarProps) {
   const { share = true, link = "", counts = true, emptyText = "暂无互动，来留下第一份喜欢吧！" } = props;
   const [notice, set] = useState("");
   return (

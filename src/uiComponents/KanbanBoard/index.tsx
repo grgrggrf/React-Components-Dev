@@ -3,6 +3,7 @@ import { DragDropProvider, useDraggable, useDroppable } from "@dnd-kit/react";
 import { useState, type ReactNode } from "react";
 import { moveTask } from "./move";
 import { Panel, type EditableProps } from "../../shared/records/Panel";
+import { useRecordScopeKey } from "../../shared/records/useRecordScopeKey";
 function Column({ name, children }: { name: string; children: ReactNode }) {
   const { ref, isDropTarget } = useDroppable({ id: "col:" + name });
   return (
@@ -39,6 +40,10 @@ export interface KanbanBoardProps extends EditableProps<KanbanBoardItem> {
   add?: boolean;
 }
 export function KanbanBoard(props: KanbanBoardProps) {
+  return <KanbanBoardView key={useRecordScopeKey(props)} {...props} />;
+}
+
+function KanbanBoardView(props: KanbanBoardProps) {
   const { columns = "待处理,进行中,已完成", add = true, emptyText = "暂无任务，创建第一个任务吧！" } = props;
   const [title, input] = useState("");
   return (

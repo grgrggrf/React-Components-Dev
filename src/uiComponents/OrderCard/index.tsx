@@ -1,6 +1,7 @@
 import { formatCurrency } from "../../utils/formatCurrency/formatCurrency";
 import { useState } from "react";
 import { Panel, type EditableProps } from "../../shared/records/Panel";
+import { useRecordScopeKey } from "../../shared/records/useRecordScopeKey";
 
 export interface OrderCardItem {
   id: string;
@@ -14,6 +15,10 @@ export interface OrderCardProps extends EditableProps<OrderCardItem> {
   onView?: (order: OrderCardItem) => void;
 }
 export function OrderCard(props: OrderCardProps) {
+  return <OrderCardView key={useRecordScopeKey(props)} {...props} />;
+}
+
+function OrderCardView(props: OrderCardProps) {
   const { tracking = true, actions = true, emptyText = "暂时没有相关订单" } = props;
   const [detail, set] = useState("");
   return (

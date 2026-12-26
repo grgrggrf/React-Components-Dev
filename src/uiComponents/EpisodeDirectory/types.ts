@@ -53,6 +53,8 @@ export interface EpisodeSettings {
   batchUnit?: "items" | "pages";
   batchPages?: number;
   bandSize?: number;
+  /** 是否使用按 bandSize 分组的区间标签，默认开启。关闭后恢复原有的整目录分页/懒加载。 */
+  showBandTabs?: boolean;
   columns?: number;
   /** 单个条目的目标宽度（px），省略时均分可用宽度。 */
   itemWidth?: number;

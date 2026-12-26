@@ -1,3 +1,6 @@
+import { WorkbenchText } from "../../components/WorkbenchLanguage/text";
+import { PresetButton } from "../../components/WorkbenchPresets/PresetButton";
+import { usePresetState } from "../../components/WorkbenchPresets/PresetScope";
 import { useId, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Button, Input, Switch } from "antd";
@@ -25,6 +28,7 @@ import { copyText } from "../../utils/copyText/copyText";
 import { delay } from "../../utils/delay/delay";
 import { EpisodeLoadingFeedback } from "../../uiComponents/EpisodeDirectory/EpisodeLoadingFeedback";
 import { useEpisodeGrid } from "../../uiComponents/EpisodeDirectory/useEpisodeGrid";
+import { defaultBandSize } from "../../uiComponents/EpisodeDirectory/bands";
 import { createEpisodeSource } from "./demoSource";
 import sourceCode from "./demoSource.ts?raw";
 
@@ -39,7 +43,8 @@ const defaults = {
   pageSize: 100,
   batchUnit: "items",
   batchPages: 1,
-  bandSize: 100,
+  bandSize: defaultBandSize,
+  showBandTabs: true,
   columns: 6,
   maxHeight: 335,
   showSort: true,
@@ -145,7 +150,7 @@ function Color({ label, value, change }: { label: string; value: string; change:
     </div>
   );
 }
-const allSizes = [0, 12, 24, 99, 100, 240, 12000];
+const allSizes = [0, 12, 24, 99, 100, 240, 750, 12000];
 function LoadingPreview({ config, indicator }: { config: Config; indicator: EpisodeLoadingIndicator }) {
   const { container, columns, columnWidth, rowHeight } = useEpisodeGrid({
     ...config,
@@ -210,15 +215,17 @@ function snippet(
 }
 
 export default function EpisodeDirectoryShowcase() {
-  const [config, setConfig] = useState<Config>(defaults),
-    [total, setTotal] = useState(240),
-    [order, setOrder] = useState<EpisodeOrder>("asc");
-  const [selected, setSelected] = useState(4),
-    [initial, setInitial] = useState(0);
-  const [badges, setBadges] = useState(defaultEpisodeBadges),
-    [editing, setEditing] = useState("free"),
+  const [savedConfig, setConfig] = usePresetState<Config>("config", defaults),
+    [total, setTotal] = usePresetState("total", 240),
+    [order, setOrder] = usePresetState<EpisodeOrder>("order", "asc");
+  // 老收藏只有区间跨度，恢复时保留原有的下拉定位与整目录分页。
+  const config = savedConfig.showBandTabs === undefined ? { ...savedConfig, showBandTabs: false } : savedConfig;
+  const [selected, setSelected] = usePresetState("selected", 4),
+    [initial, setInitial] = usePresetState("initial", 0);
+  const [badges, setBadges] = usePresetState("badges", defaultEpisodeBadges),
+    [editing, setEditing] = usePresetState("editing", "free"),
     [newLabel, setNewLabel] = useState("");
-  const [overrides, setOverrides] = useState<Record<EpisodeMedia, BadgeMap>>({
+  const [overrides, setOverrides] = usePresetState<Record<EpisodeMedia, BadgeMap>>("overrides", {
     video: {},
     comic: {},
     novel: {},
@@ -246,7 +253,7 @@ export default function EpisodeDirectoryShowcase() {
   const current = Math.min(total, selected),
     isLong = config.layout === "long" || (config.layout === "auto" && total >= config.longThreshold);
   const indicatorKey: IndicatorKey = config.loading === "lazy" ? "lazyIndicator" : "pageIndicator";
-  const [iconDrafts, setIconDrafts] = useState<Record<IndicatorKey, LoadingIconDraft>>({
+  const [iconDrafts, setIconDrafts] = usePresetState<Record<IndicatorKey, LoadingIconDraft>>("iconDrafts", {
     pageIndicator: defaultLoadingIcon,
     lazyIndicator: defaultLoadingIcon,
   });
@@ -344,7 +351,7 @@ export default function EpisodeDirectoryShowcase() {
   return (
     <main className="mx-auto grid max-w-6xl gap-4 text-app-text">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">选集工作台</h1>
+        <h1 className="text-2xl font-semibold"><WorkbenchText>选集工作台</WorkbenchText></h1>
         <div className="flex flex-wrap items-center gap-2">
           <span>示例规模</span>
           <DropdownSelect
@@ -359,9 +366,12 @@ export default function EpisodeDirectoryShowcase() {
               if (v !== undefined) scale(v);
             }}
           />
-          <Button type="primary" onClick={copy}>
-            复制组件
-          </Button>
+          <PresetButton code={code} summary={media + " · " + total + " " + unit}
+            params={{ config, total, order, selected, initial, badges, editing, overrides, iconDrafts }}>
+            <Button type="primary" onClick={copy}>
+              <WorkbenchText>复制组件</WorkbenchText>
+            </Button>
+          </PresetButton>
         </div>
       </header>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
@@ -375,7 +385,7 @@ export default function EpisodeDirectoryShowcase() {
           onSelect={(_, n) => setSelected(n)}
         />
         <aside className="grid min-w-0 gap-3 rounded-xl border border-app-border bg-app-surface p-4 text-sm">
-          <h2 className="font-semibold">可选参数</h2>
+          <h2 className="font-semibold"><WorkbenchText>可选参数</WorkbenchText></h2>
           <label className="grid gap-1">
             作品名称
             <Input value={config.title} onChange={(e) => patch("title", e.target.value)} />
@@ -407,6 +417,20 @@ export default function EpisodeDirectoryShowcase() {
           <small>
             共 {total.toLocaleString()} {unit} · {isLong ? "长目录" : "常规选集"}
           </small>
+          <Group label="分集标签" open>
+            <Toggle label="显示分集标签" value={config.showBandTabs} change={(v) => patch("showBandTabs", v)} />
+            <Quantity
+              label={config.showBandTabs ? "每组" + unit + "数" : "每个区间条数"}
+              max={50000}
+              value={config.bandSize}
+              onCommit={(v) => patch("bandSize", v)}
+            />
+            <small className="text-app-secondary">
+              {!config.showBandTabs ? "长目录使用区间下拉框，分页和懒加载覆盖整个目录。"
+                : total <= config.bandSize ? "只有一组或目录为空时，自动隐藏标签。"
+                : "共 " + Math.ceil(total / config.bandSize) + " 组，分页和懒加载仅在当前组内生效。"}
+            </small>
+          </Group>
           <Group label="分页与懒加载" open>
             <Choice
               label="加载形式"
@@ -691,7 +715,7 @@ export default function EpisodeDirectoryShowcase() {
               change={(v) => patch("showLocate", v)}
             />
           </Group>
-          <Group label="区间与网格">
+          <Group label="网格与尺寸">
             <div className="grid grid-cols-2 gap-2">
               <Quantity
                 label="单项宽度（px）"
@@ -712,12 +736,6 @@ export default function EpisodeDirectoryShowcase() {
                 onClear={() => patch("itemHeight", undefined)}
               />
             </div>
-            <Quantity
-              label="每个区间条数"
-              max={5000}
-              value={config.bandSize}
-              onCommit={(v) => patch("bandSize", v)}
-            />
             <Quantity
               label="视频网格最多列数"
               max={12}

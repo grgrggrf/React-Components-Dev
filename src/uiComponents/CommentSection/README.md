@@ -1,5 +1,18 @@
 # CommentSection 评论区
 
+在工作台 `/comments` 可开关「点击头像或昵称查看个人信息」。可选的 `renderIdentity(user, identity)` 为每条评论和回复提供作者入口，`identity` 包含原昵称和按配置显示的头像。省略时保留原有展示，无需依赖名片。开启后复制示例会同时导入 [UserProfileCard](../UserProfileCard/README.md)。评论与个人信息使用各自的数据源，使用真实账号时两者都要替换，并在切换登录身份时重建资料源。历史评论中的昵称保留发布时快照。
+
+```tsx
+<CommentSection
+  source={comments}
+  viewer={viewer}
+  renderIdentity={(user, identity) => (
+    <UserProfileCard userId={user.id} source={profiles} trigger={identity}
+      triggerLabel={`查看${user.name}的个人信息`} />
+  )}
+/>
+```
+
 从 `uiComponents/CommentSection` 导入。组件只依赖 React、TanStack Query、Ant Design 图标和项目的图片压缩工具（`src/utils/compressImage`，使用 browser-image-compression）。样式随组件导入。支持独立 React 入口，不需要工作台、路由、主题 Provider 或外部 QueryClientProvider。迁移源码到另一仓库时一并复制图片工具并保留相对目录。
 
 ```tsx

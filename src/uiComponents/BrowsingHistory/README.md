@@ -1,10 +1,12 @@
 # 浏览历史
 
+**2026-12-21 脱离 `pages` 独立使用测试通过。** 详见[验收范围与复测命令](../component-copy-audit.md)。
+
 `BrowsingHistory` 展示和管理站内访问记录。`useRecordPageVisit` 在站点路由布局里采集访问。二者共用同一个存储实例，可以分别挂载。组件使用自己的样式、查询缓存和已安装的 Ant Design 控件，可直接从 `uiComponents/BrowsingHistory` 引入。
 
 ## 接入页面
 
-单独迁移组件时，保留 `src/utils/` 下的 `getPageRange`、`formatDuration`、`resolveHttpUrl`、`clampFinite` 和 `clamp` 目录。片长按累计分钟显示，历史链接仅允许同源页面。依赖安装见[工具迁移指南](../../utils/MIGRATION.md)。
+单独迁移组件时，保留 `src/shared/network/context.ts` 以及 `src/utils/` 下的 `network`、`delay`、`getPageRange`、`formatDuration`、`resolveHttpUrl`、`clampFinite` 和 `clamp` 目录。使用 React、Ant Design、`@ant-design/icons`、TanStack Query、`es-toolkit` 和 CSS Modules。组件自带查询客户端，工作台复制的路由示例还需在 React Router 下使用。片长按累计分钟显示，历史链接仅允许同源页面。依赖安装见[工具迁移指南](../../utils/MIGRATION.md)。
 
 下面以 React Router 为例。将 `SiteLayout` 挂为父路由，将 `HistoryPage` 挂在子路由 `/history`。每个需要记录的路由在 `handle.history` 提供标题和类型，业务页面也可以直接调用 `store.record(visit)`。
 

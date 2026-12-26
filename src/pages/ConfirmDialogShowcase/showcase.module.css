@@ -1,0 +1,37 @@
+.scenes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 172px), 1fr)); gap: 8px; }
+.scenes button {
+  display: flex; gap: 8px; align-items: center; padding: 10px; font-size: 13px;
+  border: 1px solid var(--app-border); border-radius: 10px; cursor: pointer; min-height: 42px;
+}
+.scenes button:is(:hover, [aria-pressed="true"]) {
+  color: var(--app-primary); background: var(--app-selected); border-color: var(--app-primary);
+}
+.scenes button:disabled { opacity: .65; cursor: not-allowed; }
+.device {
+  position: relative; isolation: isolate; margin: auto; max-width: 100%; min-height: 446px;
+  color: light-dark(#1b2d46, #e6efff); background: light-dark(#f2f6fc, #131c2e);
+  border: 1px solid var(--app-border); border-radius: 16px; overflow: hidden;
+}
+.surface { min-height: 446px; }
+.backdrop { padding: clamp(12px, 2vw, 28px); overflow-wrap: anywhere; }
+.backdrop[data-open="true"] { position: absolute; inset: 0; overflow: hidden; }
+.backdrop header { padding-block: 8px 20px; }
+.row {
+  display: flex; gap: 12px; align-items: center; padding: 18px; border-radius: 12px; margin-bottom: 10px;
+  background: light-dark(#fff, #233049); flex-wrap: wrap;
+}
+.row :is(small, p) { color: light-dark(#60728d, #adbeda); font-size: 13px; }
+.row small { margin-inline-start: auto; }
+.finished { display: grid; place-items: center; text-align: center; gap: 15px; margin: 30px auto; }
+.editable { border-radius: 4px; touch-action: manipulation; min-width: 0; }
+.editable[data-kind="icon"] { display: inline-grid; place-items: center; flex: none; vertical-align: middle; }
+.surface[data-enabled="true"] .editable:hover, .surface[data-pick="true"] .editable {
+  outline: 1px dashed #5595ff; outline-offset: 2px; cursor: text;
+  background: #669cff16; user-select: none;
+}
+.surface .editable[data-kind="icon"]:hover, .surface[data-pick="true"] .editable:hover { cursor: pointer; }
+@media (max-width: 620px) {
+  .scenes { display: flex; overflow-x: auto; padding: 2px 1px 8px; scroll-snap-type: x proximity; }
+  .scenes button { flex: none; scroll-snap-align: start; }
+  .surface, .device { min-height: 400px; }
+}

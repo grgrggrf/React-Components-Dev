@@ -53,7 +53,7 @@ export default function Orders() {
 
 要使用可编辑工作表，从 `./uiComponents/WorksheetTable` 导入 `WorksheetTable` 并使用同样的参数。双击可编辑单元格进入编辑，Enter 提交。两种入口分别加载自己的渲染器。它们使用 `src/shared/businessTable/` 中的字段、表单、筛选、分页和 Excel 逻辑。
 
-独立迁移时，复制所选组件目录、共享目录和以下 `src/utils/` 子目录。详见[工具迁移指南](../../utils/MIGRATION.md)。
+独立迁移时，复制所选组件目录、共享目录、[PDF 写入工具](../../shared/dataExport/pdf.ts)和以下 `src/utils/` 子目录。详见[工具迁移指南](../../utils/MIGRATION.md)。
 
 - 表格展示与偏好设置需要 `formatCurrency`、`getPageRange` 和 `readStoredJson`。
 - 附件与下载需要 `resolveHttpUrl`、`downloadBlob`、`prepareAttachmentForUpload`、`compressImage` 和 `compressVideo`。

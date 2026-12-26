@@ -1,5 +1,19 @@
 # UI 组件流向图与后端接入指南
 
+[营收分析 RevenueAnalytics](index.html#RevenueAnalytics) 在[调试页](../../src/pages/RevenueAnalyticsShowcase/RevenueAnalyticsShowcase.tsx)按部门和产品筛选，切换月度或季度、同比或环比，导出 Excel、PDF、PNG 和 CSV。见[数据口径与独立接入说明](../../src/uiComponents/RevenueAnalytics/README.md)。
+
+[二维码](index.html#QRCode) 在[调试页](../../src/pages/QRCodeShowcase/QRCodeShowcase.tsx)提供七个场景。可分别复制基础码、APP 下载与引导、登录与交易会话、视频与个人名片。详见[接入说明](../../src/uiComponents/QRCode/README.md)。
+
+[颜色库 ColorPalette](index.html#ColorPalette) 可在[颜色库调试页](../../src/pages/ColorPaletteShowcase/ColorPaletteShowcase.tsx)切换色板总览、色阶详情和组件内取色。[独立接入说明](../../src/uiComponents/ColorPalette/README.md)包含色值格式、剪贴板回退和图标预览插槽。
+
+[二次确认弹窗 ConfirmDialog](index.html#ConfirmDialog) 提供 13 个场景、5 种确认条件，以及断网、拒绝和超时核对模拟。在[调试页](../../src/pages/ConfirmDialogShowcase/ConfirmDialogShowcase.tsx)双击文字或图标即可修改。见[独立接入、操作编号与重试规则](../../src/uiComponents/ConfirmDialog/README.md)。
+
+**工作台方案收藏**　顶部「我的收藏」和各复制区的「收藏方案」保存调试参数与生成代码。接入新调试页时请查看[项目接入说明](../../src/components/WorkbenchPresets/README.md)和[通用方案列表](../../src/shared/presets/README.md)。复制业务组件时无需携带这两部分。下方的三个公开收藏组件服务于用户收藏作品，数据各自独立。
+
+在[收藏与收藏夹调试页](../../src/pages/FavoritesShowcase/FavoritesShowcase.tsx)切换「作品详情 · 收藏到」和「我的收藏」。[收藏按钮 FavoriteButton](index.html#FavoriteButton)、[收藏夹选择器 FavoritePicker](index.html#FavoritePicker) 和[收藏夹 Favorites](index.html#Favorites) 可分别使用，也可以由页面共享同一份数据。参见[空收藏夹、私密备注、接口与迁移说明](../../src/uiComponents/Favorites/README.md)。
+
+[个人信息卡 UserProfileCard](index.html#UserProfileCard) 支持本人编辑、字段隐私预览和点击头像查看名片。可在[个人信息卡调试页](../../src/pages/UserProfileCardShowcase/UserProfileCardShowcase.tsx)试用，也可在[评论区](index.html#CommentSection)通过 `renderIdentity` 组合。见[隐私裁剪与业务 API 接入](../../src/uiComponents/UserProfileCard/README.md)。
+
 [倒计时按钮 CountdownButton](index.html#CountdownButton) 支持开屏、视频片头和激励广告。可在[调试页](../../src/pages/CountdownButtonShowcase/CountdownButtonShowcase.tsx)切换场景，按[接入说明](../../src/uiComponents/CountdownButton/README.md)配置服务端计时和回执验证。
 
 查看[空数据模拟入口与预期表现](../../src/uiComponents/empty-states.md)，了解哪些参数可以直接复制，以及首次发布后如何从空状态切换到正常展示。
@@ -10,7 +24,7 @@
 
 **工作台入口**　每个调试页均可点击悬浮书本，在新标签页打开当前指南。多个组件共用路由时，可从标题下的「同页组件」切换。按钮能拖到内容区两侧的留白，避开可见的顶部导航和面包屑。目录占满屏幕时暂时隐藏，收起目录或向下滚动后恢复。点击 × 关闭，刷新工作台后恢复。业务组件参数区的内嵌说明仍可展开。
 
-**覆盖范围**　按[公共导出](../../src/uiComponents/index.ts)和[演示目录](../../src/routes/showcaseCatalog.tsx)整理，覆盖 52 个工作台页面。54 个组件目录共收录 60 个公开 UI 组件、1052 条顶层参数记录，另列 `useBubbleMessage` 的 9 个选项。共用和继承的参数按组件计数。两个工具页[图片压缩](index.html#compressImage)和[工具函数测试](index.html#UtilityFunctionTest)单独列出。
+**覆盖范围**　按[公共导出](../../src/uiComponents/index.ts)和[演示目录](../../src/routes/showcaseCatalog.tsx)整理，覆盖 57 个组件调试页。63 个组件目录共收录 72 个公开 UI 组件、1268 条顶层参数记录，另列 `useBubbleMessage` 的 9 个选项。共用和继承的参数按组件计数。另保留[图片压缩](index.html#compressImage)和[工具函数测试](index.html#UtilityFunctionTest)两个工具页的说明，工作台仅在对应页面文件存在时注册入口。
 
 **排查页面仍显示假数据时**，先看每张图的「当前数据从哪里来」。目录标签只标主要接入方式，同一个组件可以既有 HTTP 适配器又有 Mock。比如 [评论区](index.html#CommentSection/data) 省略 `source` 会回退到模拟数据，[登录表单](index.html#AuthForm/data) 关掉 `demoTools` 仍会使用原来的适配器，[配置式页面](index.html#LandingPage/data) 在编辑态始终读取 Mock。
 
@@ -18,12 +32,14 @@
 
 下面 22 个组件都已收录在离线指南中。点击组件名查看流程、参数与数据来源，点击「迁移说明」查看独立使用示例。各页的「模拟空数据」和网络故障设置用于演示。接入真实数据前请阅读[共享数据接入和异常处理](../../src/shared/records/README.md)。
 
+切换账号或业务对象时请同步更新 `scopeKey`，并保持同一对象的 `load` 引用稳定。10 个通过共享面板保存的组件支持按原请求编号取回正式记录。可在 [动态表单](index.html#DynamicForm) 打开「模拟账号与回执」，按[模拟步骤](../../src/shared/network/README.md#动态表单与共享记录面板)检查切换、回执丢失和读取恢复。收藏夹的共享面板参数仅用于基础列表。
+
 | 阶段 | 组件与说明 | 路由与调试源码 | 可模拟操作 |
 | --- | --- | --- | --- |
 | 1 | [文件上传 `FileUploader`](index.html#FileUploader) · [迁移说明](../../src/uiComponents/FileUploader/README.md) | [`/file-uploader`](../../src/pages/FileUploaderShowcase/FileUploaderShowcase.tsx) | 加载、上传 |
 | 1 | [图片查看器 `ImageViewer`](index.html#ImageViewer) · [迁移说明](../../src/uiComponents/ImageViewer/README.md) | [`/image-viewer`](../../src/pages/ImageViewerShowcase/ImageViewerShowcase.tsx) | 加载 |
 | 1 | [文件预览 `FilePreview`](index.html#FilePreview) · [迁移说明](../../src/uiComponents/FilePreview/README.md) | [`/file-preview`](../../src/pages/FilePreviewShowcase/FilePreviewShowcase.tsx) | 加载 |
-| 2 | [动态表单 `DynamicForm`](index.html#DynamicForm) · [迁移说明](../../src/uiComponents/DynamicForm/README.md) | [`/dynamic-form`](../../src/pages/DynamicFormShowcase/DynamicFormShowcase.tsx) | 加载、保存、核对 |
+| 2 | [动态表单 `DynamicForm`](index.html#DynamicForm) · [迁移说明](../../src/uiComponents/DynamicForm/README.md) | [`/dynamic-form`](../../src/pages/DynamicFormShowcase/DynamicFormShowcase.tsx) | 切换账号、加载、保存、核对、重新获取结果 |
 | 2 | [高级筛选器 `QueryBuilder`](index.html#QueryBuilder) · [迁移说明](../../src/uiComponents/QueryBuilder/README.md) | [`/query-builder`](../../src/pages/QueryBuilderShowcase/QueryBuilderShowcase.tsx) | 加载 |
 | 2 | [树形选择器 `TreePicker`](index.html#TreePicker) · [迁移说明](../../src/uiComponents/TreePicker/README.md) | [`/tree-picker`](../../src/pages/TreePickerShowcase/TreePickerShowcase.tsx) | 加载 |
 | 2 | [业务详情 `DetailView`](index.html#DetailView) · [迁移说明](../../src/uiComponents/DetailView/README.md) | [`/detail-view`](../../src/pages/DetailViewShowcase/DetailViewShowcase.tsx) | 加载 |
@@ -31,7 +47,7 @@
 | 3 | [通用图表 `DataChart`](index.html#DataChart) · [迁移说明](../../src/uiComponents/DataChart/README.md) | [`/data-chart`](../../src/pages/DataChartShowcase/DataChartShowcase.tsx) | 加载 |
 | 3 | [排名榜 `RankingList`](index.html#RankingList) · [迁移说明](../../src/uiComponents/RankingList/README.md) | [`/ranking-list`](../../src/pages/RankingListShowcase/RankingListShowcase.tsx) | 加载 |
 | 4 | [消息通知中心 `NotificationCenter`](index.html#NotificationCenter) · [迁移说明](../../src/uiComponents/NotificationCenter/README.md) | [`/notification-center`](../../src/pages/NotificationCenterShowcase/NotificationCenterShowcase.tsx) | 加载、保存、核对 |
-| 4 | [收藏夹 `Favorites`](index.html#Favorites) · [迁移说明](../../src/uiComponents/Favorites/README.md) | [`/favorites`](../../src/pages/FavoritesShowcase/FavoritesShowcase.tsx) | 加载、保存、核对 |
+| 4 | [收藏夹 `Favorites`](index.html#Favorites) · [收藏按钮](index.html#FavoriteButton) · [选择器](index.html#FavoritePicker) · [迁移说明](../../src/uiComponents/Favorites/README.md) | [`/favorites`](../../src/pages/FavoritesShowcase/FavoritesShowcase.tsx) | 加载、保存、核对、撤销 |
 | 4 | [互动操作栏 `InteractionBar`](index.html#InteractionBar) · [迁移说明](../../src/uiComponents/InteractionBar/README.md) | [`/interaction-bar`](../../src/pages/InteractionBarShowcase/InteractionBarShowcase.tsx) | 加载、保存、核对 |
 | 4 | [内容发布器 `ContentPublisher`](index.html#ContentPublisher) · [迁移说明](../../src/uiComponents/ContentPublisher/README.md) | [`/content-publisher`](../../src/pages/ContentPublisherShowcase/ContentPublisherShowcase.tsx) | 加载、保存、核对 |
 | 5 | [商品卡片 `ProductCard`](index.html#ProductCard) · [迁移说明](../../src/uiComponents/ProductCard/README.md) | [`/product-card`](../../src/pages/ProductCardShowcase/ProductCardShowcase.tsx) | 加载 |
@@ -78,7 +94,9 @@ flowchart LR
 
 | 组件流向图 | 从调用处改这些参数 | 示例、配置或数据入口 | 演示路由 |
 | --- | --- | --- | --- |
-| [评论与回复 `CommentSection`](index.html#CommentSection) | `source · contentId · viewer` | [createCommentMockSource](../../src/uiComponents/CommentSection/mockSource.ts#L149) | [`/comments`](../../src/pages/CommentSectionShowcase/CommentSectionShowcase.tsx) |
+| [个人信息卡 `UserProfileCard`](index.html#UserProfileCard) | `userId · source · trigger · variant` | [createProfileMock](../../src/uiComponents/UserProfileCard/mock.ts#L57) | [`/user-profile-card`](../../src/pages/UserProfileCardShowcase/UserProfileCardShowcase.tsx) |
+| [内容标签系统 `ContentTagSystem`](index.html#ContentTagSystem) | `mode · source · workId · rule` | [createContentTagMock](../../src/uiComponents/ContentTagSystem/mock.ts#L107) · [接入与权限](../../src/uiComponents/ContentTagSystem/README.md) | [`/content-tag-system`](../../src/pages/ContentTagSystemShowcase/ContentTagSystemShowcase.tsx) |
+| [评论与回复 `CommentSection`](index.html#CommentSection) | `source · contentId · viewer · renderIdentity` | [createCommentMockSource](../../src/uiComponents/CommentSection/mockSource.ts#L149) | [`/comments`](../../src/pages/CommentSectionShowcase/CommentSectionShowcase.tsx) |
 | [私聊与群聊 `PeerChat`](index.html#PeerChat) | `source · mode` | [mockRooms](../../src/uiComponents/PeerChat/index.tsx#L81) | [`/chat`](../../src/pages/ChatShowcase/ChatShowcase.tsx) |
 | [客服会话 `SupportChat`](index.html#SupportChat) | `source · order · mode` | [createMock](../../src/uiComponents/SupportChat/index.tsx#L36) | [`/chat`](../../src/pages/ChatShowcase/ChatShowcase.tsx) |
 | [AI 对话 `AIChat`](index.html#AIChat) | `source · replyStyle` | [mock](../../src/uiComponents/AIChat/index.tsx#L28) | [`/chat`](../../src/pages/ChatShowcase/ChatShowcase.tsx) |
@@ -95,8 +113,8 @@ flowchart LR
 | [页码分页 `Pagination`](index.html#Pagination) | `page · pageSize · total` | [samples](../../src/pages/PaginationShowcase/DocumentPreview.tsx#L14) | [`/pagination`](../../src/pages/PaginationShowcase/PaginationShowcase.tsx) |
 | [懒加载分页 `LazyPagination`](index.html#LazyPagination) | `queryKey · loadPage` | [loadDocuments](../../src/pages/PaginationShowcase/DocumentPreview.tsx#L49) | [`/pagination`](../../src/pages/PaginationShowcase/PaginationShowcase.tsx) |
 | [浏览历史 `BrowsingHistory`](index.html#BrowsingHistory) | `store · useRecordPageVisit` | [sampleHistory](../../src/pages/BrowsingHistoryShowcase/samples.ts#L25) | [`/browsing-history`](../../src/pages/BrowsingHistoryShowcase/BrowsingHistoryShowcase.tsx) |
-| [选集与章节 `EpisodeDirectory`](index.html#EpisodeDirectory) | `items 或 source` | [createEpisodeSource](../../src/pages/EpisodeDirectoryShowcase/demoSource.ts#L15) | [`/episodes`](../../src/pages/EpisodeDirectoryShowcase/EpisodeDirectoryShowcase.tsx) |
-| [视频播放器 `VideoPlayer`](index.html#VideoPlayer) | `source · videoId · onSend` | [demoEpisodes](../../src/pages/VideoPlayerShowcase/demoEpisodes.ts#L17) | [`/video-player`](../../src/pages/VideoPlayerShowcase/VideoPlayerShowcase.tsx) |
+| [选集与章节 `EpisodeDirectory`](index.html#EpisodeDirectory) | `items 或 source · bandSize · showBandTabs` | [createEpisodeSource](../../src/pages/EpisodeDirectoryShowcase/demoSource.ts#L15) | [`/episodes`](../../src/pages/EpisodeDirectoryShowcase/EpisodeDirectoryShowcase.tsx) |
+| [视频播放器 `VideoPlayer`](index.html#VideoPlayer) | `source · allowDownload · availability · feedback · onSend` | [样片](../../src/pages/VideoPlayerShowcase/demoEpisodes.ts#L17)、[播放状态模拟](../../src/pages/VideoPlayerShowcase/FeedbackPreview.tsx) | [`/video-player`](../../src/pages/VideoPlayerShowcase/VideoPlayerShowcase.tsx) |
 | [图片轮播 `MediaCarousel`](index.html#MediaCarousel) | `items · autoPlay` | [sampleItems](../../src/pages/CarouselShowcase/config.ts#L17) | [`/carousel`](../../src/pages/CarouselShowcase/CarouselShowcase.tsx) |
 
 ### 布局与导航
@@ -128,6 +146,14 @@ flowchart LR
 | [主题上下文 `ThemeProvider`](index.html#ThemeProvider) | `settings · getServerTime` | [useThemeClock.ts L81](../../src/uiComponents/Theme/useThemeClock.ts#L81) | [`/theme`](../../src/pages/ThemeShowcase/ThemeShowcase.tsx) |
 | [明暗切换开关 `ThemeToggle`](index.html#ThemeToggle) | `mode · onChange` | [defaultThemeSettings](../../src/uiComponents/Theme/themeSettings.ts#L5) | [`/theme`](../../src/pages/ThemeShowcase/ThemeShowcase.tsx) |
 | [公共图标 `CommonIcon`](index.html#CommonIcon) · [按组件查找与迁移](../../src/uiComponents/CommonIcon/README.md) | `name · size · selected` | [commonIconCatalog](../../src/shared/icons/commonIconCatalog.ts) | [`/icons`](../../src/pages/IconLibrary/IconLibrary.tsx) |
+| [颜色库 `ColorPalette`](index.html#ColorPalette) · [取色与应用](../../src/uiComponents/ColorPalette/README.md) | `view · value · format · onApply` | [Open Color 色板](../../src/uiComponents/ColorPalette/openColor.ts) | [`/colors`](../../src/pages/ColorPaletteShowcase/ColorPaletteShowcase.tsx) |
+| [营收分析 `RevenueAnalytics`](index.html#RevenueAnalytics) | `records · source · defaultView · formats · beforeExport` | [月度数据与故障模拟](../../src/uiComponents/RevenueAnalytics/demo.ts) | [`/revenue-analytics`](../../src/pages/RevenueAnalyticsShowcase/RevenueAnalyticsShowcase.tsx) |
+| [文本翻译 `TextTranslator`](index.html#TextTranslator) | `variant · source · from · to` | [翻译来源](../../src/uiComponents/TextTranslator/source.ts) | [`/text-translator`](../../src/pages/TextTranslatorShowcase/TextTranslatorShowcase.tsx) |
+| [语言切换 `LanguageSwitcher`](index.html#LanguageSwitcher) | `mode · hints · priority · onResolved` | [自动判断](../../src/shared/language/locales.ts) | [`/language-switcher`](../../src/pages/LanguageSwitcherShowcase/LanguageSwitcherShowcase.tsx) |
+| [二维码 `QRCode`](index.html#QRCode) | `value · status · states` | [默认状态](../../src/uiComponents/QRCode/model.ts) | [`/qr-code`](../../src/pages/QRCodeShowcase/QRCodeShowcase.tsx) |
+| [APP 下载 `QRDownload`](index.html#QRDownload) | `config · view · platform` | [分流与下载](../../src/uiComponents/QRCode/download.ts) | [`/qr-code`](../../src/pages/QRCodeShowcase/QRCodeShowcase.tsx) |
+| [登录、验票、支付 `QRSession`](index.html#QRSession) | `source · onChange` | [createQRDemo](../../src/uiComponents/QRCode/mock.ts) | [`/qr-code`](../../src/pages/QRCodeShowcase/QRCodeShowcase.tsx) |
+| [视频与名片 `QRShare`](index.html#QRShare) | `config · onProgressChange` | [分享链接](../../src/uiComponents/QRCode/QRShare.tsx) | [`/qr-code`](../../src/pages/QRCodeShowcase/QRCodeShowcase.tsx) |
 | [水印 `Watermark`](index.html#Watermark) | `content · image · opacity` | [defaultText](../../src/uiComponents/Watermark/Watermark.tsx#L29) | [`/watermark`](../../src/pages/WatermarkShowcase/WatermarkShowcase.tsx) |
 
 ### 加载与反馈
@@ -140,6 +166,7 @@ flowchart LR
 | [骨架屏 `ResponsiveSkeleton`](index.html#ResponsiveSkeleton) | `loading · variant · layout` | [initialLayout](../../src/pages/SkeletonShowcase/SkeletonShowcase.tsx#L26) | [`/skeleton`](../../src/pages/SkeletonShowcase/SkeletonShowcase.tsx) |
 | [任务进度 `ProgressBar`](index.html#ProgressBar) | `mode · value · total` | [Simulation](../../src/uiComponents/ProgressBar/ProgressBar.tsx#L54) | [`/progress`](../../src/pages/ProgressShowcase/ProgressShowcase.tsx) |
 | [气泡消息 `BubbleMessage`](index.html#BubbleMessage) | `kind · text · useBubbleMessage` | [initialSettings](../../src/pages/BubbleMessageShowcase/config.tsx#L43) | [`/bubble-message`](../../src/pages/BubbleMessageShowcase/BubbleMessageShowcase.tsx) |
+| [二次确认弹窗 `ConfirmDialog`](index.html#ConfirmDialog) | `open · gate · onConfirm · onCheck` | [createMock](../../src/pages/ConfirmDialogShowcase/mock.ts#L13) · [接入说明](../../src/uiComponents/ConfirmDialog/README.md) | [`/confirm-dialog`](../../src/pages/ConfirmDialogShowcase/ConfirmDialogShowcase.tsx) |
 | [HTTP 状态页 `HttpStatusPage`](index.html#HttpStatusPage) | `code · onAction` | [StatusExample](../../src/pages/HttpStatusShowcase/StatusExample.tsx#L10) | [`/http-status`](../../src/pages/HttpStatusShowcase/HttpStatusShowcase.tsx) |
 
 ## 哪些接口已经有前端实现
@@ -212,13 +239,15 @@ Content-Type: application/json
 | --- | --- | --- |
 | [业务表、工作表](../../src/shared/businessTable/types.ts#L232) | `source.load(query,signal,summary)` 回 `{rows,total}`，行格式为 `{id,version?,values}`。`save(change,context)` 保存后完成，批处理可回 `{succeeded,failed}` | 数据字段名对应 `fields[].key`。跨页合计按筛选的全部结果计算。工作表需校验 `versions`、`worksheetFields`。授权、附件、回收站、导出分别接对应能力 |
 | [三类聊天](../../src/shared/chat/types.ts#L67) | `load` 返回房间，`send(request,emit,signal)` 发送消息。`subscribe` 接收推送并返回退订函数。`action` 处理撤回、转人工等 | 省略 source 仍是 Mock。同一轮流式回复始终用一个 `replyId`，每次传累计全文。客服订单另传 `order`。附件要上传并持久化远端地址 |
-| [业务组件的列表和操作](../../src/shared/records/README.md) | `load(signal)` 返回数组，编辑型组件另接 `save(next, operation)` 和 `check(operation)`。文件上传通过 `upload` 接收文件和进度回调 | 成功返回空数组时显示空提示。失败应抛错，写入结果不明时复用 `requestId` 核对 |
+| [业务组件的列表和操作](../../src/shared/records/README.md) | `scopeKey` 隔离账号与对象，`load(signal)` 返回数组，编辑型组件另接 `save(next, operation)` 和 `check(operation)`。上传使用 `upload` | 结果不明时复用 `requestId` 核对，推荐返回 `{ requestId, rows }`。处理中返回 `"pending"`，明确未执行才返回 `false` 或 `"missing"` |
 | [发布评分](index.html#RatingPublisher/data) | 实现 `load` 和 `publish`，返回个人分值、十分制均分、总人数及可选的五分制分布 | 个人分值为 0 表示未评分，同一用户改分不增加人数。核对时使用 `lastRequestId` |
 | [倒计时按钮](index.html#CountdownButton/data) | 远端模式需要 `open`、`claim` 和 `check`。服务端维护任务截止时间和会话 | 不以客户端倒计时或回调作为授权依据，激励场景还需服务端核验平台回执 |
 | [浏览历史](../../src/uiComponents/BrowsingHistory/types.ts) | 列表和 `useRecordPageVisit` 使用相同的账号级 `store`，实现 `record/list/remove/clear/getRecording/setRecording` | 默认 guest 存在 IndexedDB。关闭记录时写入端也要检查开关。演示初始记录与真实浏览记录分属不同存储范围 |
 | [选集](../../src/uiComponents/EpisodeDirectory/types.ts) | `source={{key,total,loadRange}}`。按 `order` 排序再从 0 起取 `offset,limit`，直接返回数组 | 不同时传 `items`。返回数量要等于本批 limit。换作品、季或数据版本要换 key。选择回调仍给出正序的一基集号 |
 | [配置式页面](../../src/uiComponents/ResponsiveLayout/usePageData.ts) | `config.sources` 中设置 `mode:'api'`，提供 `loadData(endpoint,signal)`。按 [binding.path 和区块类型](../../src/uiComponents/ResponsiveLayout/bindings.ts) 校验并绑定 | 编辑态只读 Mock。布局插槽中的 [DemoAuthForm、DemoHistory、聊天与评论](../../src/pages/LayoutShowcase/landingCode.ts) 需分别替换。没有 `onSubmit` 也可能显示完成，购买与自定义事件也有模拟分支 |
 | 头像、评分、搜索、菜单等 | 页面把响应转成 `src`、`members`、`value`、`suggestions` 或 `items`。上传和评分在回调里保存 | 图片预览不等于保存。修改受控值必须写回。远程筛选后的建议用 `filterSuggestions={false}` |
+| 播放器下载 | [按清晰度下载](../../src/uiComponents/VideoPlayer/README.md#按清晰度下载)，全局 `allowDownload` 和每集 `authorAllowsDownload` 共同控制下载权限 | 文件默认使用 `source.variants`，`source.downloads` 可指定单独的下载档位。未开放或无文件时显示锁徽记。HLS 需提供完整文件。大文件推荐同源接口，跨域需配置 CORS，权限由服务端校验 |
+| 播放器加载与异常 | [按集传片源状态、替换图标与文字](../../src/uiComponents/VideoPlayer/README.md#加载重试和片源状态) | `availability` 由业务端明确指定。传 `feedback` 自定义提示，`onContactAuthor` 和 `onContactSupport` 接入业务服务，示例仅预览草稿 |
 | 播放器互动 | 弹幕传 `comments`、`onSend`、`onDanmakuAction`，屏蔽词传 `blockedWordsApi`，竖屏互动传 `portraitSocial` | 只切换转写接口仍会使用本地屏蔽词。样例的弹幕、竖屏点赞数、评论和字幕来自 [VideoPlaylist](../../src/pages/VideoPlayerShowcase/VideoPlaylist.tsx) |
 
 ### 示例二　Java、C#、Go、Node.js 共用懒加载接口

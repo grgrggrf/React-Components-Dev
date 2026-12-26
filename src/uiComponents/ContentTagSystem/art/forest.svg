@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180">
+ <defs>
+ <linearGradient id="ct-dawn" x2="0" y2="1"><stop stop-color="#fc9a60"/><stop offset=".55" stop-color="#ffdda0"/><stop offset="1" stop-color="#ea6f43"/></linearGradient>
+ <path id="ct-pine" d="M0 0 -5 14 -2 13 -8 25 -3 23 -11 36 -5 34 -14 49 -2 46 -2 57 2 57 2 46 15 50 6 34 11 36 4 23 8 26 2 13 5 15Z"/>
+ <path id="ct-gull" d="M0 0Q9 1 11 6Q15 -2 26 -1Q15 2 11 10Q6 3 0 0"/>
+ </defs>
+  <path fill="url(#ct-dawn)" d="M0 0H320V180H0Z"/><circle cx="199" cy="60" r="34" fill="#fff3bd"/>
+  <path fill="#fff3ca" opacity=".68" d="M0 44Q26 36 46 41L110 46H0ZM234 54L280 47Q304 32 320 38V55ZM137 24L104 25 159 27Z"/>
+  <path fill="#e89959" d="M0 81L47 51 106 84 140 60 177 83 244 50 320 76V180H0Z"/>
+  <path fill="#c66f43" d="M0 69L34 59 69 90 123 74 154 91 202 85 239 68 257 72 310 44 320 52V180H0Z"/>
+  <path fill="#8d5041" d="M0 84L42 78 80 92 99 88 166 109 201 96 230 98 267 80 320 65V180H0Z"/>
+  <path fill="#284d50" d="M0 80L44 88 85 111 151 121 209 110 258 109 320 82V180H0Z"/>
+  <path fill="#f7b766" d="M124 101Q223 108 151 118T172 130Q260 134 223 180H116Q244 143 153 137Q78 127 148 115T124 101Z"/>
+  <path fill="#143939" d="M0 102L51 119 100 143 175 161 220 151 274 122 320 123V180H0Z"/>
+  <g fill="#143939"><use href="#ct-pine" transform="translate(38 63) scale(1.32)"/><use href="#ct-pine" transform="translate(71 94) scale(.94)"/><use href="#ct-pine" transform="translate(283 65) scale(1.38)"/><use href="#ct-pine" transform="translate(259 99) scale(.81)"/></g>
+  <g fill="#0a2b31"><use href="#ct-pine" transform="translate(6 23) scale(2.68)"/><use href="#ct-pine" transform="translate(56 108) scale(1.55)"/><use href="#ct-pine" transform="translate(312 47) scale(2.45)"/><path d="M0 140L90 154 110 142 136 144 184 173 320 127V180H0Z"/></g>
+  <g fill="#382a2e"><circle cx="117" cy="112" r="4"/><path d="M113 117L120 116 123 129 125 146 121 146 118 132 113 145H109L113 129Z"/><path d="M117 119L131 123 129 126 115 123Z"/><path d="M130 119L133 146" stroke="#35222b" stroke-width="2"/><rect x="106" y="116" width="9" height="14" rx="3" fill="#f45726"/><use href="#ct-gull" transform="translate(115 42) scale(.61)"/><use href="#ct-gull" transform="translate(137 36) scale(.4)"/><use href="#ct-gull" transform="translate(146 49) scale(.3)"/></g>
+</svg>

@@ -1,4 +1,7 @@
-import { useRef, useState } from "react";
+import { WorkbenchText } from "../../components/WorkbenchLanguage/text";
+import { PresetButton } from "../../components/WorkbenchPresets/PresetButton";
+import { usePresetState } from "../../components/WorkbenchPresets/PresetScope";
+import { useRef } from "react";
 import { Button, ColorPicker, Slider, Switch, message } from "antd";
 import { DropdownSelect } from "../../uiComponents";
 import type { ScrollAreaProps } from "../../uiComponents";
@@ -41,17 +44,17 @@ function Paint({ label, value, onChange }: { label: string; value: string; onCha
 }
 
 export default function ScrollAreaShowcase() {
-  const [axis, setAxis] = useState<keyof typeof axes>("vertical");
-  const [policy, setPolicy] = useState<keyof typeof policies>("always");
-  const [variant, setVariant] = useState<keyof typeof variants>("icon");
-  const [shape, setShape] = useState<keyof typeof shapes>("pill");
-  const [icon, setIcon] = useState<keyof typeof glyphs>("star");
-  const [pressIcon, setPressIcon] = useState<keyof typeof pressedGlyphs>("rocket");
-  const [plate, setPlate] = useState<keyof typeof plates>("circle");
-  const [showToggle, setShowToggle] = useState(true), [visible, setVisible] = useState(true);
-  const [thickness, setThickness] = useState(8), [iconSize, setIconSize] = useState(24), [minLength, setMinLength] = useState(36);
-  const [thumbColor, setThumbColor] = useState("#428a85"), [trackColor, setTrackColor] = useState("#dce8e7");
-  const [recolor, setRecolor] = useState(true), [pressColor, setPressColor] = useState("#b55c29");
+  const [axis, setAxis] = usePresetState<keyof typeof axes>("axis", "vertical");
+  const [policy, setPolicy] = usePresetState<keyof typeof policies>("policy", "always");
+  const [variant, setVariant] = usePresetState<keyof typeof variants>("variant", "icon");
+  const [shape, setShape] = usePresetState<keyof typeof shapes>("shape", "pill");
+  const [icon, setIcon] = usePresetState<keyof typeof glyphs>("icon", "star");
+  const [pressIcon, setPressIcon] = usePresetState<keyof typeof pressedGlyphs>("pressIcon", "rocket");
+  const [plate, setPlate] = usePresetState<keyof typeof plates>("plate", "circle");
+  const [showToggle, setShowToggle] = usePresetState("showToggle", true), [visible, setVisible] = usePresetState("visible", true);
+  const [thickness, setThickness] = usePresetState("thickness", 8), [iconSize, setIconSize] = usePresetState("iconSize", 24), [minLength, setMinLength] = usePresetState("minLength", 36);
+  const [thumbColor, setThumbColor] = usePresetState("thumbColor", "#428a85"), [trackColor, setTrackColor] = usePresetState("trackColor", "#dce8e7");
+  const [recolor, setRecolor] = usePresetState("recolor", true), [pressColor, setPressColor] = usePresetState("pressColor", "#b55c29");
   const [api, messages] = message.useMessage();
   const details = useRef<HTMLDetailsElement>(null);
   const config: Omit<ScrollAreaProps, "children"> = { axis, policy, variant, showToggle, defaultVisible: visible, thickness, thumbColor, trackColor,
@@ -67,11 +70,11 @@ export default function ScrollAreaShowcase() {
   }
 
   return <main className="mx-auto max-w-5xl space-y-4 p-2 text-app-text sm:p-4">
-    {messages}<h1 className="text-2xl font-semibold">滚动条</h1>
+    {messages}<h1 className="text-2xl font-semibold"><WorkbenchText>滚动条</WorkbenchText></h1>
     <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_minmax(13rem,17rem)]">
       <ScrollPreview {...config} onVisibleChange={setVisible} />
       <section className="grid min-w-0 gap-3 rounded-xl border border-app-border bg-app-surface p-4">
-        <h2 className="font-semibold">滚动条设置</h2>
+        <h2 className="font-semibold"><WorkbenchText>滚动条设置</WorkbenchText></h2>
         <div className={row}><span>显示切换按钮</span><Switch aria-label="显示切换按钮" checked={showToggle} onChange={setShowToggle} /></div>
         <Choice label="滚动方向" options={axes} value={axis} onChange={setAxis} />
         <Choice label="显示时机" options={policies} value={policy} onChange={setPolicy} />
@@ -94,7 +97,14 @@ export default function ScrollAreaShowcase() {
       </section>
     </div>
     <section className="rounded-xl border border-app-border bg-app-surface p-4">
-      <div className={row}><h2 className="font-semibold">当前配置的 React 用法</h2><Button type="primary" onClick={copy}>复制组件</Button></div>
+      <div className={row}><h2 className="font-semibold">当前配置的 React 用法</h2>
+        <PresetButton code={snippet}
+          params={{
+            axis, policy, variant, shape, icon, pressIcon, plate, showToggle, visible, thickness,
+            iconSize, minLength, thumbColor, trackColor, recolor, pressColor,
+          }}>
+          <Button type="primary" onClick={copy}><WorkbenchText>复制组件</WorkbenchText></Button>
+        </PresetButton></div>
       <details ref={details}><summary className="mt-2 cursor-pointer">查看组件代码</summary>
         <pre className="mt-2 max-h-96 overflow-auto bg-app-elevated p-3 text-xs"><code>{snippet}</code></pre></details>
     </section>

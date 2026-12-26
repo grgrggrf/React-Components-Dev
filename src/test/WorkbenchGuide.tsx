@@ -1,8 +1,8 @@
+import { useWorkbenchText } from "../components/WorkbenchLanguage/text";
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { CommonIcon } from "../uiComponents/CommonIcon";
 import { FloatingActionButton } from "../uiComponents/FloatingActionButton/FloatingActionButton";
 
-const label = "组件开发指南";
 const size = 52;
 const inset = 16;
 
@@ -10,6 +10,7 @@ export default function WorkbenchGuide({ path, navigation }: {
   path: string;
   navigation: RefObject<HTMLElement | null>;
 }) {
+  const label = useWorkbenchText()("组件开发指南");
   const [closed, setClosed] = useState(false);
   const boundary = useRef<HTMLDivElement>(null);
 

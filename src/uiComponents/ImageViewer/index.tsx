@@ -1,6 +1,7 @@
 import { useState, useRef } from "react";
 import { resolveHttpUrl } from "../../utils/resolveHttpUrl/resolveHttpUrl";
 import { Panel, type RecordsProps } from "../../shared/records/Panel";
+import { useRecordScopeKey } from "../../shared/records/useRecordScopeKey";
 
 export interface ImageViewerItem {
   name: string;
@@ -11,6 +12,10 @@ export interface ImageViewerProps extends RecordsProps<ImageViewerItem> {
   thumbnails?: boolean;
 }
 export function ImageViewer(props: ImageViewerProps) {
+  return <ImageViewerView key={useRecordScopeKey(props)} {...props} />;
+}
+
+function ImageViewerView(props: ImageViewerProps) {
   const { height = 360, thumbnails = true, emptyText = "暂无可查看的图片" } = props;
   const [index, setIndex] = useState(0);
   const [scale, setScale] = useState(1);

@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { usePresetScope } from "../../components/WorkbenchPresets/PresetScope";
+import { beforeRestore } from "../../components/WorkbenchPresets/store";
+import { decodeTemplate } from "./templates";
 import { message } from "antd";
 import { landingBlocks, landingRegions } from "../../uiComponents/ResponsiveLayout";
 import type { LandingBlock, LandingZone, LayoutVariant } from "../../uiComponents/ResponsiveLayout";
@@ -10,7 +13,16 @@ import {
 import { buildTree, changeZone, duplicateLayer, insert, patchLayer, publish, removeLayer, toggleState } from "./studioTree";
 
 export function useStudio() {
-  const [book, setBook] = useState(loadBook);
+  const { path, applied } = usePresetScope();
+  const template = applied?.snapshot.params.template;
+  const [book, setBook] = useState(() => {
+    const book = loadBook();
+    if (typeof template !== "string") return book;
+    // 与导入模板使用相同校验和 ID 重映射，保护原页面和其他草稿。
+    const page = decodeTemplate(template, book.pages);
+    return { ...book, current: page.id, pages: [...book.pages, page] };
+  });
+  const [imported] = useState(() => typeof template === "string" ? book.pages.at(-1) : undefined);
   const lastPage = useRef(new Map<Draft["type"], string>());
   const [practice, setPractice] = useState<Draft>();
   const [preview, setPreview] = useState(false);
@@ -28,6 +40,11 @@ export function useStudio() {
   useEffect(() => {
     writer(book);
   }, [book, writer]);
+  useLayoutEffect(() => {
+    // 切换方案会重新读取页面册，必须先落盘尚在防抖窗口内的编辑。
+    beforeRestore.set(path, () => saveBook(book));
+    return () => { beforeRestore.delete(path); };
+  }, [book, path]);
   useEffect(() => {
     const flush = () => writer.flush();
     window.addEventListener("pagehide", flush);
@@ -36,6 +53,8 @@ export function useStudio() {
 
   const draft = practice ?? book.pages.find(p => p.id === book.current)!;
   const { config, selection } = draft.now;
+  // 导入会重排图层 ID。仅改变选区不算编辑，撤销回原配置也应重新命中所收藏的方案。
+  const originalPreset = imported?.id === draft.id && imported.now.config === config ? applied?.snapshot : undefined;
   const { area, id } = selection;
   const tree = useMemo(() => buildTree(config), [config]);
   const published = useMemo(() => publish(config, tree), [config, tree]);
@@ -167,7 +186,7 @@ export function useStudio() {
     if (id === itemId && !preview) choose({ area, id, field: index * 4 });
   }
   return {
-    book, draft, config, area, id, block, zone, visible, field, slide, slides, changeSlide,
+    book, draft, originalPreset, config, area, id, block, zone, visible, field, slide, slides, changeSlide,
     layer, tree, published, toggleLayer, snap, setSnap,
     choose, layout, patchPage, patchZone, patchItem, editText, place, remove, duplicate, undo,
     switchPage, switchType, create, addPage, deletePage, recover, lesson, practice, preview, setPreview,

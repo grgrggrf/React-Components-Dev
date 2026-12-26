@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180">
+ <defs>
+ <linearGradient id="ct-violet" x2="0.14" y2="1"><stop stop-color="#393174"/><stop offset=".38" stop-color="#9565bd"/><stop offset=".7" stop-color="#ffab9d"/><stop offset="1" stop-color="#8145aa"/></linearGradient>
+ <path id="ct-pine" d="M0 0 -5 14 -2 13 -8 25 -3 23 -11 36 -5 34 -14 49 -2 46 -2 57 2 57 2 46 15 50 6 34 11 36 4 23 8 26 2 13 5 15Z"/>
+ </defs>
+  <path fill="url(#ct-violet)" d="M0 0H320V180H0Z"/>
+  <circle cx="92" cy="66" r="37" fill="#ffecdb"/><path fill="#fff2fa" opacity=".5" d="M0 81L50 74 79 78 147 81ZM122 89L166 86 189 89Z"/>
+  <g fill="#fffae4"><circle cx="36" cy="31" r="1.4"/><circle cx="124" cy="19" r="1.5"/><circle cx="152" cy="56" r="1.1"/><circle cx="198" cy="26" r="1.3"/><circle cx="267" cy="44" r="1"/><circle cx="292" cy="13" r="1.5"/><path d="M174 16L176 23 182 25 176 26 174 33 173 26 166 25 173 23ZM50 49L51 53 55 54 51 55 50 59 49 55 45 54 49 53Z"/></g>
+  <path fill="#8061b4" d="M0 85L44 94 62 107 103 101 139 121 205 88 270 80 320 92V180H0Z"/>
+  <path fill="#ad80cd" d="M0 114H320V180H0Z"/><path fill="#ffccb8" d="M66 115H122L85 118 131 122 72 125 125 130 32 131 87 126 51 123 94 120Z"/>
+  <path fill="#372956" d="M87 146L159 125 194 104 237 99 258 119 297 123 320 118V180H0V168Z"/>
+  <path fill="#ffe3cd" d="M203 108L210 60H223L231 104Z"/><path fill="#bb4363" d="M207 79H226L228 90H206Z"/><path fill="#574064" d="M216 61H224L231 105 218 106Z"/>
+  <path fill="#372751" d="M203 58H230V63H203ZM205 47L216 36 229 47Z"/><path fill="#fff588" d="M210 48H223V57H210Z"/><path fill="#fff5bd" opacity=".42" d="M210 49L0 6V57L210 55Z"/>
+  <path fill="#191e44" d="M0 130L54 141 73 158 124 152 213 126 230 131 261 119 320 115V180H0Z"/>
+  <g fill="#191e44"><use href="#ct-pine" transform="translate(293 46) scale(1.62)"/><use href="#ct-pine" transform="translate(272 73)"/><use href="#ct-pine" transform="translate(311 68) scale(1.22)"/><use href="#ct-pine" transform="translate(24 80) scale(1.24)"/><use href="#ct-pine" transform="translate(45 105) scale(.8)"/></g>
+</svg>

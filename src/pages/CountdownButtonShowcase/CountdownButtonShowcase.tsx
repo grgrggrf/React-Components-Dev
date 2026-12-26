@@ -1,3 +1,6 @@
+import { WorkbenchText } from "../../components/WorkbenchLanguage/text";
+import { PresetButton } from "../../components/WorkbenchPresets/PresetButton";
+import { usePresetState } from "../../components/WorkbenchPresets/PresetScope";
 import { useState } from "react";
 import { Button, ColorPicker, Input, InputNumber, Segmented, Switch } from "antd";
 import { CommonIcon } from "../../uiComponents/CommonIcon";
@@ -198,7 +201,7 @@ function Appearance({ config, patch }: Controls) {
 }
 
 function CopyPanel({ config }: { config: Settings }) {
-  const [live, setLive] = useState(false);
+  const [live, setLive] = usePresetState("live", false);
   const [last, setLast] = useState<{ code: string; ok: boolean }>();
   const local = config.mode === "local";
   const code = generateCode(config, live);
@@ -217,13 +220,16 @@ function CopyPanel({ config }: { config: Settings }) {
             onChange={(value) => setLive(value === "live")}
           />
         )}
-        <Button
-          type="primary"
-          icon={<CommonIcon name="copy" size={16} />}
-          onClick={async () => setLast({ code, ok: await copyText(code) })}
-        >
-          复制组件
-        </Button>
+        <PresetButton code={generateCode({ ...config, response: "normal" }, live)} summary={config.mode}
+          params={{ live, config: { ...config, response: "normal" } }}>
+          <Button
+            type="primary"
+            icon={<CommonIcon name="copy" size={16} />}
+            onClick={async () => setLast({ code, ok: await copyText(code) })}
+          >
+            <WorkbenchText>复制组件</WorkbenchText>
+          </Button>
+        </PresetButton>
       </div>
       {last?.code === code && (
         <span role="status">{last.ok ? "已复制" : "复制失败，请展开 TSX 手动复制。"}</span>
@@ -241,7 +247,7 @@ function CopyPanel({ config }: { config: Settings }) {
         <pre>{code}</pre>
       </details>
       <details>
-        <summary>组件开发指南</summary>
+        <summary><WorkbenchText>组件开发指南</WorkbenchText></summary>
         <pre>{guide}</pre>
       </details>
     </section>
@@ -249,7 +255,7 @@ function CopyPanel({ config }: { config: Settings }) {
 }
 
 export default function CountdownButtonShowcase() {
-  const [config, setConfig] = useState(() => defaults("splash"));
+  const [config, setConfig] = usePresetState("config", () => defaults("splash"));
   const [run, setRun] = useState(0);
   const patch = (changes: Partial<Settings>) => setConfig((current) => ({ ...current, ...changes }));
   const { scene, seconds, mode, response } = config;

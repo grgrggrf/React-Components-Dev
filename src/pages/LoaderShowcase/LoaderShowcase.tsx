@@ -1,3 +1,6 @@
+import { WorkbenchText } from "../../components/WorkbenchLanguage/text";
+import { PresetButton } from "../../components/WorkbenchPresets/PresetButton";
+import { usePresetState, PresetPart, usePresetScope } from "../../components/WorkbenchPresets/PresetScope";
 import { useId, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import {
@@ -29,41 +32,41 @@ function LoaderPlayground({
   const shapes = getLoaderOptions(visualStyle, status);
   const controlId = useId();
   const [clickCount, setClickCount] = useState(0);
-  const [buttonLabel, setButtonLabel] = useState("点击保存");
-  const [backgroundColor, setBackgroundColor] = useState(
+  const [buttonLabel, setButtonLabel] = usePresetState("buttonLabel", "点击保存");
+  const [backgroundColor, setBackgroundColor] = usePresetState("backgroundColor",
     visualStyle === "business" ? "#253e60" : "#47725b",
   );
-  const [buttonSize, setButtonSize] = useState<"sm" | "md" | "lg">("md");
-  const [buttonShape, setButtonShape] = useState<"rounded" | "pill" | "square">(
+  const [buttonSize, setButtonSize] = usePresetState<"sm" | "md" | "lg">("buttonSize", "md");
+  const [buttonShape, setButtonShape] = usePresetState<"rounded" | "pill" | "square">("buttonShape",
     "rounded",
   );
-  const [showIcon, setShowIcon] = useState(true);
-  const [fullWidth, setFullWidth] = useState(false);
-  const [shape, setShape] = useState<LoaderShape>(shapes[0].value);
-  const [color, setColor] = useState<string>(shapes[0].color);
-  const [size, setSize] = useState(status === "loading" ? 32 : 112);
-  const [responsive, setResponsive] = useState(true);
-  const [animated, setAnimated] = useState(true);
-  const [showLabel, setShowLabel] = useState(true);
-  const [label, setLabel] = useState(
+  const [showIcon, setShowIcon] = usePresetState("showIcon", true);
+  const [fullWidth, setFullWidth] = usePresetState("fullWidth", false);
+  const [shape, setShape] = usePresetState<LoaderShape>("shape", shapes[0].value);
+  const [color, setColor] = usePresetState<string>("color", shapes[0].color);
+  const [size, setSize] = usePresetState("size", status === "loading" ? 32 : 112);
+  const [responsive, setResponsive] = usePresetState("responsive", true);
+  const [animated, setAnimated] = usePresetState("animated", true);
+  const [showLabel, setShowLabel] = usePresetState("showLabel", true);
+  const [label, setLabel] = usePresetState("label",
     status === "error"
       ? "哎呀，加载失败了，请再试一次。"
       : status === "loading"
         ? "正在保存…"
         : "美好的事情，值得等一等…",
   );
-  const [accentColor, setAccentColor] = useState(
+  const [accentColor, setAccentColor] = usePresetState("accentColor",
     status === "error"
       ? "#e85d75"
       : visualStyle === "cartoon"
         ? "#79c9b8"
         : "#5688d4",
   );
-  const [labelFontSize, setLabelFontSize] = useState(14);
-  const [customLabelColor, setLabelColor] = useState<string>();
+  const [labelFontSize, setLabelFontSize] = usePresetState("labelFontSize", 14);
+  const [customLabelColor, setLabelColor] = usePresetState<string | undefined>("customLabelColor", undefined);
   const labelColor = customLabelColor ?? (status === "loading" ? "#ffffff" : token.colorText);
-  const [labelFontFamily, setLabelFontFamily] = useState("inherit");
-  const [labelOpacity, setLabelOpacity] = useState(1);
+  const [labelFontFamily, setLabelFontFamily] = usePresetState("labelFontFamily", "inherit");
+  const [labelOpacity, setLabelOpacity] = usePresetState("labelOpacity", 1);
   const codeRef = useRef<HTMLElement>(null);
   const [isCopying, setIsCopying] = useState(false);
   const [copyFeedback, setCopyFeedback] = useState<{
@@ -534,14 +537,21 @@ function LoaderPlayground({
           >
             <div className="min-w-0 rounded-[var(--app-radius)] bg-app-elevated p-6 text-app-text">
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-sm text-app-secondary">直接用在你的项目里</h2>
-                <Button
-                  size="small"
-                  loading={isCopying}
-                  onClick={() => void copyCode()}
-                >
-                  {currentFeedback?.success ? "已复制" : "复制代码"}
-                </Button>
+                <h2 className="text-sm text-app-secondary"><WorkbenchText>直接用在你的项目里</WorkbenchText></h2>
+                <PresetButton code={code} group={visualStyle + ":" + status} title={loaderStyles[visualStyle].label} summary={shape + " · " + size + " px · " + color}
+                  params={{
+                    buttonLabel, backgroundColor, buttonSize, buttonShape, showIcon, fullWidth, shape, color,
+                    size, responsive, animated, showLabel, label, accentColor, labelFontSize, customLabelColor,
+                    labelFontFamily, labelOpacity, visualStyle, status,
+                  }}>
+                  <Button
+                    size="small"
+                    loading={isCopying}
+                    onClick={() => void copyCode()}
+                  >
+                    {currentFeedback?.success ? "已复制" : "复制代码"}
+                  </Button>
+                </PresetButton>
               </div>
               <pre className="overflow-x-auto text-sm leading-7">
                 <code ref={codeRef}>{code}</code>
@@ -609,17 +619,24 @@ function LoaderPlayground({
 
 /** 风格分类与图标目录分开管理，添加风格不需要复制一份演示页面。 */
 export default function LoaderShowcase() {
+  const params = usePresetScope().applied?.snapshot.params;
+  const [activeStyle, setStyle] = useState(typeof params?.visualStyle === "string" ? params.visualStyle : "cartoon");
+  const [statuses, setStatuses] = useState<Record<string, string>>(() => ({
+    [activeStyle]: typeof params?.status === "string" ? params.status : "normal",
+  }));
   return (
     <div className="min-w-0 bg-app-page px-2 pt-4 sm:px-4">
       <ResponsiveTabs
-        defaultActiveKey="cartoon"
+        activeKey={activeStyle}
+        onChange={setStyle}
         tabBarGutter={20}
         items={(Object.keys(loaderStyles) as LoaderStyle[]).map((style) => ({
           key: style,
           label: loaderStyles[style].label,
           children: (
             <ResponsiveTabs
-              defaultActiveKey="normal"
+              activeKey={statuses[style] ?? "normal"}
+              onChange={value => setStatuses(prev => ({ ...prev, [style]: value }))}
               items={(
                 [
                   { key: "normal", label: "页面加载" },
@@ -629,7 +646,10 @@ export default function LoaderShowcase() {
               ).map((tab) => ({
                 ...tab,
                 children: (
-                  <LoaderPlayground status={tab.key} visualStyle={style} />
+                  <PresetPart group={style + ":" + tab.key}
+                    active={style === activeStyle && tab.key === (statuses[style] ?? "normal")}>
+                    <LoaderPlayground status={tab.key} visualStyle={style} />
+                  </PresetPart>
                 ),
               }))}
             />

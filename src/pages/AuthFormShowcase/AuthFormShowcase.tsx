@@ -1,3 +1,6 @@
+import { WorkbenchText } from "../../components/WorkbenchLanguage/text";
+import { PresetButton } from "../../components/WorkbenchPresets/PresetButton";
+import { usePresetState } from "../../components/WorkbenchPresets/PresetScope";
 import { useRef, useState } from "react";
 import { Button } from "antd";
 import { AuthForm, createAuthConfig, createDemoAuthAdapter } from "../../uiComponents/AuthForm";
@@ -23,16 +26,16 @@ function example(config: AuthConfig, demo: boolean) {
   ].join("\n");
 }
 export default function AuthFormShowcase() {
-  const [preset, setPreset] = useState<AuthPreset>("landscape");
-  const [configs, setConfigs] = useState(() => ({
+  const [preset, setPreset] = usePresetState<AuthPreset>("preset", "landscape");
+  const [configs, setConfigs] = usePresetState("configs", () => ({
     landscape: createAuthConfig("landscape"),
     mobile: createAuthConfig("mobile"),
     paper: createAuthConfig("paper"),
   }));
   const [tab, setTab] = useState<keyof typeof tabs>("policies"),
-    [action, setAction] = useState<AuthAction>("login");
+    [action, setAction] = usePresetState<AuthAction>("action", "login");
   const [adapter] = useState(createDemoAuthAdapter),
-    [demo, setDemo] = useState(true),
+    [demo, setDemo] = usePresetState("demo", true),
     [picker, setPicker] = useState(false);
   const [epoch, setEpoch] = useState(0),
     [codeOpen, setCodeOpen] = useState(false),
@@ -76,15 +79,18 @@ export default function AuthFormShowcase() {
   return (
     <main className="mx-auto max-w-6xl space-y-4 text-app-text">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">登录与注册</h1>
-        <Button type="primary" icon={<CommonIcon name="copy" size={16} />} onClick={copy}>
-          复制组件
-        </Button>
+        <h1 className="text-2xl font-semibold"><WorkbenchText>登录与注册</WorkbenchText></h1>
+        <PresetButton code={() => example(config, demo)} summary={preset}
+          params={{ preset, configs, action, demo }}>
+          <Button type="primary" icon={<CommonIcon name="copy" size={16} />} onClick={copy}>
+            <WorkbenchText>复制组件</WorkbenchText>
+          </Button>
+        </PresetButton>
       </header>
       <div className="grid items-start rounded-xl border border-app-border bg-app-surface lg:grid-cols-[minmax(0,1.35fr)_minmax(310px,.85fr)]">
         <section aria-label="表单预览" className="min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-app-border px-4 py-3">
-            <h2 className="font-semibold">表单预览</h2>
+            <h2 className="font-semibold"><WorkbenchText>表单预览</WorkbenchText></h2>
             <select
               aria-label="表单风格"
               className="rounded-md border border-app-border bg-app-surface px-2 py-1 text-sm"
@@ -148,9 +154,9 @@ export default function AuthFormShowcase() {
           className="grid min-w-0 gap-3 border-t border-app-border p-4 lg:border-t-0 lg:border-l"
         >
           <div className="flex items-center justify-between">
-            <h2 className="font-semibold">组件参数</h2>
+            <h2 className="font-semibold"><WorkbenchText>组件参数</WorkbenchText></h2>
             <Button size="small" onClick={reset}>
-              恢复默认
+              <WorkbenchText>恢复默认</WorkbenchText>
             </Button>
           </div>
           <nav aria-label="参数分组" className="grid grid-cols-4 gap-1 rounded-lg bg-app-page p-1">

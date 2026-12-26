@@ -1,3 +1,6 @@
+import { WorkbenchText } from "../../components/WorkbenchLanguage/text";
+import { PresetButton } from "../../components/WorkbenchPresets/PresetButton";
+import { usePresetState, PresetPart } from "../../components/WorkbenchPresets/PresetScope";
 import { useState } from "react";
 import {
   Button,
@@ -20,26 +23,30 @@ import { LandingStudio } from "./LandingStudio";
 const devices = { 电脑: "100%", 平板: "768px", 手机: "375px" };
 
 export default function LayoutShowcase() {
-  const [mode, setMode] = useState("页面搭建");
+  const [mode, setMode] = usePresetState("mode", "页面搭建");
   return <div className={styles.page}>
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <h1 style={{ marginBottom: 0 }}>布局</h1>
+      <h1 style={{ marginBottom: 0 }}><WorkbenchText>布局</WorkbenchText></h1>
       <Segmented<string> options={["页面搭建", "基础布局", "异常演示"]} value={mode} onChange={setMode} />
     </div>
     {mode === "异常演示" && <LayoutRecoveryDemo />}
-    <div hidden={mode !== "页面搭建"}><LandingStudio /></div>
-    <div hidden={mode !== "基础布局"}><BasicLayout /></div>
+    <div hidden={mode !== "页面搭建"}>
+      <PresetPart group="landing" active={mode === "页面搭建"}><LandingStudio /></PresetPart>
+    </div>
+    <div hidden={mode !== "基础布局"}>
+      <PresetPart group="basic" active={mode === "基础布局"}><BasicLayout /></PresetPart>
+    </div>
   </div>;
 }
 
 /** 预览和复制代码共用当前参数；设备选择仅调整预览容器宽度。 */
 function BasicLayout() {
-  const [variant, setVariant] = useState<LayoutVariant>("stack");
+  const [variant, setVariant] = usePresetState<LayoutVariant>("variant", "stack");
   const [device, setDevice] = useState<keyof typeof devices>("电脑");
-  const [headerHeight, setHeaderHeight] = useState(64);
-  const [footerHeight, setFooterHeight] = useState(56);
-  const [siderWidth, setSiderWidth] = useState(200);
-  const [showFooter, setShowFooter] = useState(true);
+  const [headerHeight, setHeaderHeight] = usePresetState("headerHeight", 64);
+  const [footerHeight, setFooterHeight] = usePresetState("footerHeight", 56);
+  const [siderWidth, setSiderWidth] = usePresetState("siderWidth", 200);
+  const [showFooter, setShowFooter] = usePresetState("showFooter", true);
   const [feedback, setFeedback] = useState({ code: "", message: "" });
   const hasSider = variant !== "stack";
   const dimensions = {
@@ -107,7 +114,7 @@ function BasicLayout() {
       />
       <section className={styles.card} aria-label="布局预览">
         <div className={styles.heading}>
-          <h2>布局预览</h2>
+          <h2><WorkbenchText>布局预览</WorkbenchText></h2>
           <Segmented
             value={device}
             options={Object.keys(devices)}
@@ -130,7 +137,7 @@ function BasicLayout() {
         </div>
       </section>
       <section className={styles.card}>
-        <h2>布局参数</h2>
+        <h2><WorkbenchText>布局参数</WorkbenchText></h2>
         <div className={styles.controls}>
           <label>
             顶栏高度（px）
@@ -174,10 +181,13 @@ function BasicLayout() {
       </section>
       <section className={styles.card}>
         <div className={styles.heading}>
-          <h2>直接用在你的项目里</h2>
-          <Button type="primary" onClick={copyCode}>
-            复制组件
-          </Button>
+          <h2><WorkbenchText>直接用在你的项目里</WorkbenchText></h2>
+          <PresetButton code={code} group="basic" title="基础布局" summary={variant}
+            params={{ mode: "基础布局", variant, headerHeight, footerHeight, siderWidth, showFooter }}>
+            <Button type="primary" onClick={copyCode}>
+              <WorkbenchText>复制组件</WorkbenchText>
+            </Button>
+          </PresetButton>
         </div>
         <span role="status">{feedback.code === code && feedback.message}</span>
         <pre className={styles.code}>

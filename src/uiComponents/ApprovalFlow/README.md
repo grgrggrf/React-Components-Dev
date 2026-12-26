@@ -33,7 +33,8 @@ interface ApprovalFlowItem {
 }
 ```
 
-- `actor` 当前审批人，默认 `李静`
+- `actor` 当前审批人，默认 `李静`。切换时清空未提交的意见和转交对象。本地演示保留已完成的会签记录。接入 `save` 后切换审批人会重建数据面板，应提供最新的 `items` 或 `load`。
+- `scopeKey` 用于区分实际账号和审批单，例如 `scopeKey={JSON.stringify([userId, approvalId])}`，同名用户也应使用不同的标识。
 - `transfer` 允许转交，默认 `true`
 - `emptyText` 默认显示「暂无审批记录」。
 - 通过 `save` 和 `check` 接入写入和核对。未配置时只在本地演示。

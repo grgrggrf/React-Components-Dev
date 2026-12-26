@@ -1,3 +1,6 @@
+import { WorkbenchText } from "../../components/WorkbenchLanguage/text";
+import { PresetButton } from "../../components/WorkbenchPresets/PresetButton";
+import { usePresetState } from "../../components/WorkbenchPresets/PresetScope";
 import { useId, useState } from "react";
 import { Button, InputNumber, Segmented, Switch, message } from "antd";
 import { DropdownSelect } from "../../uiComponents/DropdownSelect";
@@ -136,10 +139,10 @@ function copyCode(settings: Settings, group: boolean) {
 }
 
 export default function AvatarShowcase() {
-  const [settings, setSettings] = useState<Settings>(defaults);
-  const [scene, setScene] = useState("成员名片"),
+  const [settings, setSettings] = usePresetState<Settings>("settings", defaults);
+  const [scene, setScene] = usePresetState("scene", "成员名片"),
     [codeOpen, setCodeOpen] = useState(false);
-  const [lastLimit, setLastLimit] = useState(5);
+  const [lastLimit, setLastLimit] = usePresetState("lastLimit", 5);
   const [api, context] = message.useMessage();
   const group = scene === "协作头像组";
   function set<K extends keyof Settings>(key: K, value: Settings[K]) {
@@ -162,7 +165,7 @@ export default function AvatarShowcase() {
   return (
     <main className={styles.main}>
       {context}
-      <h1>头像</h1>
+      <h1><WorkbenchText>头像</WorkbenchText></h1>
       <Segmented<string>
         options={["成员名片", "协作头像组"]}
         value={scene}
@@ -404,9 +407,12 @@ export default function AvatarShowcase() {
         </aside>
       </div>
       <div className={styles.buttons}>
-        <Button type="primary" onClick={copy}>
-          复制组件
-        </Button>
+        <PresetButton code={() => copyCode(settings, group)} summary={scene}
+          params={{ settings, scene, lastLimit }}>
+          <Button type="primary" onClick={copy}>
+            <WorkbenchText>复制组件</WorkbenchText>
+          </Button>
+        </PresetButton>
         <Button aria-expanded={codeOpen} onClick={() => setCodeOpen(!codeOpen)}>
           {codeOpen ? "收起代码" : "查看代码"}
         </Button>

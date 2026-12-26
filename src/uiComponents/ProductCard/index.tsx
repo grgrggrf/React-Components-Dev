@@ -2,6 +2,7 @@ import { formatCurrency } from "../../utils/formatCurrency/formatCurrency";
 import { useState } from "react";
 import { resolveHttpUrl } from "../../utils/resolveHttpUrl/resolveHttpUrl";
 import { Panel, type RecordsProps } from "../../shared/records/Panel";
+import { useRecordScopeKey } from "../../shared/records/useRecordScopeKey";
 
 export interface ProductCardItem {
   id: string;
@@ -20,6 +21,10 @@ export interface ProductCardProps extends RecordsProps<ProductCardItem> {
   onPick?: (item: ProductCardItem) => void;
 }
 export function ProductCard(props: ProductCardProps) {
+  return <ProductCardView key={useRecordScopeKey(props)} {...props} />;
+}
+
+function ProductCardView(props: ProductCardProps) {
   const { sales = true, stock = true, button = "选择商品", emptyText = "暂无上架商品" } = props;
   const [picked, set] = useState("");
   return (

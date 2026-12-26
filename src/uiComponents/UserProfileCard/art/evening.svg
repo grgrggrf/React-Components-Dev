@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 122" width="360" height="122">
+ <defs><linearGradient id="pc-sunset" x2="0" y2="1"><stop stop-color="#9589c0"/><stop offset="1" stop-color="#ffba8d"/></linearGradient></defs>
+  <path fill="url(#pc-sunset)" d="M0 0h360v122H0z"/><circle cx="213" cy="57" r="25" fill="#ffe8b0"/>
+  <path fill="#fff1d2" opacity=".67" d="M33 33l77-4 66 5zm176 11l77-4 60 3z"/>
+  <path fill="#b77479" d="M0 59l50-22 68 33 17-10 46 10 30-2 34 3 49-23 66-12v90H0z"/>
+  <path fill="#70597a" d="M0 42l68 18 51 32 30-9 41 6 63-4 27-18 38-7 42-24v86H0z"/>
+  <path fill="#334363" d="M0 58l78 17 63 32 42 15H0zm360 5l-64 16-25 12-55 13-30 18h174z"/>
+  <path fill="#22334b" d="M25 106l15-34h-8l13-25h-5l8-21 13 21h-6l17 26h-9l18 33zM296 113l14-34h-6l15-34 13 34h-4l12 34zm-25-6l14-36 15 36z"/>
+  <path fill="none" stroke="#665374" stroke-width="1.5" d="M151 30q6-2 10 4 3-6 9-5m-38-10q4-1 6 3 2-4 7-4"/>
+ </svg>

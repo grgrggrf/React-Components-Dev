@@ -1,3 +1,6 @@
+import { WorkbenchText } from "../../components/WorkbenchLanguage/text";
+import { PresetButton } from "../../components/WorkbenchPresets/PresetButton";
+import { usePresetState } from "../../components/WorkbenchPresets/PresetScope";
 import { useRef, useState } from "react";
 import type { ComponentProps } from "react";
 import { Button, Checkbox, ColorPicker, Segmented, message } from "antd";
@@ -37,15 +40,15 @@ function Quantity({ mode, value, onChange }: { mode: "basic" | "lazy"; value: nu
 }
 
 export default function PaginationShowcase() {
-  const [mode, setMode] = useState<"basic" | "lazy">("basic");
-  const [empty, setEmpty] = useState(false);
-  const [pageSize, setPageSize] = useState(4);
-  const [batchSize, setBatchSize] = useState(4);
-  const [shape, setShape] = useState<Shape>("rounded");
-  const [navigation, setNavigation] = useState<Navigation>("icon");
-  const [trigger, setTrigger] = useState<"auto" | "manual">("auto");
-  const [backgroundColor, setBackground] = useState<string>();
-  const [textColor, setText] = useState<string>();
+  const [mode, setMode] = usePresetState<"basic" | "lazy">("mode", "basic");
+  const [empty, setEmpty] = usePresetState("empty", false);
+  const [pageSize, setPageSize] = usePresetState("pageSize", 4);
+  const [batchSize, setBatchSize] = usePresetState("batchSize", 4);
+  const [shape, setShape] = usePresetState<Shape>("shape", "rounded");
+  const [navigation, setNavigation] = usePresetState<Navigation>("navigation", "icon");
+  const [trigger, setTrigger] = usePresetState<"auto" | "manual">("trigger", "auto");
+  const [backgroundColor, setBackground] = usePresetState<string | undefined>("backgroundColor", undefined);
+  const [textColor, setText] = usePresetState<string | undefined>("textColor", undefined);
   const [messageApi, messages] = message.useMessage();
   const details = useRef<HTMLDetailsElement>(null);
   const { palette } = useAppTheme();
@@ -63,13 +66,13 @@ export default function PaginationShowcase() {
   }
 
   return <main className="mx-auto max-w-5xl space-y-4 p-2 text-app-text sm:p-4">
-    {messages}<h1 className="text-2xl font-semibold">分页</h1>
+    {messages}<h1 className="text-2xl font-semibold"><WorkbenchText>分页</WorkbenchText></h1>
     <Segmented<typeof mode> aria-label="分页模式" value={mode} onChange={setMode}
       options={[{ value: "basic", label: "基础分页" }, { value: "lazy", label: "懒加载" }]} />
     <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_minmax(12rem,16rem)]">
       <DocumentPreview key={[mode, pageSize, batchSize, empty].join("-")} {...config} />
       <section className="grid min-w-0 gap-4 rounded-xl border border-app-border bg-app-surface p-4">
-        <h2 className="font-semibold">分页设置</h2>
+        <h2 className="font-semibold"><WorkbenchText>分页设置</WorkbenchText></h2>
         <Checkbox checked={empty} onChange={e => setEmpty(e.target.checked)}>模拟暂无文档</Checkbox>
         {mode === "basic" ? <>
           <div><label htmlFor="pager-nav">翻页按钮</label><DropdownSelect<Navigation> id="pager-nav" width="100%" animation="none" value={navigation}
@@ -92,7 +95,10 @@ export default function PaginationShowcase() {
     </div>
     <section className="rounded-xl border border-app-border bg-app-surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">当前配置的 React 用法</h2>
-        <Button type="primary" onClick={copy}>复制组件</Button></div>
+        <PresetButton code={snippet} summary={mode === "lazy" ? "懒加载" : "基础分页"}
+          params={{ mode, empty, pageSize, batchSize, shape, navigation, trigger, backgroundColor, textColor }}>
+          <Button type="primary" onClick={copy}><WorkbenchText>复制组件</WorkbenchText></Button>
+        </PresetButton></div>
       <details ref={details}><summary className="mt-2 cursor-pointer">查看组件代码</summary>
         <pre className="mt-2 max-h-96 overflow-auto bg-app-elevated p-3 text-xs"><code>{snippet}</code></pre>
       </details>

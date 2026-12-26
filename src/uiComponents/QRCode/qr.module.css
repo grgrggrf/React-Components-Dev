@@ -1,0 +1,99 @@
+.root {
+  --ink: light-dark(#152945, #e1ebfd);
+  --quiet: light-dark(#556a84, #a9bed8);
+  --line: light-dark(#dbe6f4, #324560);
+  --sheet: light-dark(#fff, #16243a);
+  --wash: light-dark(#f3f7fc, #101e32);
+  container-type: inline-size;
+  width: 100%;
+  min-width: 0;
+  color: var(--ink);
+  text-align: center;
+  font: 14px/1.55 system-ui, "Microsoft YaHei", sans-serif;
+  overflow-wrap: anywhere;
+}
+.root *, .root *::before, .root *::after { box-sizing: border-box; min-width: 0; }
+.root :is(h2,h3,small) { margin: 0; }
+.root h2 { font-size: 21px; font-weight: 700; line-height: 1.35; }
+.root h3 { font-size: 17px; line-height: 1.45; font-weight: 650; }
+.root small { font-size: 13px; line-height: 1.6; color: var(--quiet); }
+.root :is(button,a) { font: inherit; text-decoration: none; cursor: pointer; transition: filter .16s; }
+.root :is(button,a):hover { filter: brightness(.93); }
+.root button:disabled { opacity: .55; cursor: default; }
+.root :is(button,a):focus-visible { outline: 2px solid var(--qr-accent); outline-offset: 3px; }
+.btn,.secondary,.row,.between { display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.between { width: 100%; justify-content: space-between; }
+.btn,.secondary { border: 0; border-radius: 10px; min-height: 38px; padding: 8px 13px; max-width: 100%; }
+.btn { color: #fff; background: var(--qr-accent); box-shadow: 0 3px 9px color-mix(in srgb,var(--qr-accent) 16%, transparent); }
+.secondary { background: var(--wash); color: var(--ink); }
+.center { width: 100%; }
+.codeBlock,.notice,.caption,.paper,.operator,.phone,.app,.tile,.poster,.pop {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  margin-inline: auto; max-width: 100%; gap: 12px;
+}
+.matrix { max-width: 100%; padding: 0; border: solid var(--line); border-radius: min(var(--qr-radius), 12px); overflow: hidden; line-height: 0; }
+.matrix > div:first-child,.matrix > div:first-child > :is(svg,canvas) {
+  width: 100% !important; height: auto !important; aspect-ratio: 1; display: block;
+}
+.matrix > div[hidden] { display: none; }
+.notice { background: var(--wash); border-radius: 14px; gap: 7px; padding: 13px 8px; }
+.notice strong { font-size: 15px; }
+.caption { flex-flow: row wrap; gap: 6px; }
+.caption small { flex-basis: 100%; }
+.notice > span,.caption > span { display: inline-flex; }
+.spin { animation: turn 1s linear infinite; }
+@keyframes turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+
+.app,.paper,.operator,.phone,.poster,.video,.pop {
+  border: 1px solid var(--line); background-color: var(--sheet); border-radius: var(--qr-radius);
+  box-shadow: 0 10px 30px rgba(19,56,113,.08); padding: 22px;
+}
+.app { gap: 7px; width: fit-content; min-width: min(320px,100%); background-image: linear-gradient(160deg,color-mix(in srgb,var(--qr-accent) 7%,var(--sheet)),var(--sheet)); }
+.app[data-art=true] { background: url("./mountains.svg") center / 100% 100% no-repeat, linear-gradient(145deg,color-mix(in srgb,var(--qr-accent) 7%,var(--sheet)),var(--sheet)); }
+.logo { object-fit: cover; width: 60px; height: 60px; border-radius: 15px; margin-bottom: 4px; box-shadow: 0 6px 18px #145abe29; }
+.tiles,.pair { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 18px; max-width: 100%; }
+.tiles { margin-top: 9px; }
+.tile { gap: 10px; width: 244px; max-width: 100%; }
+.tile > strong { font-size: 13px; }
+.pair { gap: 24px; align-items: stretch; }
+.paper,.operator,.phone { margin: 0; }
+.paper { width: 306px; overflow: hidden; }
+.price { font-size: 29px; font-weight: 730; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.operator,.phone { width: 238px; background: var(--wash); }
+.phone { border: 5px solid light-dark(#233957,#58708c); border-radius: 29px; min-height: 338px; padding: 14px; }
+.phone > small:first-child { margin-bottom: auto; }
+.phone > :last-child { margin-bottom: auto; }
+.phone button,.operator button { width: 100%; }
+.badge { background: color-mix(in srgb,var(--qr-accent) 12%,var(--sheet)); color: var(--qr-accent); width: 60px; height: 60px; display: grid; place-items: center; border-radius: 20px; }
+.event,.film { color: #fff; background-color: #2b3863; background-position: center; background-size: cover; text-align: left; display: flex; flex-direction: column; align-items: flex-start; justify-content: end; padding: 18px; text-shadow: 0 1px 4px #182449a8; gap: 3px; }
+.event { min-height: 154px; margin: -22px -22px 0; align-self: stretch; }
+.event small,.film small { color: #fff; font-size: 11px; letter-spacing: 1.1px; }
+.event small { margin-bottom: auto; }
+.event span,.film span { font-size: 12px; }
+.stub { align-self: stretch; border-bottom: 1px dashed var(--line); padding-bottom: 10px; color: var(--quiet); }
+.poster { width: 342px; overflow: hidden; }
+.cover { width: calc(100% + 44px); max-width: none; margin-top: -22px; margin-bottom: 6px; }
+.video { position: relative; width: min(100%,720px); margin-inline: auto; padding: 0; }
+.video > .between { padding: 14px 17px; }
+.film { width: 100%; border-radius: var(--qr-radius) var(--qr-radius) 0 0; min-height: 352px; aspect-ratio: 1.88; padding: 20px; }
+.timeline { width: 100%; height: 4px; background: #ffffff55; border-radius: 6px; margin-top: 24px; }
+.timeline span { display: block; background: #fff; height: 4px; border-radius: inherit; }
+.pop { position: absolute; bottom: 62px; right: 14px; width: min(258px,calc(100% - 28px)); padding: 13px; gap: 8px; }
+.pop .between button { padding: 5px; min-height: 30px; }
+.pop input { accent-color: var(--qr-accent); width: 17px; height: 17px; }
+@container (max-width: 620px) {
+  .pair { flex-direction: column; align-items: center; gap: 14px; }
+  .phone,.operator,.paper { width: min(100%,350px); }
+  .phone { border-width: 2px; min-height: 0; border-radius: var(--qr-radius); }
+  .pop { position: relative; bottom: auto; right: auto; width: 100%; box-shadow: none; border: none; border-top: 1px solid var(--line); }
+  .film { min-height: 190px; }
+  .app { padding: 16px 10px; }
+}
+@container (max-width: 300px) {
+  .paper,.poster { padding-inline: 10px; }
+  .event { margin-inline: -10px; }
+  .tile { min-width: min(210px,100%); }
+  .btn,.secondary { padding: 7px 10px; }
+}
+@media (pointer: coarse) { .root :is(button,a) { min-height: 44px; } }

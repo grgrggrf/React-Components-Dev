@@ -1,3 +1,6 @@
+import { WorkbenchText } from "../../components/WorkbenchLanguage/text";
+import { PresetButton } from "../../components/WorkbenchPresets/PresetButton";
+import { usePresetState } from "../../components/WorkbenchPresets/PresetScope";
 import { useCallback, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { Button, Input, Modal, Slider, Switch } from "antd";
 import { BubbleMessage, bubblePresets, useBubbleMessage } from "../../uiComponents/BubbleMessage";
@@ -82,9 +85,9 @@ const defaults = {
   animated: true, animation: "fade", animationDuration: 220,
 } satisfies BubbleOptions;
 export default function BubbleMessageShowcase() {
-  const [settings, setSettings] = useState(initialSettings);
-  const [kind, setKind] = useState<BubbleKind>("custom");
-  const [behavior, setBehavior] = useState<Required<Omit<BubbleOptions, "getContainer">>>(defaults);
+  const [settings, setSettings] = usePresetState("settings", initialSettings);
+  const [kind, setKind] = usePresetState<BubbleKind>("kind", "custom");
+  const [behavior, setBehavior] = usePresetState<Required<Omit<BubbleOptions, "getContainer">>>("behavior", defaults);
   const [picker, setPicker] = useState(false),
     [codeOpen, setCodeOpen] = useState(false),
     [notice, setNotice] = useState("");
@@ -213,14 +216,17 @@ export default function BubbleMessageShowcase() {
   return (
     <main className="mx-auto grid max-w-6xl gap-4 text-app-text">
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">气泡消息</h1>
-        <Button type="primary" onClick={copy}>
-          复制组件
-        </Button>
+        <h1 className="text-2xl font-semibold"><WorkbenchText>气泡消息</WorkbenchText></h1>
+        <PresetButton code={() => componentCode(settings, behavior)} summary={kind}
+          params={{ settings, kind, behavior }}>
+          <Button type="primary" onClick={copy}>
+            <WorkbenchText>复制组件</WorkbenchText>
+          </Button>
+        </PresetButton>
       </header>
       <div className="grid items-start rounded-xl border border-app-border bg-app-surface lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,.85fr)]">
         <section className="grid min-w-0 gap-3 p-4">
-          <h2 className="font-semibold">状态样式</h2>
+          <h2 className="font-semibold"><WorkbenchText>状态样式</WorkbenchText></h2>
           <div role="group" aria-label="选择消息状态" className="grid gap-2">
             {kinds.map((k) => (
               <button
@@ -241,7 +247,7 @@ export default function BubbleMessageShowcase() {
             ))}
           </div>
           <div className="mt-2 flex items-center justify-between">
-            <h2 className="font-semibold">弹出预览</h2>
+            <h2 className="font-semibold"><WorkbenchText>弹出预览</WorkbenchText></h2>
             <Button disabled={!s.text.trim() && !(custom && s.description.trim())} type="primary" onClick={() => {
               if (custom) setSampleVisible(false);
               show(previewProps(false));
@@ -310,7 +316,7 @@ export default function BubbleMessageShowcase() {
                 ),
             )}
           </div>
-          <h2 className="border-t border-app-border pt-3 font-semibold">消息框尺寸</h2>
+          <h2 className="border-t border-app-border pt-3 font-semibold"><WorkbenchText>消息框尺寸</WorkbenchText></h2>
           <Choice
             label="宽度模式"
             value={s.fixedWidth ? "fixed" : "auto"}
@@ -342,7 +348,7 @@ export default function BubbleMessageShowcase() {
           </>}
           </div>
           <div className="grid gap-3" hidden={custom && tab !== "弹出行为"}>
-          <h2 className="border-t border-app-border pt-3 font-semibold">弹出行为</h2>
+          <h2 className="border-t border-app-border pt-3 font-semibold"><WorkbenchText>弹出行为</WorkbenchText></h2>
           <Range
             label="停留时间"
             min={0}
@@ -378,7 +384,7 @@ export default function BubbleMessageShowcase() {
           </label>
           <label className="flex items-center gap-2"><Switch aria-label="悬停时暂停计时" checked={behavior.pauseOnHover}
             onChange={pauseOnHover => setBehavior(b => ({ ...b, pauseOnHover }))} />悬停时暂停计时</label>
-          <h2 className="border-t border-app-border pt-3 font-semibold">出现与消失动画</h2>
+          <h2 className="border-t border-app-border pt-3 font-semibold"><WorkbenchText>出现与消失动画</WorkbenchText></h2>
           <label className="flex items-center gap-2"><Switch aria-label="启用气泡动画" checked={behavior.animated}
             onChange={animated => setBehavior(b => ({ ...b, animated }))} />启用动画</label>
           <Choice label="动画效果" value={behavior.animation} options={animationOptions}

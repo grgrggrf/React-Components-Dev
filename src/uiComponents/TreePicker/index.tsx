@@ -1,6 +1,7 @@
 import { TreeSelect } from "antd";
 import { useState } from "react";
 import { Panel, type RecordsProps } from "../../shared/records/Panel";
+import { useRecordScopeKey } from "../../shared/records/useRecordScopeKey";
 function validNode(row: TreePickerItem): boolean {
   return (
     !!row &&
@@ -23,6 +24,10 @@ export interface TreePickerProps extends RecordsProps<TreePickerItem> {
   onChange?: (ids: string[]) => void;
 }
 export function TreePicker(props: TreePickerProps) {
+  return <TreePickerView key={useRecordScopeKey(props)} {...props} />;
+}
+
+function TreePickerView(props: TreePickerProps) {
   const {
     multiple = true,
     cascade = true,

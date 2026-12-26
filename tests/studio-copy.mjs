@@ -2,6 +2,7 @@ import { build } from "vite";
 import path from "node:path";
 import { cwd } from "node:process";
 import { base, browser, page, routes } from "./studio-browser.mjs";
+import { checkRecordSessions } from "./record-sessions.mjs";
 import assert from "node:assert/strict";
 
 try {
@@ -36,11 +37,19 @@ try {
     [
       'import {createRoot} from "react-dom/client"',
       'import {DynamicForm} from "./uiComponents/DynamicForm"',
+      'import {OrderCard} from "./uiComponents/OrderCard"',
+      'import {FileUploader} from "./uiComponents/FileUploader"',
+      'import {ApprovalFlow} from "./uiComponents/ApprovalFlow"',
       ...routes.map((_, i) => "import Example" + i + ' from "./standalone-' + i + '.tsx"'),
       'createRoot(document.getElementById("root")).render(<>' +
         routes.map((_, i) => "<Example" + i + "/>").join("") +
         "</>)",
       'createRoot(document.getElementById("prefilled")).render(' + prefilledForm + ")",
+      'const sessionRoot = createRoot(document.getElementById("record-session"))',
+      'window.showForm = props => sessionRoot.render(<DynamicForm {...props} />)',
+      'window.showOrder = props => sessionRoot.render(<OrderCard {...props} />)',
+      'window.showFiles = props => sessionRoot.render(<FileUploader {...props} />)',
+      'window.showApproval = props => sessionRoot.render(<ApprovalFlow {...props} />)',
     ].join("\n"),
   );
   const bundle = await build({
@@ -84,7 +93,7 @@ try {
         contentType: "text/html",
         body:
           styles +
-          '<div id="root"></div><div id="prefilled"></div><script type="module" src="/' +
+          '<div id="root"></div><div id="prefilled"></div><div id="record-session"></div><script type="module" src="/' +
           script +
           '"></script>',
       });
@@ -102,6 +111,7 @@ try {
   await prefilled.getByText("删除附加项").click();
   assert.equal(await prefilled.getByLabel("历史附加项").count(), 0);
   assert.equal(await page.locator("[role=alert]").count(), 0);
+  await checkRecordSessions(page);
   assert.deepEqual(errors, []);
   console.log("PASS standalone examples", routes.length);
 } finally {

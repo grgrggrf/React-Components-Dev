@@ -1,0 +1,16 @@
+.library,.content,.head>* {min-width:0}
+.head {display:grid;grid-template-columns:minmax(0,1fr) minmax(95px,35%);gap:8px}
+.title,.actions,.item {display:flex;align-items:center;gap:8px}
+.title {justify-content:space-between;margin:20px 0 8px;overflow-wrap:anywhere}
+.item,.compare>div {border-radius:12px;border:1px solid var(--app-border,light-dark(#dfe6f2,#374359));padding:12px;overflow-wrap:anywhere}
+.item {margin-top:8px;gap:13px}
+.content {flex:1}
+.item>button {align-self:flex-start}
+.item small,.title small,.compare small {color:var(--app-secondary,light-dark(#64748b,#afbbcd));font-size:12px}
+.thumb {width:60px;height:60px;display:grid;place-items:center;overflow:hidden;border-radius:10px;background:var(--app-page,light-dark(#f4f7fb,#252d3a));flex:none}
+.actions {margin-top:6px;flex-wrap:wrap}
+.compare {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.compare>div {display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0;text-align:center}
+.compare .actions {justify-content:center;margin-top:auto}
+@media(max-width:400px){.item{gap:7px;padding:9px}.thumb{width:52px;height:52px}.compare>div{padding:6px}.head{grid-template-columns:1fr}}
+@media(pointer:coarse){.actions button,.title button,.item>button{min-width:42px;min-height:40px}}

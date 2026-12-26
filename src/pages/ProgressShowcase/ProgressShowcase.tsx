@@ -1,3 +1,6 @@
+import { WorkbenchText } from "../../components/WorkbenchLanguage/text";
+import { PresetButton } from "../../components/WorkbenchPresets/PresetButton";
+import { usePresetState } from "../../components/WorkbenchPresets/PresetScope";
 import { useCallback, useRef, useState } from "react";
 import { Button, ColorPicker, Segmented, Slider, Switch, message } from "antd";
 import { DropdownSelect, ProgressBar } from "../../uiComponents";
@@ -73,20 +76,20 @@ function usage(config: ProgressBarProps, current: number) {
 }
 
 export default function ProgressShowcase() {
-  const [mode, setMode] = useState<ProgressMode>("simulated");
-  const [pattern, setPattern] = useState<"fixed" | "schedule">("schedule");
-  const [schedule, setSchedule] = useState([5, 20, 25, 25, 25]);
-  const [showScrollbar, setShowScrollbar] = useState(false);
-  const [rate, setRate] = useState(15), [cap, setCap] = useState(99);
-  const [shape, setShape] = useState<"line" | "circle">("line");
+  const [mode, setMode] = usePresetState<ProgressMode>("mode", "simulated");
+  const [pattern, setPattern] = usePresetState<"fixed" | "schedule">("pattern", "schedule");
+  const [schedule, setSchedule] = usePresetState("schedule", [5, 20, 25, 25, 25]);
+  const [showScrollbar, setShowScrollbar] = usePresetState("showScrollbar", false);
+  const [rate, setRate] = usePresetState("rate", 15), [cap, setCap] = usePresetState("cap", 99);
+  const [shape, setShape] = usePresetState<"line" | "circle">("shape", "line");
   const [status, setStatus] = useState<ProgressTaskStatus>("idle");
   const [runId, setRunId] = useState(0);
   const [tick, setTick] = useState({ elapsed: 0, waiting: false });
-  const [seek, setSeek] = useState(35), [played, setPlayed] = useState(25), [cached, setCached] = useState(70);
-  const [step, setStep] = useState(1), [bytes, setBytes] = useState(32), [stage, setStage] = useState(0);
-  const [color, setColor] = useState("#2864dc"), [trackColor, setTrackColor] = useState("#d8e3ef");
-  const [thickness, setThickness] = useState(8);
-  const [emptyStages, setEmptyStages] = useState(false);
+  const [seek, setSeek] = usePresetState("seek", 35), [played, setPlayed] = usePresetState("played", 25), [cached, setCached] = usePresetState("cached", 70);
+  const [step, setStep] = usePresetState("step", 1), [bytes, setBytes] = usePresetState("bytes", 32), [stage, setStage] = usePresetState("stage", 0);
+  const [color, setColor] = usePresetState("color", "#2864dc"), [trackColor, setTrackColor] = usePresetState("trackColor", "#d8e3ef");
+  const [thickness, setThickness] = usePresetState("thickness", 8);
+  const [emptyStages, setEmptyStages] = usePresetState("emptyStages", false);
   const [messageApi, messages] = message.useMessage();
   const details = useRef<HTMLDetailsElement>(null);
   const total = schedule.reduce((sum, n) => sum + n, 0);
@@ -116,7 +119,7 @@ export default function ProgressShowcase() {
   }
 
   return <main className="mx-auto max-w-6xl space-y-4 p-2 text-app-text sm:p-4">
-    {messages}<h1 className="text-2xl font-semibold">进度条</h1>
+    {messages}<h1 className="text-2xl font-semibold"><WorkbenchText>进度条</WorkbenchText></h1>
     <div role="group" aria-label="进度类型" className="flex flex-wrap gap-2">
       {modes.map(m => <Button key={m} aria-pressed={mode === m} type={mode === m ? "primary" : "default"}
         onClick={() => { if (mode !== m) { setMode(m); reset(m === "indeterminate" ? "running" : "idle"); } }}>{examples[m][0]}</Button>)}
@@ -140,7 +143,7 @@ export default function ProgressShowcase() {
         {mode === "indeterminate" && <Button onClick={() => setStatus(status === "success" ? "running" : "success")}>{status === "success" ? "重新查找" : "收到结果"}</Button>}
         {mode === "stages" && !emptyStages && <Button onClick={() => setStage(stage >= stageNames.length ? 0 : stage + 1)}>{stage >= stageNames.length ? "重新发布" : "下一阶段"}</Button>}
       </section>
-      <section className={box + " space-y-4"}><h2 className="font-semibold">参数</h2>
+      <section className={box + " space-y-4"}><h2 className="font-semibold"><WorkbenchText>参数</WorkbenchText></h2>
         {mode === "stages" && <label className={row}>模拟暂无阶段
           <Switch aria-label="模拟暂无阶段" checked={emptyStages} onChange={setEmptyStages} /></label>}
         {simulated && <>
@@ -186,7 +189,13 @@ export default function ProgressShowcase() {
       </section>
     </div>
     <section className={box}><div className={row}><h2 className="font-semibold">当前配置的 React 用法</h2>
-      <Button type="primary" onClick={copy}>复制组件</Button></div>
+      <PresetButton code={snippet} summary={examples[mode][1]}
+        params={{
+          mode, pattern, schedule, showScrollbar, rate, cap, shape, seek, played, cached, step, bytes,
+          stage, color, trackColor, thickness, emptyStages,
+        }}>
+        <Button type="primary" onClick={copy}><WorkbenchText>复制组件</WorkbenchText></Button>
+      </PresetButton></div>
       <details ref={details}><summary className="mt-2 cursor-pointer">查看组件代码</summary>
         <pre className="mt-2 max-h-96 overflow-auto rounded bg-app-elevated p-3 text-xs"><code>{snippet}</code></pre></details>
     </section>

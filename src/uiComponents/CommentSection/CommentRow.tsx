@@ -55,6 +55,17 @@ export function CommentRow({
       {name}
     </button>
   );
+  const identity = (
+    <>
+      {options.avatars !== false &&
+        (row.user.avatar ? (
+          <img className={s.avatar} alt="" src={row.user.avatar} />
+        ) : (
+          <span className={s.avatar}>{row.user.name.slice(0, 1)}</span>
+        ))}
+      <strong>{row.user.name}</strong>
+    </>
+  );
   return (
     <div
       data-comment-id={row.id}
@@ -68,13 +79,7 @@ export function CommentRow({
       ) : (
         <>
           <div className={s.meta}>
-            {options.avatars !== false &&
-              (row.user.avatar ? (
-                <img className={s.avatar} alt="" src={row.user.avatar} />
-              ) : (
-                <span className={s.avatar}>{row.user.name.slice(0, 1)}</span>
-              ))}
-            <strong>{row.user.name}</strong>
+            {options.renderIdentity ? options.renderIdentity(row.user, identity) : identity}
             {row.user.id === ctx.authorId && <em>作者</em>}
             {row.pinned && <em>置顶</em>}
             <small>UID {row.user.id}</small>

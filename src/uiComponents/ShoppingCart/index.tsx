@@ -2,6 +2,7 @@ import { formatCurrency } from "../../utils/formatCurrency/formatCurrency";
 import { cartSummary } from "./cart";
 import { useState } from "react";
 import { Panel, type EditableProps } from "../../shared/records/Panel";
+import { useRecordScopeKey } from "../../shared/records/useRecordScopeKey";
 
 export interface ShoppingCartItem {
   id: string;
@@ -18,6 +19,10 @@ export interface ShoppingCartProps extends EditableProps<ShoppingCartItem> {
   onCheckout?: (selected: ShoppingCartItem[], cents: number) => void;
 }
 export function ShoppingCart(props: ShoppingCartProps) {
+  return <ShoppingCartView key={useRecordScopeKey(props)} {...props} />;
+}
+
+function ShoppingCartView(props: ShoppingCartProps) {
   const { remove = true, checkout = "去结算", emptyText = "购物车还是空的，去看看喜欢的商品吧！" } = props;
   const [notice, set] = useState("");
   return (

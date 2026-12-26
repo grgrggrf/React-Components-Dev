@@ -1,3 +1,6 @@
+import { WorkbenchText } from "../../components/WorkbenchLanguage/text";
+import { PresetButton } from "../../components/WorkbenchPresets/PresetButton";
+import { usePresetState } from "../../components/WorkbenchPresets/PresetScope";
 import { useEffect, useMemo, useState } from "react";
 import { Button, Checkbox, Input, InputNumber } from "antd";
 import { IconColorPicker } from "../../components/IconPicker/IconColorPicker";
@@ -8,7 +11,11 @@ import {
 } from "../../uiComponents/CommentSection";
 import type { CommentMockOptions } from "../../uiComponents/CommentSection";
 import { copyText } from "../../utils/copyText/copyText";
-import { defaults, members, copyCode } from "./config";
+import {
+  createProfileMock,
+  UserProfileCard,
+} from "../../uiComponents/UserProfileCard";
+import { defaults, members, profilePeople, copyCode } from "./config";
 import type { Settings } from "./config";
 
 function Select({
@@ -38,18 +45,21 @@ function Select({
   );
 }
 export default function CommentSectionShowcase() {
-  const [settings, setSettings] = useState<Settings>(defaults),
-    [identity, setIdentity] = useState("2001"),
-    [account, setAccount] = useState("member"),
-    [reason, setReason] = useState("重复发送广告"),
-    [minutes, setMinutes] = useState(1590);
-  const [until, setUntil] = useState(0),
-    [mock, setMock] = useState<CommentMockOptions>({
+  const [settings, setSettings] = usePresetState<Settings>(
+      "settings",
+      defaults,
+    ),
+    [identity, setIdentity] = usePresetState("identity", "2001"),
+    [account, setAccount] = usePresetState("account", "member"),
+    [reason, setReason] = usePresetState("reason", "重复发送广告"),
+    [minutes, setMinutes] = usePresetState("minutes", 1590);
+  const [until, setUntil] = usePresetState("until", 0),
+    [mock, setMock] = usePresetState<CommentMockOptions>("mock", {
       seed: true,
       review: "automatic",
     }),
     [copied, setCopied] = useState(""),
-    [loginUrl, setLoginUrl] = useState(""),
+    [loginUrl, setLoginUrl] = usePresetState("loginUrl", ""),
     [loginVisible, setLoginVisible] = useState(false);
   const sample = useMemo(
     () => createCommentMockSource({ failFirstList: mock.failFirstList }),
@@ -57,9 +67,13 @@ export default function CommentSectionShowcase() {
   );
   // 空白场景使用独立讨论区，返回示例时保留已发表的评论。
   const source = useMemo(
-    () => mock.seed === false
-      ? createCommentMockSource({ seed: false, failFirstList: mock.failFirstList })
-      : sample,
+    () =>
+      mock.seed === false
+        ? createCommentMockSource({
+            seed: false,
+            failFirstList: mock.failFirstList,
+          })
+        : sample,
     [sample, mock.seed, mock.failFirstList],
   );
   useEffect(() => source.configure(mock), [source, mock]);
@@ -112,10 +126,25 @@ export default function CommentSectionShowcase() {
       </Checkbox>
     );
   }
-  const snippet = copyCode(settings, viewer, mock, loginUrl, member);
+  const [showProfiles, setShowProfiles] = usePresetState("showProfiles", true);
+  const viewerId = viewer?.id ?? null;
+  const profiles = useMemo(
+    () => createProfileMock({ viewerId, members: profilePeople }),
+    [viewerId],
+  );
+  const snippet = copyCode(
+    settings,
+    viewer,
+    mock,
+    loginUrl,
+    member,
+    showProfiles,
+  );
   return (
     <main className="mx-auto grid max-w-6xl grid-cols-1 gap-5 p-4">
-      <h1 className="text-2xl font-semibold">评论区</h1>
+      <h1 className="text-2xl font-semibold">
+        <WorkbenchText>评论区</WorkbenchText>
+      </h1>
       <section className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(280px,2fr)]">
         {loginVisible && !viewer ? (
           <div className="grid gap-3 rounded-xl border border-app-border bg-app-surface p-5">
@@ -135,28 +164,54 @@ export default function CommentSectionShowcase() {
           <CommentSection
             {...settings}
             viewer={viewer}
+            renderIdentity={
+              showProfiles
+                ? (user, identity) => (
+                    <UserProfileCard
+                      userId={user.id}
+                      source={profiles}
+                      trigger={identity}
+                      triggerLabel={"查看" + user.name + "的个人信息"}
+                    />
+                  )
+                : undefined
+            }
             source={source}
             loginUrl={loginUrl.trim() || undefined}
             onLogin={loginUrl.trim() ? undefined : () => setLoginVisible(true)}
           />
         )}
         <aside className="grid min-w-0 grid-cols-1 gap-3 rounded-xl border border-app-border bg-app-surface p-4">
-          <h2 className="font-semibold">预览与参数</h2>
+          <h2 className="font-semibold">
+            <WorkbenchText>预览与参数</WorkbenchText>
+          </h2>
+          {check("点击头像或昵称查看个人信息", showProfiles, (value) => {
+            setShowProfiles(value);
+            setCopied("");
+          })}
           {check("模拟暂无评论", mock.seed === false, (empty) => {
             setMock({ ...mock, seed: !empty });
             setRemoteNotice("");
             setCopied("");
           })}
-          {mock.seed === false && <small className="text-app-secondary">
-            此处从零条评论开始。关闭模拟后恢复示例记录，模拟期间发出的评论不会合并到示例中。
-          </small>}
+          {mock.seed === false && (
+            <small className="text-app-secondary">
+              此处从零条评论开始。关闭模拟后恢复示例记录，模拟期间发出的评论不会合并到示例中。
+            </small>
+          )}
           <label className="grid gap-1">
             无评论提示
-            <Input value={settings.emptyText} onChange={e => put("emptyText", e.target.value)} />
+            <Input
+              value={settings.emptyText}
+              onChange={(e) => put("emptyText", e.target.value)}
+            />
           </label>
           <label className="grid gap-1">
             筛选无结果提示
-            <Input value={settings.noResultsText} onChange={e => put("noResultsText", e.target.value)} />
+            <Input
+              value={settings.noResultsText}
+              onChange={(e) => put("noResultsText", e.target.value)}
+            />
           </label>
           <Select
             label="布局"
@@ -404,15 +459,37 @@ export default function CommentSectionShowcase() {
         </aside>
       </section>
       <section className="min-w-0">
-        <Button
-          onClick={async () =>
-            setCopied(
-              (await copyText(snippet)) ? "已复制" : "请选中下方代码复制",
-            )
-          }
+        <PresetButton
+          code={copyCode(
+            settings,
+            viewer,
+            { seed: mock.seed, review: mock.review },
+            loginUrl,
+            member,
+            showProfiles,
+          )}
+          params={{
+            settings,
+            identity,
+            account,
+            reason,
+            minutes,
+            until,
+            mock: { seed: mock.seed, review: mock.review },
+            loginUrl,
+            showProfiles,
+          }}
         >
-          复制组件
-        </Button>{" "}
+          <Button
+            onClick={async () =>
+              setCopied(
+                (await copyText(snippet)) ? "已复制" : "请选中下方代码复制",
+              )
+            }
+          >
+            <WorkbenchText>复制组件</WorkbenchText>
+          </Button>
+        </PresetButton>{" "}
         <span role="status">{copied}</span>
         <pre className="mt-2 max-h-64 overflow-auto rounded-lg border p-3">
           <code>{snippet}</code>

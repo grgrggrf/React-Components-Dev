@@ -1,6 +1,7 @@
 import { createRecordId } from "../../shared/records/createRecordId";
 import { useState } from "react";
 import { Panel, type EditableProps } from "../../shared/records/Panel";
+import { useRecordScopeKey } from "../../shared/records/useRecordScopeKey";
 
 export interface ContentPublisherItem {
   id: string;
@@ -14,6 +15,10 @@ export interface ContentPublisherProps extends EditableProps<ContentPublisherIte
   button?: string;
 }
 export function ContentPublisher(props: ContentPublisherProps) {
+  return <ContentPublisherView key={useRecordScopeKey(props)} {...props} />;
+}
+
+function ContentPublisherView(props: ContentPublisherProps) {
   const {
     limit = 500,
     media = true,

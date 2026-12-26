@@ -1,6 +1,108 @@
 # 公共组件复制与独立使用检查
 
+## 营收分析独立使用专项
+
+[RevenueAnalytics](RevenueAnalytics/README.md) **测试通过**。[独立脚本](../../tests/revenue-standalone.mjs)根据复制模板和业务示例生成 15 个入口，严格类型检查和内存打包均未引入调试页、工作台或其他公共 UI 组件。Chrome 独立运行覆盖 320、768、1366 px 视口、日夜主题、图表点选、部门产品筛选、按季切换、构成下钻、编辑后配置和导出权限拒绝。
+
+核对了同比、环比、目标、缺报、零基数、重复记录和非法金额，验证了空数据、无匹配、慢加载、超时、断网、服务异常、重试与过期请求。下载后回读 Excel 的分表、数值与合计，检查 CSV 的筛选和公式前缀处理、PNG 尺寸和 PDF 页数及交叉引用位置。未包含真实服务、工作台运行、真机、全项目构建或其他组件回归。
+
+## 文本翻译与语言切换独立使用专项
+
+[TextTranslator](TextTranslator/README.md) 和 [LanguageSwitcher](LanguageSwitcher/README.md) **测试通过**。[独立脚本](../../tests/language-standalone.mjs)从配置生成 TSX，再隔离 pages、工作台与其他组件，检查 26 个入口的严格类型和依赖边界，内存打包并在 Chrome 中运行。覆盖 320、768、1366 像素页面宽度，六语切换、偏好保存及存储受限、各翻译场景、无效返回、请求超时、并发旧结果、取消、断网和重试。客服发送还覆盖了发送期间隐藏再显示、回执超时、核对后保留或清空草稿，以及避免重复发送。浏览器翻译引擎使用模拟对象。未验证真实语言包、服务端翻译、地理定位、工作台和全项目构建。
+
+## 二维码独立使用专项
+
+[QRCode、QRDownload、QRSession、QRShare](QRCode/README.md) **测试通过**。[独立验收脚本](../../tests/qr-code-standalone.mjs)先从调试页配置生成示例，随后只加载生成的 TSX、二维码目录及所需 shared、utils 和 npm 包。24 个用例入口通过严格类型检查、依赖边界检查、内存打包和 Chrome 独立运行检查。真实工作台、路由、收藏与后端不参与此项验证。
+
+七个默认场景分别检查 320、768、1366 px 下的码图宽高与页面横向溢出。另验双码、平台引导、微信、失效备用地址、下架、限次、空值、超长文本、状态文字修改、Canvas 与 SVG、图片导出、进度开关、登录重试、错场与退款、重复入场、扣款与未扣款回执丢失。未验证真机扫码、真实应用安装、真实授权或交易。
+
+## 2026-12-21 脱离调试页专项验收
+
+**本轮 9 个组件测试通过。** 其余 57 个组件沿用历史记录。按公开组件名去重共 66 个，`Favorites` 的旧基础列表和新版管理界面计作同一组件。
+
+| 组件 | 本轮结果 | 检查内容 |
+| --- | --- | --- |
+| [视频播放器 `VideoPlayer`](VideoPlayer/README.md) | 测试通过 | 关闭关联选集后复制。测试本地短片播放、暂停、跳转，无片源、慢加载、超时重试、HLS 503、损坏、缺失、联系作者、下架和恢复。 |
+| [走马灯 `MediaCarousel`](MediaCarousel/README.md) | 测试通过 | 切换与键盘翻页、单张缺图、损坏图片重试、清空和恢复数据。 |
+| [浏览历史 `BrowsingHistory`](BrowsingHistory/README.md) | 测试通过 | React Router 记录访问、无数据、无匹配、删除与清空、超时重试、503 提示及列表切换网格。 |
+| [步骤条 `StepFlow`](StepFlow/README.md) | 测试通过 | 修改标题和图标、紧凑模式、空步骤、索引越界、禁用和恢复。复制代码已改为按目录引入。 |
+| [收藏按钮 `FavoriteButton`](FavoriteButton/README.md) | 测试通过 | 单独使用书签图标，保存失败重试、取消、回执丢失后核对和撤销。 |
+| [收藏夹选择器 `FavoritePicker`](FavoritePicker/README.md) | 测试通过 | 单独保存私密备注，回执丢失时核对结果。在作品示例中关闭和重新打开选择器。 |
+| [收藏夹 `Favorites`](Favorites/README.md) | 测试通过 | 新版管理列表和作品详情，验证空库、按备注搜索、无匹配、新建和重名校验、断网、连接失败、超时、服务器错误与重试。 |
+| [二次确认弹窗 `ConfirmDialog`](ConfirmDialog/README.md) | 测试通过 | 13 个场景均打开并用 Esc 关闭。另验发布提交、输入校验、拒绝后重试、超时后按操作编号核对且只写入一次。 |
+| [颜色库 `ColorPalette`](ColorPalette/README.md) | 测试通过 | 三种视图、RGB 复制、自动复制开关、整组 CSS、非法色值、透明度为 0、应用颜色与剪贴板拒绝后的手动复制。 |
+
+### 本轮验证范围
+
+- 从 7 个调试页实际点击「复制组件」，用浏览器测试上下文截获 29 份 TSX。独立入口与这些示例通过严格 TypeScript 检查和 Vite 生产构建。类型与运行时依赖均从组件目录逐个检查，没有引用其他 `uiComponents` 目录、组件库总入口、`pages`、工作台、项目路由或调试模块。
+- Chrome 159 在 320 × 640、768 × 1024、1366 × 768 三个视口分别打开 29 份示例，87 次均成功显示，无页面级横向溢出。另有 25 组交互、改参和异常检查通过。独立页未捕获未处理异常或非预期控制台错误，故障用例主动注入的 HLS 503 单独识别。
+- 24 条相关 Node 回归用例通过。对步骤条调试页及本轮新增测试 TS/TSX 执行 ESLint 通过。初次检查发现步骤条示例从总入口引入，已改为目录导入。手机收藏面板、弹窗 Portal 和历史记录持久化的测试定位已调整，最终从工作台重新复制并跑完全部专项检查。
+- 播放器单独复制时关闭「显示关联选集」。收藏作品页由示例代码组合三个组件，另为每个组件提供单独的运行入口。浏览历史的站点示例使用 React Router 的 `MemoryRouter`，组件本身另用独立存储适配器验证。使用时仍需保留各 README 列明的共享代码、样式、图片与 npm 依赖。
+- 使用内存构建、隔离浏览器数据、本地生成的 WebM、模拟数据源和拦截的网络响应。没有删除真实调试页、修改系统剪贴板或调用生产服务。未覆盖真机、其他浏览器、线上视频 CDN 或所有参数组合。各组件按适用场景验证，三种视口检查不代表所有交互在每个视口都重复执行。
+
+### 复测命令
+
+播放器后续新增了按清晰度下载和作者下载权限。下方复测命令已包含相应用例，尚未运行，以上历史结果未覆盖这些功能。
+
+沿用项目的 [Playwright 环境](../shared/records/README.md)，需要本地 Chrome，Node 可解析 Playwright。先在一个终端启动工作台，另一个终端运行[独立复用检查](../../tests/standalone-components.mjs)和相关回归用例。工作台已启动时可设置 `STUDIO_URL` 指向其本地地址。
+
+```powershell
+npm run dev -- --host 127.0.0.1 --port 5186 --strictPort
+```
+
+```powershell
+node tests/standalone-components.mjs
+node --test tests/color-palette.test.mjs tests/confirm-dialog.test.mjs tests/favorites.test.mjs tests/video-playback.test.mjs tests/video-download.test.mjs
+```
+
+## 此前通过独立运行验证的 57 个组件
+
+根据此前的专项记录及两版开发会话中的验收结果整理。下表只对应各自测试时的版本，本轮没有重跑。尤其是选集分集标签、评分分布和评论区后续联动，需按最新改动另行复验。
+
+| 分类 | 记录 | 组件 |
+| --- | --- | --- |
+| 主题、图标和外观 | 历史测试通过 | `ThemeProvider`、`ThemeToggle`、`CommonIcon`、`FloatingIcon`、`MemberAvatar`、`MemberAvatarGroup`、`Watermark` |
+| 导航与布局 | 历史测试通过 | `ResponsiveTabs`、`ResponsiveSidebar`、`ResponsiveLayout`、`LandingPage`、`Pagination`、`LazyPagination`、`ScrollArea`、`EpisodeDirectory` |
+| 输入与选择 | 历史测试通过 | `SearchInput`、`DropdownSelect`、`AuthForm`、`Rating`、`RatingPublisher`、`FloatingActionButton` |
+| 加载与反馈 | 历史测试通过 | `ResponsiveSkeleton`、`BubbleMessage`、`CartoonLoader`、`CartoonLoadingButton`、`ProgressBar`、`HttpStatusPage` |
+| 表格与社区 | 历史测试通过 | `BusinessTable`、`WorksheetTable`、`CommentSection`、`PeerChat`、`SupportChat`、`AIChat`、`CountdownButton`、`UserProfileCard`、`ContentTagSystem` |
+| 文件与企业管理 | 历史测试通过 | `FileUploader`、`ImageViewer`、`FilePreview`、`DynamicForm`、`QueryBuilder`、`TreePicker`、`DetailView` |
+| 数据与互动 | 历史测试通过 | `StatisticCard`、`DataChart`、`RankingList`、`NotificationCenter`、`InteractionBar`、`ContentPublisher` |
+| 电商与办公 | 历史测试通过 | `ProductCard`、`SkuSelector`、`ShoppingCart`、`OrderCard`、`ScheduleCalendar`、`KanbanBoard`、`ApprovalFlow`、`PrintPreview` |
+
+六阶段的 22 份业务示例曾通过[独立构建与挂载检查](../../tests/studio-copy.mjs)，其中旧版 `Favorites` 已在本轮按新版重新验证。下面保留各阶段原始记录及当时的限制。
+
+## 早期验证记录
+
 2026-11-29，从工作台的实际复制按钮取得 48 份 TSX，覆盖全部 18 个公共组件调试页。另有两个入口用于演示图片压缩和工具函数。
+
+## 2026-12-21 颜色库独立验证
+
+[ColorPalette](ColorPalette/README.md) 的生成器在内存中生成 4 份示例，包含总览、详情、取色面板，以及夜间主题下草稿完全透明且已应用颜色半透明的取色面板。仅以这些 TSX 为入口进行 TypeScript 检查，诊断为 0。项目内依赖限于该组件、shared 和 utils，无调试页依赖。
+
+4 份示例均通过 React 服务端静态渲染核对，覆盖总览 130 个颜色、详情 CSS 与 RGB 输出、取色面板透明度和已应用值。CSS Modules 和图片使用占位，未运行浏览器剪贴板、弹窗、布局、触控、收藏恢复或整个项目的检查。
+
+## 2026-12-21 二次确认弹窗独立验证
+
+[ConfirmDialog](ConfirmDialog/README.md) 的 13 份默认场景 TSX 来自同一复制生成器。使用内存 TypeScript 入口检查，诊断数为 0。项目源码加载范围限定为 ConfirmDialog、shared、utils 与生成代码。用 React 服务端静态渲染分别核对关闭时的触发按钮和内嵌打开时的标题、取消按钮与场景内容，13 份均匹配。CSS Modules 和图片使用占位值。未验证浏览器布局、弹层焦点、剪贴板、双击、提交时序或真实后端。
+
+## 2026-12-20 收藏按钮和收藏夹选择器独立验证
+
+[FavoriteButton](FavoriteButton/README.md) 和 [FavoritePicker](FavoritePicker/README.md) 分别从组件目录加载，限定项目内引用只能来自这两个入口、共享模块和工具目录。使用内存中的收藏快照和 React 服务端静态渲染，核对未收藏、已收藏、人数、默认夹、提交按钮及内嵌表单关联。两种状态均通过。CSS Modules 使用类名占位，本次未运行浏览器、工作台复制流程、类型检查或收藏夹管理页验收。
+
+## 2026-12-20 内容标签系统独立验证
+
+[ContentTagSystem](ContentTagSystem/README.md) 使用调试页生成器产生的「发现作品」TSX，在独立的 Vite 内存入口和无头 Chrome 中挂载。入口没有引入 pages、工作台、路由或其他 UI 组件，独立 TypeScript 入口无诊断。输入框聚焦时没有内层黑框，外层显示主题色提示，强制颜色模式下保留系统轮廓。
+
+在 320、390、768、1280 像素宽度检查发现、编辑、详情、管理和手机筛选，未观察到页面横向溢出。检查了别名和拼音、组合筛选、无匹配、关注和屏蔽、保存和审核、合并、手机应用和取消、空库，以及注入断网、超时、503 后重试。写入后丢失回执时核对未重复写入，模拟服务端未执行时可重新提交。本项不覆盖工作台整页、真实后端或其他浏览器。
+
+## 2026-12-19 个人信息卡独立验证
+
+[UserProfileCard](UserProfileCard/README.md) 使用「我的信息」生成器输出和独立的文字触发示例，在 Vite 内存入口与无头 Chrome 中挂载。入口未引入 pages、工作台、路由或其他 UI 组件，六份 SVG 资源均进入产物。检查了 320、390、768、1280 像素的代表性布局，所查名片及编辑器没有横向溢出。
+
+独立入口验证了修改昵称、互关视角预览学校、保存、关注、拉黑、举报、受限资料、用户不存在和手动年龄。模拟写入成功后丢失回执，核对后仅发生一次写入。初次检查发现底部面板长表单无法滚到保存按钮。调整滚动区域后，320 像素宽度和编辑中从 390 切换到 840、从 980 切换到 375 像素的场景均能保留输入并完成保存。
+
+范围限于新组件独立使用。工作台剪贴板、头像列表与评论区组合、真实后端和完整网络故障矩阵未做运行验收。
 
 ## 2026-12-19 倒计时按钮独立验证
 

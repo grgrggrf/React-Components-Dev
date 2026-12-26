@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { resolveHttpUrl } from "../../utils/resolveHttpUrl/resolveHttpUrl";
 import { Panel, type EditableProps } from "../../shared/records/Panel";
+import { useRecordScopeKey } from "../../shared/records/useRecordScopeKey";
 
 export interface NotificationCenterItem {
   id: string;
@@ -15,6 +16,10 @@ export interface NotificationCenterProps extends EditableProps<NotificationCente
   onOpen?: (message: NotificationCenterItem) => void;
 }
 export function NotificationCenter(props: NotificationCenterProps) {
+  return <NotificationCenterView key={useRecordScopeKey(props)} {...props} />;
+}
+
+function NotificationCenterView(props: NotificationCenterProps) {
   const { unread = false, remove = true, emptyText = "暂时没有新消息" } = props;
   const [category, pick] = useState("");
   return (

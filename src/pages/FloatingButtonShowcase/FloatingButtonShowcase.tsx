@@ -1,4 +1,7 @@
-import { useRef, useState } from "react";
+import { WorkbenchText } from "../../components/WorkbenchLanguage/text";
+import { PresetButton } from "../../components/WorkbenchPresets/PresetButton";
+import { usePresetState } from "../../components/WorkbenchPresets/PresetScope";
+import { useRef } from "react";
 import { Button, ColorPicker, Input, InputNumber, Slider, Switch, message } from "antd";
 import { DropdownSelect, FloatingActionButton, FloatingIcon } from "../../uiComponents";
 import type { FloatingIconName, FloatingIconStyle, FloatingMenuDirection, FloatingActionButtonProps } from "../../uiComponents";
@@ -26,26 +29,26 @@ const panel = "min-w-0 rounded-[var(--app-radius)] border border-app-border bg-a
 const row = "flex flex-wrap items-center justify-between gap-2";
 
 export default function FloatingButtonShowcase() {
-  const [content, setContent] = useState<(typeof contents)[number]["value"]>("icon");
-  const [shape, setShape] = useState<(typeof shapes)[number]["value"]>("circle");
-  const [icon, setIcon] = useState<FloatingIconName>("message");
-  const [label, setLabel] = useState("对话");
-  const [size, setSize] = useState(52);
-  const [color, setColor] = useState("#20324b");
-  const [backgroundColor, setBackground] = useState("#ffffff");
-  const [snapToEdge, setSnap] = useState(false);
-  const [position, setPosition] = useState(initialPosition);
-  const [locked, setLocked] = useState(false);
-  const [mode, setMode] = useState<NonNullable<FloatingActionButtonProps["mode"]>>("menu");
-  const [appearance, setAppearance] = useState<NonNullable<FloatingActionButtonProps["appearance"]>>("default");
-  const [iconStyle, setIconStyle] = useState<FloatingIconStyle>("outlined");
-  const [secondaryColor, setSecondary] = useState("#93c5fd");
-  const [menuDirection, setDirection] = useState<FloatingMenuDirection>("auto");
-  const [menuDuration, setDuration] = useState(180);
-  const [flipped, setFlipped] = useState(false);
-  const [badge, setBadge] = useState(true);
-  const [badgeCount, setCount] = useState(8);
-  const [badgeColor, setBadgeColor] = useState("#d93657");
+  const [content, setContent] = usePresetState<(typeof contents)[number]["value"]>("content", "icon");
+  const [shape, setShape] = usePresetState<(typeof shapes)[number]["value"]>("shape", "circle");
+  const [icon, setIcon] = usePresetState<FloatingIconName>("icon", "message");
+  const [label, setLabel] = usePresetState("label", "对话");
+  const [size, setSize] = usePresetState("size", 52);
+  const [color, setColor] = usePresetState("color", "#20324b");
+  const [backgroundColor, setBackground] = usePresetState("backgroundColor", "#ffffff");
+  const [snapToEdge, setSnap] = usePresetState("snapToEdge", false);
+  const [position, setPosition] = usePresetState("position", initialPosition);
+  const [locked, setLocked] = usePresetState("locked", false);
+  const [mode, setMode] = usePresetState<NonNullable<FloatingActionButtonProps["mode"]>>("mode", "menu");
+  const [appearance, setAppearance] = usePresetState<NonNullable<FloatingActionButtonProps["appearance"]>>("appearance", "default");
+  const [iconStyle, setIconStyle] = usePresetState<FloatingIconStyle>("iconStyle", "outlined");
+  const [secondaryColor, setSecondary] = usePresetState("secondaryColor", "#93c5fd");
+  const [menuDirection, setDirection] = usePresetState<FloatingMenuDirection>("menuDirection", "auto");
+  const [menuDuration, setDuration] = usePresetState("menuDuration", 180);
+  const [flipped, setFlipped] = usePresetState("flipped", false);
+  const [badge, setBadge] = usePresetState("badge", true);
+  const [badgeCount, setCount] = usePresetState("badgeCount", 8);
+  const [badgeColor, setBadgeColor] = usePresetState("badgeColor", "#d93657");
   const scroller = useRef<HTMLDivElement>(null);
   const details = useRef<HTMLDetailsElement>(null);
   const [messageApi, messages] = message.useMessage();
@@ -70,10 +73,10 @@ export default function FloatingButtonShowcase() {
 
   return <main className="mx-auto max-w-6xl space-y-4 p-2 text-app-text sm:p-4">
     {messages}
-    <h1 className="text-2xl font-semibold">悬浮图标按钮</h1>
+    <h1 className="text-2xl font-semibold"><WorkbenchText>悬浮图标按钮</WorkbenchText></h1>
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(18rem,1fr)]">
       <section className={panel}>
-        <header className={row}><h2 className="text-lg font-semibold">悬浮按钮预览</h2>
+        <header className={row}><h2 className="text-lg font-semibold"><WorkbenchText>悬浮按钮预览</WorkbenchText></h2>
           <span role="status" className="rounded-full bg-app-selected px-3 py-1 text-sm text-app-primary">
             {locked ? "已锁定" : "可拖动"}</span></header>
         <div className="relative isolate my-4 h-80 overflow-hidden rounded-xl border border-app-border bg-app-page">
@@ -88,7 +91,7 @@ export default function FloatingButtonShowcase() {
         <p className="text-sm text-app-secondary">{mode === "menu" ? "轻点展开菜单，使用转向图标切换方向，再点一次恢复。锁定后仍可打开菜单。" : mode === "backTop" ? "轻点按钮回到预览对话顶部。" : "按下即可拖动，轻点锁定或解锁。"} 键盘聚焦后可用方向键微调。</p>
       </section>
       <section className={panel + " space-y-4"}>
-        <h2 className="text-lg font-semibold">交互与徽标</h2>
+        <h2 className="text-lg font-semibold"><WorkbenchText>交互与徽标</WorkbenchText></h2>
         <div className={row}><label htmlFor="fab-mode">点击行为</label>
           <DropdownSelect<typeof mode> id="fab-mode" animation="none" width="10rem" value={mode}
             options={[{value:"menu",label:"打开快捷菜单"},{value:"lock",label:"切换位置锁定"},{value:"backTop",label:"回到顶部"}]}
@@ -103,7 +106,7 @@ export default function FloatingButtonShowcase() {
         <div className={row}><span>显示数字徽标</span><Switch aria-label="显示数字徽标" checked={badge} onChange={setBadge} /></div>
         {badge && <div className={row}><label htmlFor="fab-count">徽标数字</label>
           <InputNumber<number> id="fab-count" min={0} max={9999} precision={0} value={badgeCount} onChange={v => setCount(v ?? 0)} /></div>}
-        <h2 className="border-t border-app-border pt-4 text-lg font-semibold">按钮外观</h2>
+        <h2 className="border-t border-app-border pt-4 text-lg font-semibold"><WorkbenchText>按钮外观</WorkbenchText></h2>
         <div className={row}><label htmlFor="fab-type">按钮类型</label>
           <DropdownSelect<typeof appearance> id="fab-type" animation="none" width="10rem" value={appearance}
             options={[{value:"default",label:"默认"},{value:"primary",label:"主色"},{value:"custom",label:"自定义配色"}]}
@@ -135,7 +138,14 @@ export default function FloatingButtonShowcase() {
     </div>
     <section className={panel}>
       <div className={row}><h2 className="text-lg font-semibold">当前配置的 React 用法</h2>
-        <Button type="primary" onClick={copy}>复制组件</Button></div>
+        <PresetButton code={snippet} summary={size + " px · " + color}
+          params={{
+            content, shape, icon, label, size, color, backgroundColor, snapToEdge, position, locked,
+            mode, appearance, iconStyle, secondaryColor, menuDirection, menuDuration, flipped, badge,
+            badgeCount, badgeColor,
+          }}>
+          <Button type="primary" onClick={copy}><WorkbenchText>复制组件</WorkbenchText></Button>
+        </PresetButton></div>
       <p className="my-2 text-sm text-app-secondary">复制后按钮悬浮在整个页面，初始位置和锁定状态取自当前预览。</p>
       <details ref={details}><summary className="cursor-pointer">查看组件代码</summary>
         <pre className="mt-2 overflow-auto rounded bg-app-elevated p-3 text-xs"><code>{snippet}</code></pre></details>

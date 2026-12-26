@@ -6,8 +6,8 @@ export interface VideoVariant {
   type?: string;
 }
 export type VideoSource =
-  | { kind: "file"; variants: readonly VideoVariant[]; defaultIndex?: number }
-  | { kind: "hls"; src: string };
+  | { kind: "file"; variants: readonly VideoVariant[]; defaultIndex?: number; downloads?: readonly VideoVariant[] }
+  | { kind: "hls"; src: string; downloads?: readonly VideoVariant[] };
 
 export interface VideoComment {
   id: string;
@@ -117,4 +117,38 @@ export interface VideoPlayerProps {
   onAutoNextChange?: (enabled: boolean) => void;
   onNext?: (playing?: boolean) => void;
   onEnded?: () => void;
+  /** 由业务端确认的片源状态。不可用时不挂载媒体元素。 */
+  availability?: "available" | VideoUnavailable;
+  feedback?: VideoFeedbackOptions;
+  onContactAuthor?: (problem: VideoProblem) => void;
+  onContactSupport?: (problem: VideoProblem) => void;
+  /** 播放器全局下载开关。关闭时保留带受限徽记的下载按钮。 */
+  allowDownload?: boolean;
+  /** 作者是否开放本集下载，默认开放。作者和播放器都允许时才提供下载文件。 */
+  authorAllowsDownload?: boolean;
+}
+
+export type VideoUnavailable = "empty" | "damaged" | "missing" | "removed";
+export type VideoPlaybackFailure = "timeout" | "offline" | "network" | "server" | "unknown";
+export type VideoFeedbackKind = "loading" | VideoPlaybackFailure | VideoUnavailable;
+export type VideoFeedbackAction = "retry" | "back" | "author" | "support" | "next";
+
+export interface VideoProblem {
+  reason: Exclude<VideoFeedbackKind, "loading">;
+  videoId?: string;
+  title?: string;
+  time?: number;
+}
+export interface VideoFeedbackOptions {
+  /** 提示防闪延迟，默认 250 毫秒。 */
+  delayMs?: number;
+  /** 跳转及播放中缓冲的等待上限，默认 10000 毫秒。 */
+  timeoutMs?: number;
+  /** 首次获取元数据的上限，默认 30000 毫秒。 */
+  metadataTimeoutMs?: number;
+  iconSize?: number;
+  maskOpacity?: number;
+  showTime?: boolean;
+  states?: Partial<Record<VideoFeedbackKind, { icon?: ReactNode; title?: string; description?: string }>>;
+  actions?: Partial<Record<VideoFeedbackAction, { icon?: ReactNode; label?: string }>>;
 }

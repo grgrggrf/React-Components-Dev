@@ -1,3 +1,6 @@
+import { WorkbenchText } from "../../components/WorkbenchLanguage/text";
+import { PresetButton } from "../../components/WorkbenchPresets/PresetButton";
+import { usePresetState } from "../../components/WorkbenchPresets/PresetScope";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Segmented, message } from "antd";
 import { MediaCarousel } from "../../uiComponents/MediaCarousel";
@@ -13,9 +16,9 @@ type Panel = "外观" | "导航" | "播放" | "内容";
 
 export default function CarouselShowcase() {
   const [panel, setPanel] = useState<Panel>("导航");
-  const [config, setConfig] = useState(initialOptions);
-  const [items, setItems] = useState(sampleItems);
-  const [active, setActive] = useState(0);
+  const [config, setConfig] = usePresetState("config", initialOptions);
+  const [items, setItems] = usePresetState("items", sampleItems);
+  const [active, setActive] = usePresetState("active", 0);
   const onSlideChange = useCallback((index: number) => setActive(index), []);
   const [codeOpen, setCodeOpen] = useState(false);
   const [api, context] = message.useMessage();
@@ -23,7 +26,7 @@ export default function CarouselShowcase() {
   const nextId = useRef(1);
   const pendingSlide = useRef<string | null>(null);
   const codeBox = useRef<HTMLDetailsElement>(null);
-  const [empty, setEmpty] = useState(false);
+  const [empty, setEmpty] = usePresetState("empty", false);
   const shown = empty ? [] : items;
   const item = shown[active];
   useEffect(() => {
@@ -52,12 +55,12 @@ export default function CarouselShowcase() {
     else { if (codeBox.current) codeBox.current.open = true; api.warning("请从下方展开的代码中手动复制。"); }
   }
   return <main className={styles.studio}>
-    {context}<header><h1>走马灯</h1></header>
+    {context}<header><h1><WorkbenchText>走马灯</WorkbenchText></h1></header>
     <div className={styles.workspace}>
       <section className={styles.card}><h2>精选内容</h2>
         <MediaCarousel ref={control} items={shown} {...config} label="精选内容" paused={panel === "内容"} onChange={onSlideChange} />
       </section>
-      <aside className={styles.card} aria-label="走马灯参数"><h2>轮播设置</h2>
+      <aside className={styles.card} aria-label="走马灯参数"><h2><WorkbenchText>轮播设置</WorkbenchText></h2>
         <Toggle label="模拟暂无轮播内容" value={empty} change={setEmpty} />
         <Segmented<Panel> block aria-label="参数分类" options={["外观", "导航", "播放", "内容"]} value={panel} onChange={setPanel} />
         {panel === "导航" && <NavigationSettings config={config} update={update} />}
@@ -93,7 +96,11 @@ export default function CarouselShowcase() {
         </>}
       </aside>
     </div>
-    <section className={styles.card}><div className={styles.inline}><h2>当前配置的 React 用法</h2><Button type="primary" onClick={copy}>复制组件</Button></div>
+    <section className={styles.card}><div className={styles.inline}><h2>当前配置的 React 用法</h2>
+      <PresetButton code={() => componentCode(shown, config, empty ? 0 : active)}
+        params={{ config, items, active, empty }}>
+        <Button type="primary" onClick={copy}><WorkbenchText>复制组件</WorkbenchText></Button>
+      </PresetButton></div>
       <details ref={codeBox} onToggle={event => setCodeOpen(event.currentTarget.open)}><summary>查看组件代码</summary>
         {codeOpen && <pre><code>{componentCode(shown, config, empty ? 0 : active)}</code></pre>}
       </details>

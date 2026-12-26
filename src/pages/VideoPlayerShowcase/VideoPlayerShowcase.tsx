@@ -1,5 +1,8 @@
-import { useId, useRef, useState } from "react";
-import { Button, Input, Switch, message } from "antd";
+import { WorkbenchText } from "../../components/WorkbenchLanguage/text";
+import { PresetButton } from "../../components/WorkbenchPresets/PresetButton";
+import { usePresetState } from "../../components/WorkbenchPresets/PresetScope";
+import { useId, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Button, Input, Segmented, Switch, message } from "antd";
 import { DropdownSelect } from "../../uiComponents/DropdownSelect";
 import type { DropdownOption } from "../../uiComponents/DropdownSelect";
 import { IconColorPicker } from "../../components/IconPicker/IconColorPicker";
@@ -12,6 +15,9 @@ import { VideoEpisodePanel } from "./VideoEpisodePanel";
 import episodePanelCode from "./VideoEpisodePanel.tsx?raw";
 import { demoEpisodes } from "./demoEpisodes";
 import { SourceEditor } from "./SourceEditor";
+import { FeedbackEditor } from "./FeedbackEditor";
+import { FeedbackPreview, SceneControls } from "./FeedbackPreview";
+import { buildFeedback, initialFeedback, unavailable, type Scene } from "./feedbackConfig";
 
 type ShowcaseSettings = Required<Omit<PlaybackSettings, "playButtonSize">> & Pick<PlaybackSettings, "playButtonSize">;
 
@@ -28,7 +34,7 @@ const defaults = {
   showRepeatDanmaku: true, repeatDanmakuWindowSeconds: 10, repeatDanmakuThreshold: 5,
   captionTimeoutMs: 300000, captionTranslationMode: "browser", captionTranslationTargets: translationLanguages.slice(0, 3), captionTranslationBadge: "AI",
   transcriptionMode: "mock", transcriptionEndpoint: "/api/video/transcribe",
-  fullscreenDirection: "auto", allowDirectionChange: true, rememberDirection: true, swipeEpisodes: true, showPortraitActions: true,
+  fullscreenDirection: "auto", allowDirectionChange: true, rememberDirection: true, swipeEpisodes: true, showPortraitActions: true, allowDownload: true,
 } satisfies PlaybackSettings;
 const panel = "min-w-0 rounded-[var(--app-radius)] border border-app-border bg-app-surface p-4 sm:p-5";
 const fields = "grid gap-4 border-t border-app-border pt-4";
@@ -54,14 +60,17 @@ function Toggle({ label, checked, change }: { label: string; checked: boolean; c
   return <label className="flex justify-between gap-3">{label}<Switch checked={checked} aria-label={label} onChange={change} /></label>;
 }
 function usage(episodes: DemoEpisode[], index: number, settings: PlaybackSettings, autoNext: boolean, autoPlay: boolean, showEpisodes: boolean,
-  emptySource: boolean, emptyComments: boolean, thumb?: ReturnType<typeof libraryArtwork>) {
+  scene: Scene, emptyComments: boolean, feedback: ReturnType<typeof buildFeedback>, thumb?: ReturnType<typeof libraryArtwork>) {
+  const imports = new Set(feedback.imports);
+  if (thumb) imports.add(libraryIconImport(thumb.component));
   return [
-    ...(thumb ? [libraryIconImport(thumb.component)] : []),
+    ...imports,
     playlistCode.replaceAll('"../../uiComponents/', '"./uiComponents/').trim(),
     ...(showEpisodes ? ["", episodePanelCode.replaceAll('"../../uiComponents/', '"./uiComponents/').trim()] : []),
     "",
     "const episodes: DemoEpisode[] = " + JSON.stringify(episodes, null, 2) + ";",
     "const settings: PlaybackSettings = " + JSON.stringify(settings, null, 2) + ";",
+    feedback.code,
     "",
     "export default function VideoPlayerExample() {",
     `  const [index, setIndex] = useState(${index});`,
@@ -74,7 +83,9 @@ function usage(episodes: DemoEpisode[], index: number, settings: PlaybackSetting
     "  }",
     "  return <>",
     "    <VideoPlaylist episodes={episodes} index={index} settings={settings} autoNext={autoNext}",
-    ...(emptySource ? ["      emptySource"] : []),
+    "      feedback={feedback}" + (feedback.contactAuthor ? " contactAuthor" : "") + (feedback.contactSupport ? " contactSupport" : ""),
+    ...(scene === "empty" ? [`      emptySource={index === ${index}}`] :
+      unavailable(scene) ? [`      availability={index === ${index} ? "${scene}" : undefined}`] : []),
     ...(emptyComments ? ["      emptyComments"] : []),
     ...(thumb ? ["      progressThumbIcon={" + thumb.jsx() + "}"] : []),
     "      onAutoNextChange={setAutoNext} autoPlay={autoPlay} onSelect={selectEpisode} />",
@@ -85,26 +96,35 @@ function usage(episodes: DemoEpisode[], index: number, settings: PlaybackSetting
 }
 
 export default function VideoPlayerShowcase() {
-  const [episodes, setEpisodes] = useState(demoEpisodes);
-  const [index, setIndex] = useState(3);
-  const [settings, setSettings] = useState<ShowcaseSettings>(defaults);
-  const [customThumb, setCustomThumb] = useState(false);
-  const [thumbChoice, setThumbChoice] = useState<IconChoice>({ id: "common-cartoon-star" });
+  const [episodes, setEpisodes] = usePresetState("episodes", demoEpisodes);
+  const [index, setIndex] = usePresetState("index", 3);
+  const [settings, setSettings] = usePresetState<ShowcaseSettings>("settings", defaults);
+  const [customThumb, setCustomThumb] = usePresetState("customThumb", false);
+  const [thumbChoice, setThumbChoice] = usePresetState<IconChoice>("thumbChoice", { id: "common-cartoon-star" });
   const thumbItem = customThumb ? getLibraryIcon(thumbChoice.id) : undefined;
   const thumb = thumbItem && libraryArtwork(thumbItem, thumbChoice, settings.progressThumbSize);
-  const [ratesDraft, setRatesDraft] = useState(defaults.rates.join(", "));
+  const [ratesDraft, setRatesDraft] = usePresetState("ratesDraft", defaults.rates.join(", "));
   const [ratesError, setRatesError] = useState("");
-  const [autoNext, setAutoNext] = useState(true);
-  const [autoPlay, setAutoPlay] = useState(false);
-  const [emptySource, setEmptySource] = useState(false);
-  const [emptyComments, setEmptyComments] = useState(false);
-  const [showEpisodes, setShowEpisodes] = useState(true);
+  const [autoNext, setAutoNext] = usePresetState("autoNext", true);
+  const [autoPlay, setAutoPlay] = usePresetState("autoPlay", false);
+  const [draft, setDraft] = usePresetState("draft", initialFeedback);
+  const feedback = useMemo(() => buildFeedback(draft), [draft]);
+  const [{ scene, run }, setPreview] = usePresetState<{ scene: Scene; run: number }>("preview", { scene: "real", run: 0 });
+  const [portrait, setPortrait] = usePresetState("portrait", false);
+  const [loadMs, setLoadMs] = useState(2000);
+  const emptySource = scene === "empty";
+  const simulated = scene !== "real" && !unavailable(scene) ? scene : undefined;
+  function simulate(next: Scene) {
+    setPreview(previous => ({ scene: next, run: previous.run + 1 }));
+  }
+  const [emptyComments, setEmptyComments] = usePresetState("emptyComments", false);
+  const [showEpisodes, setShowEpisodes] = usePresetState("showEpisodes", true);
   const [messages, context] = message.useMessage();
   const code = useRef<HTMLDetailsElement>(null);
   const episode = episodes[index];
   const [showCode, setShowCode] = useState(false);
   function currentCode() {
-    return usage(episodes, index, settings, autoNext, autoPlay, showEpisodes, emptySource, emptyComments, thumb);
+    return usage(episodes, index, settings, autoNext, autoPlay, showEpisodes, scene, emptyComments, feedback, thumb);
   }
 
   function update<K extends keyof ShowcaseSettings>(key: K, value: ShowcaseSettings[K]) {
@@ -112,6 +132,7 @@ export default function VideoPlayerShowcase() {
   }
   function selectEpisode(next: number, play = true) {
     if (next === index) return;
+    simulate("real");
     setAutoPlay(play);
     setIndex(next);
   }
@@ -137,18 +158,40 @@ export default function VideoPlayerShowcase() {
   }
   return <main className="mx-auto max-w-7xl space-y-4 p-2 text-app-text sm:p-4">
     {context}
-    <h1 className="text-2xl font-semibold">视频播放器</h1>
+    <h1 className="text-2xl font-semibold"><WorkbenchText>视频播放器</WorkbenchText></h1>
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)]">
       <section aria-label="播放器预览" className={panel}>
-        <VideoPlaylist episodes={episodes} index={index} settings={settings} autoNext={autoNext} autoPlay={autoPlay}
-          emptySource={emptySource} emptyComments={emptyComments}
-          progressThumbIcon={thumb?.node} onAutoNextChange={setAutoNext} onSelect={selectEpisode} onAreaChange={area => update("defaultDanmakuArea", area)} />
+        <div style={scene !== "real" && portrait ? { maxWidth: 340, marginInline: "auto", "--vp-empty-height": "177.78cqw" } as CSSProperties : undefined}>
+          <VideoPlaylist episodes={episodes} index={index} settings={settings} autoNext={autoNext} autoPlay={autoPlay}
+            emptySource={emptySource} emptyComments={emptyComments} availability={unavailable(scene) && !emptySource ? scene : undefined}
+            feedback={feedback.options} contactAuthor={feedback.contactAuthor} contactSupport={feedback.contactSupport}
+            renderPlayer={simulated ? options => <FeedbackPreview key={run} options={options} scene={simulated} portrait={portrait} loadMs={loadMs} /> : undefined}
+            progressThumbIcon={thumb?.node} onAutoNextChange={setAutoNext} onSelect={selectEpisode} onAreaChange={area => update("defaultDanmakuArea", area)} />
+        </div>
+        <SceneControls scene={scene} simulate={simulate} portrait={portrait} setPortrait={setPortrait}
+          loadMs={loadMs} setLoadMs={setLoadMs} timeoutMs={draft.timeoutMs} />
         {showEpisodes && <VideoEpisodePanel episodes={episodes} index={index} accentColor={settings.accentColor} onSelect={selectEpisode} />}
       </section>
       <section className={panel + " grid gap-4"} aria-label="播放器参数">
-        <h2 className="text-lg font-semibold">播放器参数</h2>
-        <Toggle label="模拟暂无片源" checked={emptySource} change={setEmptySource} />
+        <h2 className="text-lg font-semibold"><WorkbenchText>播放器参数</WorkbenchText></h2>
+        <Toggle label="模拟暂无片源" checked={emptySource} change={empty => simulate(empty ? "empty" : "real")} />
         <Toggle label="模拟暂无弹幕及竖屏评论" checked={emptyComments} change={setEmptyComments} />
+        <div className="grid gap-3 rounded-lg border border-app-border p-3">
+          <Toggle label="允许下载视频（全局）" checked={settings.allowDownload !== false} change={v => update("allowDownload", v)} />
+          <span>模拟视频作者 · 第 {index + 1} 集下载权限</span>
+          <Segmented block aria-label="作者下载权限" options={["可下载", "不开放下载"]}
+            value={episode.authorAllowsDownload === false ? "不开放下载" : "可下载"}
+            onChange={value => setEpisodes(all => all.map(item => item.id === episode.id
+              ? { ...item, authorAllowsDownload: value === "可下载" } : item))} />
+          <p className="text-sm text-app-secondary" aria-live="polite">
+            {episode.authorAllowsDownload === false ? "作者未开放本集下载。观众可点击带锁徽记的按钮查看原因，其他分集不受影响。"
+              : settings.allowDownload === false ? "全局下载已关闭，所有分集均显示受限徽记。"
+              : episode.source.kind === "hls" && !episode.source.downloads?.length
+                ? "本集只提供 HLS 播放清单。请在「自定义本集片源」填写完整视频文件后再下载。"
+                : "观众可点击底部下载按钮选择清晰度。下载地址可在「自定义本集片源」单独指定。"}
+          </p>
+        </div>
+        <FeedbackEditor value={draft} change={setDraft} simulate={simulate} />
         {!emptySource && <SourceEditor key={episode.id} episode={episode} original={demoEpisodes[index]}
           onApply={(source, clip) => setEpisodes((all) => all.map((item, i) => i === index ? { ...item, source, clip } : item))} />}
         <div className={fields}>
@@ -265,7 +308,15 @@ export default function VideoPlayerShowcase() {
     </div>
     <section className={panel}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">当前配置的 React 用法</h2><Button type="primary" onClick={copy}>复制组件</Button>
+        <h2 className="font-semibold">当前配置的 React 用法</h2>
+          <PresetButton code={currentCode}
+            params={{
+              episodes, index, settings, customThumb, thumbChoice, ratesDraft: settings.rates.join(", "),
+              autoNext, autoPlay, draft, preview: { scene: simulated ? "real" : scene, run: 0 }, portrait,
+              emptyComments, showEpisodes,
+            }}>
+            <Button type="primary" onClick={copy}><WorkbenchText>复制组件</WorkbenchText></Button>
+          </PresetButton>
       </div>
       <details ref={code} onToggle={event => setShowCode(event.currentTarget.open)}><summary className="mt-2 cursor-pointer">查看组件代码</summary>
         {showCode && <pre className="mt-2 max-h-96 overflow-auto rounded bg-app-elevated p-3 text-xs"><code>{currentCode()}</code></pre>}

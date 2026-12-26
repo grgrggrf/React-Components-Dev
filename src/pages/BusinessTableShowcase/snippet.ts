@@ -7,20 +7,20 @@ import ruleSource from "./rowRules.ts?raw";
 
 export type TableEngine = "BusinessTable" | "WorksheetTable";
 
-function serializeRow(row: TableRecord) {
+function portableRow(row: TableRecord): TableRecord {
   // 浏览器中的 File 和临时对象网址只在当前会话有效。持久化附件保留原网址。
   const attachments = row.attachments?.map(({ name, size, file, url }) => ({
     name, size: size ?? file?.size, url: url?.startsWith("blob:") ? undefined : url,
   }));
-  return JSON.stringify({ id: row.id, version: row.version, deletedAt: row.deletedAt, deletedBy: row.deletedBy,
-    values: row.values, details: row.details, attachments: attachments?.length ? attachments : undefined });
+  return { id: row.id, version: row.version, deletedAt: row.deletedAt, deletedBy: row.deletedBy,
+    values: row.values, details: row.details, attachments: attachments?.length ? attachments : undefined };
 }
 
 // 使用模块导出名对应源码，避免打包后函数名缩短或带入调试页的 import。
 const rules = Object.entries(rowRules);
 const definitions = ruleSource.split(/^export function /m).slice(1);
 
-export function buildSnippet(engine: TableEngine, props: BusinessTableProps & { rows: TableRecord[] }) {
+function projectExample(props: BusinessTableProps & { rows: TableRecord[] }) {
   const { fields: schema, rows: data, query: input, validate, columnLayout, preferenceKey, ...config } = props;
   const governance = props.governance;
   const modes = { ...props.permissions?.fields };
@@ -60,6 +60,21 @@ export function buildSnippet(engine: TableEngine, props: BusinessTableProps & { 
   config.formatRules = props.formatRules?.filter(rule => access.clear(rule.field));
   if (config.scopeKey && !access.clear(config.scopeKey)) delete config.scopeKey;
   if (config.statusKey && !access.clear(config.statusKey)) delete config.statusKey;
+  return { fields, archived, rows, query, validate, columnLayout, preferenceKey, config };
+}
+
+/** 收藏和复制共用角色裁剪，派生列函数仅在当前项目中按字段恢复。 */
+export function tablePresetData(props: BusinessTableProps & { rows: TableRecord[] }) {
+  const { fields, archived, rows, query } = projectExample(props);
+  return {
+    rows: rows.map(portableRow),
+    fields: [...fields, ...archived].map(field => ({ ...field, derive: undefined })),
+    query,
+  };
+}
+
+export function buildSnippet(engine: TableEngine, props: BusinessTableProps & { rows: TableRecord[] }) {
+  const { fields, archived, rows, query, validate, columnLayout, preferenceKey, config } = projectExample(props);
   const used = new Set<string>();
   function ruleName(fn: NonNullable<TableField["derive"]>) {
     const name = rules.find(([, rule]) => rule === fn)?.[0];
@@ -85,7 +100,7 @@ export function buildSnippet(engine: TableEngine, props: BusinessTableProps & { 
     ...(rows.some(row => row.attachments?.some(file => !file.url || file.url.startsWith("blob:")))
       ? ["// 本地附件名称可用于筛选；预览和下载原件需要提供持久化 URL。"] : []),
     "const initialRows: TableRecord[] = [",
-    ...rows.map(row => "  " + serializeRow(row) + ","), "];", "",
+    ...rows.map(row => "  " + JSON.stringify(portableRow(row)) + ","), "];", "",
     preferenceKey
       ? "export default function TableExample({ userId }: { userId?: string }) {"
       : "export default function TableExample() {",

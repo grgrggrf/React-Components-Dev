@@ -156,6 +156,8 @@ export interface CommentSectionProps {
   onAppeal?: (reason: string) => Promise<void> | void;
   linkFor?: (contentId: string, commentId: string) => string;
   initialCommentId?: string;
+  /** 替换评论和回复的作者入口。第二个参数保留原头像与昵称。 */
+  renderIdentity?: (user: CommentUser, identity: import("react").ReactNode) => import("react").ReactNode;
 }
 export const demoViewer: CommentUser = { id: "2001", name: "用户 A" };
 export const isStaff = (u?: CommentUser | null) =>

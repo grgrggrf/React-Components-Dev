@@ -1,5 +1,56 @@
 /** 组件入口及常用操作。图形统一使用 24 × 24 坐标，颜色和线宽由 IconGlyph 控制。 */
 export const componentIcons = [
+  {
+    name: "languages", label: "多语言翻译", description: "语言切换、翻译、国际化 language translate i18n",
+    categories: ["common", "office"],
+    path: "M3 5h12M9 2v3m3 0c-.5 6-4.5 10-10 13m3-9c1.5 3 3 4.5 6 6m1 6 5-12 5 12m-8-4h6",
+  },
+  {
+    name: "swap", label: "双向交换", description: "交换语言、切换方向 swap",
+    categories: ["common"],
+    path: "M3 7h17l-4-4m5 14H4l4 4",
+  },
+  {
+    name: "qr-code", label: "二维码", description: "扫码登录、应用下载和分享 QR code",
+    categories: ["common", "social"],
+    path: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM6.5 6.5h.1m10.9 0h.1m-11.1 11h.1M14 14h3v3h4m-7 0v4h3m4-7v.1M21 21h-.1",
+  },
+  {
+    name: "scan-line", label: "扫一扫", description: "扫描二维码、核销 scan",
+    categories: ["common"],
+    path: "M3 8V5q0-2 2-2h3m8 0h3q2 0 2 2v3m0 8v3q0 2-2 2h-3m-8 0H5q-2 0-2-2v-3M3 12h18",
+  },
+  {
+    name: "wifi-off", label: "网络断开", description: "断网、离线 offline wifi",
+    categories: ["common"],
+    path: "M3 3l18 18M2 9q2-2 5-3m4.5-1q6 0 10.5 4M5 12q2-2 5-2.5m6 .5l3 2M8 15q4-3 8 0m-4 4h.1",
+  },
+  // 个人资料与字段权限
+  {
+    name: "profile-card", label: "个人信息卡", description: "个人资料、会员名片、用户信息 user profile card",
+    categories: ["social", "common"],
+    path: "M5 4h14q3 0 3 3v10q0 3-3 3H5q-3 0-3-3V7q0-3 3-3ZM10.5 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM5 16q.5-2.5 3.5-2.5T12 16m2-6h5m-5 4h4",
+  },
+  {
+    name: "globe", label: "公开", description: "全球、公开可见、所有人 globe",
+    categories: ["social", "common"],
+    path: "M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0ZM2.5 12h19M12 2.5q-8 9.5 0 19 8-9.5 0-19Z",
+  },
+  {
+    name: "mutual", label: "互相关注", description: "双向、互关、好友 mutual follow",
+    categories: ["social"],
+    path: "M3 8h17l-4-4m5 12H4l4 4",
+  },
+  {
+    name: "school", label: "学校", description: "毕业帽、院校、教育信息 school",
+    categories: ["social", "office"],
+    path: "m1.5 9 10.5-5 10.5 5L12 14ZM6 11.5V17q6 5 12 0v-5.5M22 10v6",
+  },
+  {
+    name: "report", label: "举报", description: "旗帜、举报用户或内容 report",
+    categories: ["social"],
+    path: "M5 22V4q4-3 8 0t7 0v10q-3 3-7 0t-8 0",
+  },
   // 文件处理与媒体
   {
     name: "zoom-in", label: "放大", description: "图片查看器放大、画布缩放 zoom in",

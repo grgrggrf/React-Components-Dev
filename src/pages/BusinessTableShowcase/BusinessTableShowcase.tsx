@@ -1,3 +1,6 @@
+import { WorkbenchText } from "../../components/WorkbenchLanguage/text";
+import { PresetButton } from "../../components/WorkbenchPresets/PresetButton";
+import { usePresetState } from "../../components/WorkbenchPresets/PresetScope";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button, Checkbox, message, Spin } from "antd";
 import { BusinessTable } from "../../uiComponents/BusinessTable";
@@ -12,7 +15,7 @@ import { normalizeTableQuery } from "../../shared/businessTable/model";
 import { preferenceStorageKey, readPreferences } from "../../shared/businessTable/preferences";
 import { copyText } from "../../utils/copyText/copyText";
 import { sceneKeys, scenes, type SceneKey } from "./scenes";
-import { buildSnippet, type TableEngine } from "./snippet";
+import { buildSnippet, tablePresetData, type TableEngine } from "./snippet";
 import { TableSettings } from "./TableSettings";
 import { tableAccess } from "../../shared/businessTable/access";
 import { defaults, type StudioSettings } from "./studioDefaults";
@@ -68,17 +71,18 @@ function initialViews() {
 }
 
 export default function BusinessTableShowcase() {
-  const [engine, setEngine] = useState<TableEngine>("BusinessTable");
-  const [sheetEditing, setSheetEditing] = useState<WorksheetEditing | undefined>({ saveMode: "manual", selectionSum: false });
+  const [engine, setEngine] = usePresetState<TableEngine>("engine", "BusinessTable");
+  const [sheetEditing, setSheetEditing] = usePresetState<WorksheetEditing | undefined>("sheetEditing", { saveMode: "manual", selectionSum: false });
   const [sheetPending, setSheetPending] = useState(false);
   const [failNext, setFailNext] = useState(false);
-  const [sceneKey, setSceneKey] = useState<SceneKey>("shop");
-  const [options, setSettings] = useState(defaults);
-  const [analysisByScene, setAnalysis] = useState(analysisPresets);
+  const [sceneKey, setSceneKey] = usePresetState<SceneKey>("sceneKey", "shop");
+  const [options, setSettings] = usePresetState("options", defaults);
+  const [analysisByScene, setAnalysis] = usePresetState("analysisByScene", analysisPresets);
   const analysis = analysisByScene[sceneKey];
-  const [accessByScene, setAccess] = useState<Partial<Record<SceneKey, AccessOptions>>>({});
+  const [accessByScene, setAccess] = usePresetState<Partial<Record<SceneKey, AccessOptions>>>("accessByScene", {});
   const access = useMemo(() => accessByScene[sceneKey] ?? initialAccess(sceneKey), [accessByScene, sceneKey]);
-  const [views, setViews] = useState(initialViews);
+  const [savedViews] = usePresetState<Record<string, StudioView>>("views", {});
+  const [views, setViews] = useState(() => ({ ...initialViews(), ...savedViews }));
   const viewKey = studioKey(engine, sceneKey);
   const view = views[viewKey];
   const layout = view.layout;
@@ -89,15 +93,22 @@ export default function BusinessTableShowcase() {
   }), [options, view, layout]);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [codeOpen, setCodeOpen] = useState(false);
-  const [allRows, setAllRows] = useState<Record<string, TableRecord[]>>({});
+  const [allRows, setAllRows] = usePresetState<Record<string, TableRecord[]>>("allRows", {});
   const [logs, setLogs] = useState<Record<string, TableAuditEntry[]>>({});
-  const [transfers, setTransfers] = useState<Partial<Record<SceneKey, TransferSettings>>>({});
+  const [transfers, setTransfers] = usePresetState<Partial<Record<SceneKey, TransferSettings>>>("transfers", {});
   const transfer = useMemo<TransferSettings>(() => transfers[sceneKey] ?? { excel: {} }, [transfers, sceneKey]);
   const empty = !!transfer.empty;
   const dataKey = empty ? sceneKey + "-empty" : transfer.sample ? sceneKey + "-sample" : sceneKey;
-  const [schemas, setSchemas] = useState<Record<string, TableField[]>>({});
+  const [savedSchemas] = usePresetState<Record<string, TableField[]>>("schemas", {});
+  const [schemas, setSchemas] = useState<Record<string, TableField[]>>(() => {
+    const saved = savedSchemas[dataKey];
+    if (!saved) return {};
+    return { [dataKey]: saved.map(field => ({
+      ...field, derive: scenes[sceneKey].fields.find(item => item.key === field.key)?.derive,
+    })) };
+  });
   const [states, setStates] = useState<Record<string, GovernanceState>>({});
-  const [governanceOptions, setGovernanceOptions] = useState<Record<string, GovernanceOptions>>({});
+  const [governanceOptions, setGovernanceOptions] = usePresetState<Record<string, GovernanceOptions>>("governanceOptions", {});
   const controls = governanceOptions[dataKey] ?? governanceDefaults;
   const user = identities.find(u => u.id === controls.userId && u.role === access.role)
     ?? identities.find(u => u.role === access.role)!;
@@ -106,13 +117,13 @@ export default function BusinessTableShowcase() {
     tableId: dataKey, user, users: identities, features: controls.features,
     reminderSeconds: controls.reminderSeconds, syncSeconds: controls.syncSeconds,
   } : undefined, [controls, dataKey, user]);
-  const [workflows, setWorkflows] = useState<Partial<Record<SceneKey, TableWorkflow>>>({});
+  const [workflows, setWorkflows] = usePresetState<Partial<Record<SceneKey, TableWorkflow>>>("workflows", {});
   const workflow = workflows[sceneKey] ?? workflowDefaults;
   const [simulation, setSimulation] = useState<"conflict" | "partial">();
   function simulate(mode?: "conflict" | "partial") {
     setSimulation(mode);
   }
-  const [queries, setQueries] = useState<Record<string, TableQuery>>(() => {
+  const [queries, setQueries] = usePresetState<Record<string, TableQuery>>("queries", () => {
     const initial: Record<string, TableQuery> = {};
     for (const key of sceneKeys) initial[key] = initialQuery;
     for (const [key, saved] of Object.entries(views)) if (saved.savedQuery) initial[key] = saved.savedQuery;
@@ -297,6 +308,17 @@ export default function BusinessTableShowcase() {
     changeQuery({ ...initialQuery, pageSize: query.pageSize, filters: { id: { text: missingId } } });
   }
   const snippet = useMemo(() => codeOpen ? buildSnippet(engine, props) : "", [codeOpen, engine, props]);
+  function presetData() {
+    const projected = tablePresetData(props);
+    return {
+      engine, sheetEditing, sceneKey, options, analysisByScene: { ...analysisPresets, [sceneKey]: analysis },
+      accessByScene: { [sceneKey]: access }, views: { [viewKey]: { ...view, savedQuery: undefined } },
+      allRows: allRows[dataKey] ? { [dataKey]: projected.rows } : {},
+      transfers: { [sceneKey]: transfer }, schemas: schemas[dataKey] ? { [dataKey]: projected.fields } : {},
+      governanceOptions: { [dataKey]: controls }, workflows: { [sceneKey]: workflow },
+      queries: { [queryKey]: projected.query },
+    };
+  }
   async function copy() {
     if (await copyText(snippet || buildSnippet(engine, props))) {
       messageApi.success("已复制当前表格配置和数据");
@@ -307,7 +329,7 @@ export default function BusinessTableShowcase() {
   }
   return <main className="mx-auto grid w-full min-w-0 max-w-[1500px] gap-4 px-1 py-2 text-app-text sm:gap-5 sm:px-3 lg:px-5">
     {context}
-    <header className="grid gap-3"><h1 className="m-0 text-2xl font-semibold text-app-heading">业务表格</h1>
+    <header className="grid gap-3"><h1 className="m-0 text-2xl font-semibold text-app-heading"><WorkbenchText>业务表格</WorkbenchText></h1>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="group" aria-label="表格类型">
         {engines.map(item => <button type="button" key={item.key} aria-pressed={engine === item.key}
           className={`flex min-w-0 cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-left focus-visible:outline-2 focus-visible:outline-app-primary ${engine === item.key ? "border-app-primary bg-app-selected" : "border-app-border bg-app-surface hover:bg-app-elevated"}`}
@@ -397,8 +419,11 @@ export default function BusinessTableShowcase() {
     </section>
     <section className={panelClass + " grid gap-3 p-4 sm:p-5"}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="m-0 text-lg font-semibold text-app-heading">直接用在你的项目里</h2>
-        <Button type="primary" disabled={sheetPending} icon={<CommonIcon name="copy" size={16} color="currentColor" />} onClick={copy}>复制当前配置</Button>
+        <h2 className="m-0 text-lg font-semibold text-app-heading"><WorkbenchText>直接用在你的项目里</WorkbenchText></h2>
+        <PresetButton code={() => snippet || buildSnippet(engine, props)} disabled={sheetPending} group={engine} title={engine} summary={scene.title}
+          params={presetData}>
+          <Button type="primary" disabled={sheetPending} icon={<CommonIcon name="copy" size={16} color="currentColor" />} onClick={copy}>复制当前配置</Button>
+        </PresetButton>
       </div>
       <p className="m-0 text-sm text-app-secondary">{scene.title} · {engine} · {rows.filter(row => !row.deletedAt).length} 条记录</p>
       {access.permissions.attachments && rows.some(row => row.attachments?.some(file => !file.url || file.url.startsWith("blob:"))) &&

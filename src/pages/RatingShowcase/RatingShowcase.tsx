@@ -1,3 +1,6 @@
+import { WorkbenchText } from "../../components/WorkbenchLanguage/text";
+import { PresetButton } from "../../components/WorkbenchPresets/PresetButton";
+import { usePresetState } from "../../components/WorkbenchPresets/PresetScope";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button, Checkbox, ColorPicker, Input, InputNumber, Segmented, Switch, message } from "antd";
 import { Rating, RatingPublisher } from "../../uiComponents/Rating";
@@ -79,13 +82,13 @@ function SummaryEditor({ config, change }: {
 }) {
   const preview = useRef<HTMLDivElement>(null);
   return <div className={styles.columns}>
-    <section className={styles.panel}><h2>组件预览</h2>
+    <section className={styles.panel}><h2><WorkbenchText>组件预览</WorkbenchText></h2>
       <div ref={preview} className="grid min-h-40 place-items-center rounded-b-lg bg-app-page p-5">
         {config.showScore || config.showCount || config.starCounts ? <div className="min-w-0 max-w-full rounded-lg bg-white px-6 py-4 shadow-sm">
           <Rating summary={{ ...config, scoreColor: "var(--preview-score, " + config.scoreColor + ")", countColor: "var(--preview-count, " + config.countColor + ")" }} />
         </div> : <span className="text-sm text-app-secondary">评分与人数均已隐藏</span>}
       </div></section>
-    <section className={styles.panel}><h2>显示参数</h2>
+    <section className={styles.panel}><h2><WorkbenchText>显示参数</WorkbenchText></h2>
       <label className="m-4 grid gap-1">无人评分提示
         <Input value={config.emptyText} onChange={e => change({ emptyText: e.target.value })} />
       </label>
@@ -120,25 +123,25 @@ export default function RatingShowcase() {
   const [messageApi, messageContext] = message.useMessage();
   const scalePreview = useRef<HTMLDivElement>(null);
   const codeDetails = useRef<HTMLDetailsElement>(null);
-  const [colors, setColors] = useState(initialColors);
+  const [colors, setColors] = usePresetState("colors", initialColors);
   const [editingColor, setEditingColor] = useState(colorFields[0]);
-  const [shape, setShape] = useState<RatingShape>("diamond");
-  const [size, setSize] = useState(24);
-  const [gap, setGap] = useState(6);
-  const [count, setCount] = useState(5);
-  const [score, setScore] = useState(3.5);
-  const [allowHalf, setAllowHalf] = useState(true);
-  const [allowClear, setAllowClear] = useState(true);
-  const [showValue, setShowValue] = useState(true);
-  const [mode, setMode] = useState("可编辑");
-  const [timeoutMs, setTimeoutMs] = useState(10000);
-  const [readRetries, setReadRetries] = useState(0);
-  const [mockEmpty, setMockEmpty] = useState(false);
-  const [emptyBands, setEmptyBands] = useState<number[]>([]);
-  const [publishDistribution, setPublishDistribution] = useState(true);
-  const [summaryDistribution, setSummaryDistribution] = useState(false);
-  const [view, setView] = useState("交互评分");
-  const [summary, setSummary] = useState(initialSummary);
+  const [shape, setShape] = usePresetState<RatingShape>("shape", "diamond");
+  const [size, setSize] = usePresetState("size", 24);
+  const [gap, setGap] = usePresetState("gap", 6);
+  const [count, setCount] = usePresetState("count", 5);
+  const [score, setScore] = usePresetState("score", 3.5);
+  const [allowHalf, setAllowHalf] = usePresetState("allowHalf", true);
+  const [allowClear, setAllowClear] = usePresetState("allowClear", true);
+  const [showValue, setShowValue] = usePresetState("showValue", true);
+  const [mode, setMode] = usePresetState("mode", "可编辑");
+  const [timeoutMs, setTimeoutMs] = usePresetState("timeoutMs", 10000);
+  const [readRetries, setReadRetries] = usePresetState("readRetries", 0);
+  const [mockEmpty, setMockEmpty] = usePresetState("mockEmpty", false);
+  const [emptyBands, setEmptyBands] = usePresetState<number[]>("emptyBands", []);
+  const [publishDistribution, setPublishDistribution] = usePresetState("publishDistribution", true);
+  const [summaryDistribution, setSummaryDistribution] = usePresetState("summaryDistribution", false);
+  const [view, setView] = usePresetState("view", "交互评分");
+  const [summary, setSummary] = usePresetState("summary", initialSummary);
   const discrete = shape === "face" || shape === "number";
   const props: RatingProps = { ...colors, shape, count, size, gap, allowHalf, allowClear, showValue, readOnly: mode === "只读", disabled: mode === "禁用" };
   const previewColors = {
@@ -179,12 +182,12 @@ export default function RatingShowcase() {
 
   return <main className={styles.page}>
     {messageContext}
-    <header className="flex flex-wrap items-center justify-between gap-3"><h1>评分组件</h1>
+    <header className="flex flex-wrap items-center justify-between gap-3"><h1><WorkbenchText>评分组件</WorkbenchText></h1>
       <Segmented aria-label="评分展示方式" options={["交互评分", "发布评分", "评分摘要"]} value={view} onChange={setView} /></header>
     {view === "评分摘要" ? <SummaryEditor config={previewSummary} change={patch => setSummary(current => ({ ...current, ...patch }))} /> : <>
     <div className={styles.columns} ref={scalePreview}>
       <section className={styles.panel}>
-        <h2>自定义颜色</h2>
+        <h2><WorkbenchText>自定义颜色</WorkbenchText></h2>
         <div className={styles.colors}>{colorFields.map(field =>
           <ColorField key={field.key} label={field.label} value={colors[field.key]} onFocus={() => setEditingColor(field)}
             onPreview={color => scalePreview.current?.style.setProperty("--preview-" + field.key, color)}
@@ -197,13 +200,13 @@ export default function RatingShowcase() {
               onClick={() => setColors(current => ({ ...current, [editingColor.key]: color }))} />)}
           </div>
         </div>
-        <h2>评分预览</h2>
+        <h2><WorkbenchText>评分预览</WorkbenchText></h2>
         <div className={styles.preview}>{publishing
           ? <RatingPublisher source="mock" {...publishOptions} {...props} {...previewColors} aria-label="发布评分预览" />
           : <Rating {...props} {...previewColors} value={score} onChange={setScore} aria-label="评分预览" />}</div>
       </section>
       <section className={styles.panel}>
-        <h2>样式对照</h2>
+        <h2><WorkbenchText>样式对照</WorkbenchText></h2>
         <fieldset className={styles.cards}><legend className={styles.srOnly}>选择评分风格</legend>
           {shapes.map(option => <label className={styles.card} key={option.shape}>
             <span className={styles.cardTitle}>{option.title}<input type="radio" name="rating-showcase-shape"
@@ -219,7 +222,7 @@ export default function RatingShowcase() {
           <InputNumber aria-label="自定义图标大小" min={8} max={64} value={size} onChange={v => v !== null && setSize(v)} suffix="px" /></div>
       </section>
     </div>
-    <section className={styles.panel}><h2>评分规则</h2>
+    <section className={styles.panel}><h2><WorkbenchText>评分规则</WorkbenchText></h2>
       <div className={styles.settings}>
         {publishing && <>
           <label>模拟无人评分<Switch aria-label="模拟无人评分" checked={mockEmpty} onChange={setMockEmpty} /></label>
@@ -266,7 +269,13 @@ export default function RatingShowcase() {
     <section className={styles.code}>
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3">
         <h2 className="font-semibold">当前配置的 React 用法</h2>
-        <Button type="primary" onClick={copyComponent}>复制组件</Button>
+        <PresetButton code={snippet} group={view} title={view} summary={shape + " · " + size + " px · " + colors.activeColor}
+          params={{
+            colors, shape, size, gap, count, score, allowHalf, allowClear, showValue, mode, timeoutMs,
+            readRetries, mockEmpty, emptyBands, publishDistribution, summaryDistribution, view, summary,
+          }}>
+          <Button type="primary" onClick={copyComponent}><WorkbenchText>复制组件</WorkbenchText></Button>
+        </PresetButton>
       </div>
       <details ref={codeDetails}><summary>查看组件代码</summary><pre>{snippet}</pre></details>
     </section>

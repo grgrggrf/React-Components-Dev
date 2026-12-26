@@ -1,10 +1,14 @@
 # StepFlow
 
+**2026-12-21 脱离 `pages` 独立使用测试通过。** 详见[验收范围与复测命令](../component-copy-audit.md)。
+
 `StepFlow` 是不依赖调试页的流程步骤组件。它基于项目已安装的 Ant Design `Steps`，支持受控与非受控当前步骤、线性限制、横向/纵向/自动方向、紧凑移动端、状态颜色和可选上下步按钮。
+
+独立迁移时保留本目录、`src/shared/icons` 及其中的图稿、图片和样式。使用 React 19、Ant Design 6 和 CSS Modules。复制示例直接导入本组件，自定义图标按需导入共享的 `IconGlyph`。无需保留组件库总入口或图标库页面。
 
 ```tsx
 import { useState } from "react";
-import { StepFlow } from "./uiComponents";
+import { StepFlow } from "./uiComponents/StepFlow";
 
 export default function ProjectSetup() {
   const [current, setCurrent] = useState(1);

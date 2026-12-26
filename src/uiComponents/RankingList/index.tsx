@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Panel, type RecordsProps } from "../../shared/records/Panel";
+import { useRecordScopeKey } from "../../shared/records/useRecordScopeKey";
 
 export interface RankingListItem {
   name: string;
@@ -12,6 +13,10 @@ export interface RankingListProps extends RecordsProps<RankingListItem> {
   showChange?: boolean;
 }
 export function RankingList(props: RankingListProps) {
+  return <RankingListView key={useRecordScopeKey(props)} {...props} />;
+}
+
+function RankingListView(props: RankingListProps) {
   const { size = 3, unit = "单", showChange = true, emptyText = "暂无排名数据" } = props;
   const [page, go] = useState(0);
   return (

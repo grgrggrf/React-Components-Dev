@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180">
+ <defs>
+ <linearGradient id="ct-coral" x2="0" y2="1"><stop stop-color="#ffcc78"/><stop offset="1" stop-color="#f46039"/></linearGradient>
+ </defs>
+  <path fill="#fae4a7" d="M0 0H320V180H0Z"/><path fill="#35a07c" d="M0 0Q50 150 160 90T320 3V180H0Z"/>
+  <g fill="url(#ct-coral)"><circle cx="44" cy="40" r="60"/><circle cx="230" cy="132" r="68"/><circle cx="65" cy="146" r="60"/></g>
+  <path fill="#117c64" d="M174 59Q162 3 260 7Q263 55 174 59ZM75 51Q46 0 -20 4Q21 65 75 51ZM208 92Q245 32 318 60Q294 119 208 92Z"/>
+  <g transform="rotate(-22 145 96)"><circle cx="145" cy="96" r="68" fill="#fff5c9" stroke="#ffa71d" stroke-width="6"/><circle cx="145" cy="96" r="59" fill="#ff862b"/><path stroke="#ffe9ab" stroke-width="5" d="M145 36V158M85 96H205M100 51L190 141M100 141L190 51"/><circle cx="145" cy="96" r="10" fill="#fff4d4"/></g>
+</svg>

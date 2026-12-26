@@ -15,8 +15,15 @@ export default defineConfig({
       apply: "build",
       generateBundle() {
         // 保留离线指南和相对链接，只发布这两个文件。
-        for (const fileName of ["docs/ui-components/index.html", "docs/ui-components/README.md"]) {
-          this.emitFile({ type: "asset", fileName, source: readFileSync(new URL(fileName, import.meta.url)) });
+        for (const fileName of [
+          "docs/ui-components/index.html",
+          "docs/ui-components/README.md",
+        ]) {
+          this.emitFile({
+            type: "asset",
+            fileName,
+            source: readFileSync(new URL(fileName, import.meta.url)),
+          });
         }
       },
     },

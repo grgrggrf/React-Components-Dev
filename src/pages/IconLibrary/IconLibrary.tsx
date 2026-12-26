@@ -1,3 +1,6 @@
+import { WorkbenchText } from "../../components/WorkbenchLanguage/text";
+import { PresetButton } from "../../components/WorkbenchPresets/PresetButton";
+import { usePresetState } from "../../components/WorkbenchPresets/PresetScope";
 import { memo, useEffect, useMemo, useState } from "react";
 import type { ComponentProps } from "react";
 import { Button, Empty, InputNumber, Segmented, Slider, Switch, message, theme } from "antd";
@@ -15,6 +18,7 @@ import { entryLabel, iconGroups, iconLibraryCatalog, matchesComponent, searchLib
 import { componentOptions } from "../../components/IconPicker/componentUsage";
 import type { CatalogIcon, IconScene } from "../../components/IconPicker/iconLibraryCatalog";
 import { WebsiteIconPreview } from "./WebsiteIconPreview";
+import { IconPaletteButton } from "./IconPaletteButton";
 
 type IconState = "normal" | "unselected" | "animated" | "unselectedAnimated";
 const priorityLevels = { low: "低", normal: "普通", high: "高" } as const;
@@ -148,26 +152,26 @@ export default function IconLibrary() {
   const { token } = theme.useToken();
   const [messageApi, messageContext] = message.useMessage();
   const [style, setStyle] = useState<"all" | keyof typeof iconGroups>("all");
-  const [selectedScene, setScene] = useState<"all" | IconScene>("all");
+  const [selectedScene, setScene] = usePresetState<"all" | IconScene>("selectedScene", "all");
   const [scope, setScope] = useState("all");
   const scene = style === "website" ? "all" : selectedScene;
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState<CatalogIcon["value"]>("planet");
-  const [state, setState] = useState<IconState>("normal");
-  const [animationEnabled, setAnimationEnabled] = useState(true);
+  const [selected, setSelected] = usePresetState<CatalogIcon["value"]>("selected", "planet");
+  const [state, setState] = usePresetState<IconState>("state", "normal");
+  const [animationEnabled, setAnimationEnabled] = usePresetState("animationEnabled", true);
   const states = useMemo(() => statePresets.map(preset => ({
     ...preset, animated: animationEnabled && preset.animated,
   })), [animationEnabled]);
-  const [priorityLevel, setPriorityLevel] = useState<PriorityLevel>("normal");
-  const [standardSize, setStandardSize] = useState(48);
-  const [siteSize, setSiteSize] = useState(24);
-  const [strokeWidth, setStrokeWidth] = useState<number>();
-  const [nonScalingStroke, setNonScalingStroke] = useState(false);
-  const [color, setColor] = useState<string>();
-  const [sitePalettes, setSitePalettes] = useState<Partial<Record<WebsiteIconName, WebsiteIconPalette>>>({});
-  const [opacityOverride, setOpacity] = useState<number>();
-  const [backgroundColors, setBackgroundColors] = useState<Partial<Record<CatalogIcon["value"], string>>>({});
-  const [backgroundEnabled, setBackgroundEnabled] = useState<Partial<Record<CatalogIcon["value"], boolean>>>({});
+  const [priorityLevel, setPriorityLevel] = usePresetState<PriorityLevel>("priorityLevel", "normal");
+  const [standardSize, setStandardSize] = usePresetState("standardSize", 48);
+  const [siteSize, setSiteSize] = usePresetState("siteSize", 24);
+  const [strokeWidth, setStrokeWidth] = usePresetState<number | undefined>("strokeWidth", undefined);
+  const [nonScalingStroke, setNonScalingStroke] = usePresetState("nonScalingStroke", false);
+  const [color, setColor] = usePresetState<string | undefined>("color", undefined);
+  const [sitePalettes, setSitePalettes] = usePresetState<Partial<Record<WebsiteIconName, WebsiteIconPalette>>>("sitePalettes", {});
+  const [opacityOverride, setOpacity] = usePresetState<number | undefined>("opacityOverride", undefined);
+  const [backgroundColors, setBackgroundColors] = usePresetState<Partial<Record<CatalogIcon["value"], string>>>("backgroundColors", {});
+  const [backgroundEnabled, setBackgroundEnabled] = usePresetState<Partial<Record<CatalogIcon["value"], boolean>>>("backgroundEnabled", {});
   const [showScrollbar, setShowScrollbar] = useState(true);
   const [feedback, setFeedback] = useState({ code: "", text: "" });
   const matches = useMemo(() => searchLibraryIcons(query), [query]);
@@ -205,6 +209,16 @@ export default function IconLibrary() {
   }
   function background(icon: CatalogIcon, iconColor: string) {
     return hasBackground(icon) ? backgroundSwatch(icon, iconColor) : "transparent";
+  }
+  function palettePreview(icon: CatalogIcon, foreground: string, bg: string) {
+    const illustration = icon.kind === "illustration";
+    return <div className="grid h-24 w-32 place-items-center rounded-xl" style={{ background: illustration ? undefined : bg }}>
+      <IconPreview icon={icon} color={foreground} backgroundColor={illustration ? bg : undefined}
+        level={icon.kind === "common" && icon.name === "priority" ? priorityLevel : undefined}
+        scene={currentScene} appearance={appearance} size={Math.min(size, 80)}
+        strokeWidth={strokeWidth} nonScalingStroke={nonScalingStroke} websitePalette={sitePalette}
+        opacity={appearance.muted ? opacity : 1} />
+    </div>;
   }
   /** 直接用本次点击的图标生成代码，不等待选中状态更新，避免复制到上一个图标。 */
   function buildCode(icon: CatalogIcon, iconColor: string) {
@@ -246,7 +260,7 @@ export default function IconLibrary() {
       {messageContext}
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-xl font-semibold">图标库</h1>
+          <h1 className="text-xl font-semibold"><WorkbenchText>图标库</WorkbenchText></h1>
           <p className="mt-1 text-xs text-app-secondary">
             按组件查找入口和常用操作图标。展示状态只作用于当前图标，点击图标即可复制组件代码。
           </p>
@@ -316,7 +330,7 @@ export default function IconLibrary() {
       <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_300px]">
         <section className={panel} aria-label="图标分类列表">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold">图标分类列表</h2>
+            <h2 className="text-sm font-semibold"><WorkbenchText>图标分类列表</WorkbenchText></h2>
             <Button
               size="small"
               className="ml-auto"
@@ -484,7 +498,7 @@ export default function IconLibrary() {
                 <Button size="small" onClick={() => {
                   setStrokeWidth(undefined);
                   setNonScalingStroke(false);
-                }}>恢复默认</Button>
+                }}><WorkbenchText>恢复默认</WorkbenchText></Button>
               </div>
             </div>
             <div className="flex items-center justify-between gap-2">
@@ -504,14 +518,15 @@ export default function IconLibrary() {
               <label htmlFor="icon-color" className="text-sm">
                 当前图标颜色
               </label>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <IconColorPicker
                   key={current.value}
                   id="icon-color"
                   value={currentColor}
                   onCommit={setColor}
                 />
-
+                <IconPaletteButton label="图标颜色" value={currentColor} onCommit={setColor}
+                  renderPreview={hex => palettePreview(current, hex, background(current, hex))} />
                 <Button size="small" onClick={() => setColor(undefined)}>
                   恢复原色
                 </Button>
@@ -522,7 +537,7 @@ export default function IconLibrary() {
               <label htmlFor="icon-enable-background" className="text-sm">
                 当前图标背景颜色
               </label>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Switch id="icon-enable-background" checked={hasBackground(current)}
                   onChange={enabled => setBackgroundEnabled(previous => ({ ...previous, [current.value]: enabled }))} />
                 {hasBackground(current) && <><IconColorPicker
@@ -531,6 +546,9 @@ export default function IconLibrary() {
                   value={backgroundSwatch(current, currentColor)}
                   onCommit={hex => setBackgroundColors(previous => ({ ...previous, [current.value]: hex }))}
                 />
+                <IconPaletteButton label="图标背景颜色" value={backgroundSwatch(current, currentColor)}
+                  renderPreview={hex => palettePreview(current, currentColor, hex)}
+                  onCommit={hex => setBackgroundColors(previous => ({ ...previous, [current.value]: hex }))} />
                 <Button size="small" onClick={() => setBackgroundColors(previous => {
                   const next = { ...previous };
                   delete next[current.value];
@@ -547,14 +565,23 @@ export default function IconLibrary() {
       {current && (
         <section className={panel}>
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-semibold">直接用在你的项目里</h2>
-            <Button
-              size="small"
-              type="primary"
-              onClick={() => void copyCode(current, currentColor)}
-            >
-              复制当前配置
-            </Button>
+            <h2 className="text-base font-semibold"><WorkbenchText>直接用在你的项目里</WorkbenchText></h2>
+            <PresetButton code={code} group={current.value} title={current.label} summary={size + " px · " + currentColor + " · " + appearance.label}
+              params={{
+                selectedScene: scene, selected: current.value, state, animationEnabled, priorityLevel,
+                standardSize, siteSize, strokeWidth, nonScalingStroke, color: currentColor,
+                sitePalettes: siteName ? { [siteName]: sitePalette } : {}, opacityOverride: opacity,
+                backgroundColors: { [current.value]: backgroundSwatch(current, currentColor) },
+                backgroundEnabled: { [current.value]: hasBackground(current) },
+              }}>
+              <Button
+                size="small"
+                type="primary"
+                onClick={() => void copyCode(current, currentColor)}
+              >
+                复制当前配置
+              </Button>
+            </PresetButton>
           </div>
           <p className="mb-2 text-xs text-app-secondary">
             {current.label} · {appearance.label}

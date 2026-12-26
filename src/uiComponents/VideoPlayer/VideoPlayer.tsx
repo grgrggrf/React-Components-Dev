@@ -6,7 +6,11 @@ import { MobileOutlined, ReloadOutlined, ArrowLeftOutlined } from "@ant-design/i
 import { PortraitActions } from "./PortraitActions";
 import { ControlMenu } from "./ControlMenu";
 import type { PlayerMenu } from "./ControlMenu";
+import { RestrictedDownloadMenu, VideoDownloadMenu } from "./VideoDownloadMenu";
+import { videoDownloadState } from "./videoDownloads";
 import { VideoTimeline } from "./VideoTimeline";
+import { VideoFeedback } from "./VideoFeedback";
+import { videoActionColor } from "./feedback";
 import { VideoDanmaku } from "./VideoDanmaku";
 import { VideoCaptions } from "./VideoCaptions";
 import { defaultCaptionTargets } from "./types";
@@ -18,6 +22,14 @@ import styles from "./VideoPlayer.module.css";
 const defaultRates = [0.5, 0.75, 1, 1.25, 1.5, 2, 3, 5];
 const emptyComments: NonNullable<VideoPlayerProps["comments"]> = [];
 
+function playerColors(p: VideoPlayerProps) {
+  const accent = p.accentColor ?? "#72d6f2";
+  return {
+    "--vp-accent": accent, "--vp-radius": clampFinite(p.borderRadius, 0, 60, 12) + "px",
+    "--vp-on-accent": videoActionColor(accent),
+  } as CSSProperties;
+}
+
 export function VideoPlayer(p: VideoPlayerProps) {
   let source = p.source;
   // 后端可能尚未生成某些清晰度。排除空地址，并让默认档位仍指向原来的片源。
@@ -26,10 +38,17 @@ export function VideoPlayer(p: VideoPlayerProps) {
     const variants = source.variants.filter(variant => variant.src.trim());
     source = { ...source, variants, defaultIndex: Math.max(0, variants.indexOf(preferred)) };
   }
-  if (source.kind === "file" ? !source.variants.length : !source.src.trim()) {
-    return <div role="status" className={styles.empty} style={{ borderRadius: clampFinite(p.borderRadius, 0, 60, 12) }}>
-      {p.emptyText?.trim() || "暂无可播放的视频"}
-    </div>;
+  const unavailable = p.availability && p.availability !== "available" ? p.availability : undefined;
+  if (unavailable || (source.kind === "file" ? !source.variants.length : !source.src.trim())) {
+    // 已知不可用的片源不请求媒体、字幕或封面，也不显示无效的播放和重试按钮。
+    return <section className={styles.player} style={playerColors(p)} aria-label={p.title || "视频播放器"}>
+      <div className={styles.stage}><div className={styles.surface}>
+        <VideoFeedback standalone status={{ kind: unavailable ?? "empty" }} options={p} />
+        <div className={styles.unavailableDownload}>
+          <RestrictedDownloadMenu reason="本集片源不可用，暂时无法下载。" />
+        </div>
+      </div></div>
+    </section>;
   }
   return <ActiveVideoPlayer {...p} source={source} />;
 }
@@ -47,7 +66,6 @@ function ActiveVideoPlayer(p: VideoPlayerProps) {
     if (p.danmakuArea === undefined) setLocalArea(next);
     p.onDanmakuAreaChange?.(next);
   }
-  const [notice, setNotice] = useState("");
   const [wide, setWide] = useState(false);
   const [nativeFull, setNativeFull] = useState(false);
   const [captions, setCaptions] = useState("");
@@ -76,7 +94,10 @@ function ActiveVideoPlayer(p: VideoPlayerProps) {
   const playButtonSize = clampFinite(p.playButtonSize, 32, 128, 46 * scale);
   const mediaId = p.videoId ?? (p.source.kind === "hls" ? p.source.src : JSON.stringify(p.source.variants.map(v => v.src)));
   const [continueFrom, setContinueFrom] = useState<string | null>(null);
-  const source = useVideoSource(video, p.source, { autoPlay: !!p.autoPlay || (continueFrom !== null && continueFrom !== mediaId), speed, videoId: p.videoId });
+  const source = useVideoSource(video, p.source, {
+    autoPlay: !!p.autoPlay || (continueFrom !== null && continueFrom !== mediaId), speed, videoId: p.videoId, feedback: p.feedback,
+  });
+  const { status } = source;
   const full = wide || nativeFull;
   type Direction = "portrait" | "landscape";
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
@@ -124,7 +145,7 @@ function ActiveVideoPlayer(p: VideoPlayerProps) {
   }, [video]);
 
   useEffect(() => {
-    setNotice(""); setActive(null); setPlaying(false);
+    setActive(null); setPlaying(false);
   }, [mediaId]);
   useEffect(() => setAllowNext(p.autoNext ?? true), [p.autoNext]);
   useEffect(() => { setActualRate(video?.playbackRate ?? speed); }, [video, speed]);
@@ -187,7 +208,7 @@ function ActiveVideoPlayer(p: VideoPlayerProps) {
     setActive(null);
     if (wide) { setWide(false); return; }
     if (document.fullscreenElement === stage.current && document.fullscreenElement) {
-      await document.exitFullscreen().catch(() => setNotice("请使用系统全屏按钮或 Esc 退出全屏。"));
+      await document.exitFullscreen().catch(() => hint("请使用系统全屏按钮或 Esc 退出全屏。"));
       return;
     }
     const touch = matchMedia("(pointer: coarse)").matches;
@@ -200,13 +221,9 @@ function ActiveVideoPlayer(p: VideoPlayerProps) {
   function togglePlayback() {
     if (!video) return;
     setActive(null);
+    if (status && status.kind !== "loading") { source.retry(); return; }
     if (!video.paused) video.pause();
-    else {
-      setNotice("");
-      void video.play().catch((error: unknown) => {
-        if (!(error instanceof DOMException && error.name === "AbortError")) setNotice("未能开始播放，请检查片源后重试。");
-      });
-    }
+    else source.play();
     stage.current?.focus({ preventScroll: true });
   }
   function changeVolume(n: number) {
@@ -224,15 +241,19 @@ function ActiveVideoPlayer(p: VideoPlayerProps) {
   }
   const variables = {
     "--vp-button-bg": p.buttonBackground ?? "#29444e", "--vp-button-color": p.buttonColor ?? "#fff2db",
-    "--vp-accent": p.accentColor ?? "#72d6f2", "--vp-radius": clampFinite(p.borderRadius, 0, 60, 12) + "px",
+    ...playerColors(p),
     "--vp-tool-size": 34 * scale + "px", "--vp-play-size": playButtonSize + "px",
     "--vp-text-size": 14 * scale + "px", "--vp-x": clampFinite(p.playButtonX, 0, 100, 50) + "%",
     "--vp-y": clampFinite(p.playButtonY, 0, 100, 50) + "%",
   } as CSSProperties;
   const iconSize = Math.round(17 * scale);
   const menus = { active, setActive };
+  const { source: downloadSource, allowDownload, authorAllowsDownload } = p;
+  const { files: downloads, reason: downloadRestriction } = useMemo(
+    () => videoDownloadState({ source: downloadSource, allowDownload, authorAllowsDownload }),
+    [downloadSource, allowDownload, authorAllowsDownload],
+  );
   const qualityLabel = source.qualities.find(item => item.id === source.quality)?.label ?? "画质";
-  const failure = source.error || notice;
   return <section className={styles.player} style={variables} aria-label={p.title || "视频播放器"}>
     <div className={styles.stage} ref={stage} data-wide={wide || undefined} data-portrait={portrait || undefined} data-direction={p.menuDirection ?? "up"}
       tabIndex={0} aria-keyshortcuts="Space" role="group" aria-label="视频画面，空格播放或暂停"
@@ -262,33 +283,33 @@ function ActiveVideoPlayer(p: VideoPlayerProps) {
         onClickCapture={e => { if (e.detail && performance.now() < blockClickUntil.current && e.target instanceof Element && e.target.closest("video,[data-swipe-play]")) e.stopPropagation(); }}>
       <video ref={setVideo} className={styles.video} playsInline preload="metadata" poster={p.poster} crossOrigin={p.crossOrigin}
         aria-label={p.title || "视频"} onClick={togglePlayback}
-        onPlay={() => { setPlaying(true); setNotice(""); setContinueFrom(null); }}
+        onPlay={() => { setPlaying(true); setContinueFrom(null); }}
         onPause={() => setPlaying(false)} onEmptied={() => setPlaying(false)}
         onRateChange={e => setActualRate(e.currentTarget.playbackRate)}
         onEnded={() => { setPlaying(false); p.onEnded?.(); if (allowNext && p.onNext) next(); }}
         onVolumeChange={e => setVolume(e.currentTarget.muted ? 0 : Math.round(e.currentTarget.volume * 100))}>
       </video>
-      <div className={styles.overlay} ref={setOverlay} />
-      {(!playing || portrait) && !failure && <>
+      <div className={styles.overlay} ref={setOverlay} hidden={!!status} />
+      {(!playing || portrait) && !status && <>
         {!portrait && p.showTitleWhenPaused !== false && p.title && <div className={styles.title}>{p.title}</div>}
         <button type="button" className={styles.playButton} data-swipe-play="" data-position={portrait ? "center" : p.playButtonPosition ?? "default"}
           aria-label={playing ? "暂停视频" : "播放视频"} onClick={togglePlayback}><MediaIcon name={playing ? "pause" : "play"} size={Math.round(playButtonSize * 24 / 46)} /></button>
       </>}
-      {failure && <div className={styles.failure} role="alert"><span>{failure}</span>
-        <button type="button" onClick={() => { setNotice(""); source.retry(); }}>重新加载</button></div>}
+      {status && <VideoFeedback status={status} options={p} retry={source.retry} />}
       {full && (mobileSession || defaultDirection === "portrait") && <div className={styles.portraitHead}>
         {portrait && <><button type="button" aria-label="退出全屏" onClick={() => void toggleFullscreen()}><ArrowLeftOutlined/></button><strong>{p.title}</strong>
           <label><span className={styles.speedText}>{actualRate}×</span><select aria-label="播放倍速" value={speed} onChange={e => setChoice({initialRate, value:Number(e.target.value)})}>{rates.map(r => <option key={r} value={r}>{r}×</option>)}</select></label></>}
         {p.allowDirectionChange !== false && <button type="button" aria-label="选择全屏方向" aria-expanded={chooser} onClick={() => setChooser(v => !v)}><MobileOutlined rotate={portrait ? 0 : 90}/></button>}
       </div>}
-      <PortraitActions visible={portrait && p.showPortraitActions !== false} mediaId={mediaId} title={p.title ?? "视频"} data={p.portraitSocial} onError={hint}/>
+      <PortraitActions visible={portrait && !status && p.showPortraitActions !== false} mediaId={mediaId} title={p.title ?? "视频"} data={p.portraitSocial} onError={hint}/>
       {full && chooser && p.allowDirectionChange !== false && <div className={styles.sheetMask} onClick={() => setChooser(false)}>
         <section role="dialog" aria-label="全屏方向" className={styles.sheet} onClick={e => e.stopPropagation()}><strong>全屏方向</strong>
           {dimensions.width > 0 && <small>{dimensions.width} × {dimensions.height} · {verticalFile ? "竖屏视频" : "横屏视频"}</small>}
           {(["portrait","landscape"] as const).map(d => <button key={d} type="button" autoFocus={d === direction} aria-pressed={direction === d} onClick={() => chooseDirection(d)}><MobileOutlined rotate={d === "portrait" ? 0 : 90}/> {d === "portrait" ? "竖屏全屏" : "横屏全屏"}</button>)}</section></div>}
-      {portrait && toast && <div className={styles.portraitToast} role="status">{toast}</div>}
+      {toast && <div className={styles.portraitToast} role="status">{toast}</div>}
       <div className={styles.controls} ref={controls}>
-        <VideoTimeline video={video} splitTime={portrait} icon={p.progressThumbIcon} iconSize={clampFinite(p.progressThumbSize, 12, 48, 24)} />
+        <VideoTimeline video={video} seek={source.seek}
+          splitTime={portrait} icon={p.progressThumbIcon} iconSize={clampFinite(p.progressThumbSize, 12, 48, 24)} />
         <div className={styles.transport}>
           <button type="button" aria-label={playing ? "暂停" : "播放"} onClick={togglePlayback}><MediaIcon name={playing ? "pause" : "play"} size={iconSize} /></button>
           {p.onNext && <button type="button" aria-label="下一集" onClick={next}><MediaIcon name="skip-forward" size={iconSize} /></button>}
@@ -308,6 +329,11 @@ function ActiveVideoPlayer(p: VideoPlayerProps) {
             <output>{volume}%</output><small>100%</small>
             <input type="range" className={styles.volume} aria-label="音量" min={0} max={100} value={volume} onChange={e => changeVolume(e.currentTarget.valueAsNumber)} /><small>0%</small>
           </ControlMenu>
+          {downloadRestriction
+            ? <RestrictedDownloadMenu menus={menus} reason={downloadRestriction} iconSize={iconSize} />
+            : <VideoDownloadMenu {...menus} key={JSON.stringify([mediaId, mediaUrl, downloads])}
+                playingQuality={p.source.kind === "file" ? qualityLabel : undefined}
+                files={downloads} title={p.title} withCredentials={p.crossOrigin === "use-credentials"} iconSize={iconSize} hint={hint} />}
           <ControlMenu {...menus} name="settings" keepMounted={showCaptions} label={portrait && showCaptions ? "字幕与播放设置" : "播放设置"} trigger={portrait ? (showCaptions ? "字幕" : "设置") : <MediaIcon name="settings" size={iconSize} />}>
             <label><input type="checkbox" checked={allowNext} disabled={!p.onNext} onChange={e => { setAllowNext(e.target.checked); p.onAutoNextChange?.(e.target.checked); }} /> 自动连播</label>
             <div className={styles.compactVolume}>
@@ -329,8 +355,9 @@ function ActiveVideoPlayer(p: VideoPlayerProps) {
           </ControlMenu>
           <button type="button" aria-label={full ? "退出全屏" : "全屏观看"} aria-pressed={full} onClick={() => void toggleFullscreen()}><MediaIcon name="fullscreen" size={iconSize} /></button>
         </div>
-        {portrait && <button type="button" className={styles.portraitRetry} aria-label="重试加载当前视频" title="重试"
-          onClick={() => { setNotice(""); source.retry(); hint("正在重新加载…"); }}><ReloadOutlined/></button>}
+        {portrait && !status && <button type="button" className={styles.portraitRetry}
+          aria-label={p.feedback?.actions?.retry?.label?.trim() || "重试加载当前视频"} title={p.feedback?.actions?.retry?.label?.trim() || "重试"}
+          onClick={() => source.retry()}>{p.feedback?.actions?.retry?.icon ?? <ReloadOutlined/>}</button>}
       </div>
       </div>
     </div>

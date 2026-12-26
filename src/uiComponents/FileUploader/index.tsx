@@ -6,6 +6,7 @@ import type { Operation } from "../../shared/records/Panel";
 import { formatBytes } from "../../utils/formatBytes/formatBytes";
 import { delay } from "../../utils/delay/delay";
 import { Panel, type RecordsProps } from "../../shared/records/Panel";
+import { useRecordScopeKey } from "../../shared/records/useRecordScopeKey";
 interface Job {
   id: string;
   file: File;
@@ -25,6 +26,10 @@ export interface FileUploaderProps extends RecordsProps<FileUploaderItem> {
   upload?: (file: File, operation: Operation, progress: (fraction: number) => void) => Promise<void>;
 }
 export function FileUploader(props: FileUploaderProps) {
+  return <FileUploaderView key={useRecordScopeKey(props)} {...props} />;
+}
+
+function FileUploaderView(props: FileUploaderProps) {
   const {
     maxMB = 20,
     limit = 8,

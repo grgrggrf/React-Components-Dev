@@ -1,5 +1,7 @@
 # VideoPlayer 视频播放器
 
+**2026-12-21 脱离 `pages` 独立使用测试通过。** 详见[验收范围与复测命令](../component-copy-audit.md)。后续新增的分清晰度下载和作者权限尚未运行验收。
+
 在工作台「实用工具 → 视频播放器」调整参数后，点击「复制组件」，把代码放在与 `uiComponents` 同级的 TSX 文件中即可使用当前配置。示例带有关联选集和演示字幕。只需要播放器时，可以直接使用下面的写法。
 
 ```tsx
@@ -18,6 +20,7 @@ export default function WatchPage() {
   return <VideoPlayer
     videoId="coast-06"
     source={source}
+    allowDownload
     title="第 06 集　风暴之后"
     poster="/media/coast-cover.webp"
     rates={[0.75, 1, 1.25, 1.5, 2, 3, 5]}
@@ -34,7 +37,7 @@ export default function WatchPage() {
 }
 ```
 
-将示例资源地址替换为自己的片源。独立移植需要 React 和 React DOM 19.2 或更高的兼容版本、`hls.js`、CSS Modules 和静态图片导入支持。保留 `uiComponents/VideoPlayer` 以及 `shared/icons` 中的 `MediaIcon.tsx`、`CommonIcon.module.css` 和 `LICENSE.lucide`。同时复制 `src/utils/` 下的 `formatDuration`、`readStoredJson`、`clampFinite` 和 `clamp` 目录。依赖安装见[工具迁移指南](../../utils/MIGRATION.md)。
+将示例资源地址替换为自己的片源。独立移植需要 React 和 React DOM 19.2 或更高的兼容版本、`hls.js`、`@ant-design/icons`、Axios、`es-toolkit`、CSS Modules 和静态图片导入支持。保留 `uiComponents/VideoPlayer`、`services/axios.ts`、`shared/network/context.ts` 和 `shared/icons` 中的 `MediaIcon.tsx`、`CommonIcon.module.css`、`LICENSE.lucide`。同时复制 `src/utils/` 下的 `formatDuration`、`readStoredJson`、`clampFinite`、`clamp`、`network`、`delay`、`resolveHttpUrl` 和 `downloadBlob` 目录。请求上下文自带默认实现，可脱离工作台运行。依赖安装见[工具迁移指南](../../utils/MIGRATION.md)。
 
 在调试页关闭「显示关联选集」后复制，示例只引入播放器，仍能按列表自动连播。开启后，示例另外引入 `EpisodeDirectory` 显示集数网格。
 
@@ -44,6 +47,76 @@ export default function WatchPage() {
 - HLS 源使用 `source={{ kind: "hls", src: "/media/master.m3u8" }}`。播放器按需加载 hls.js，从清单读取可选档位。在只能原生播放 HLS 的环境中，清晰度交由浏览器自动选择。
 - `videoId` 标识一集内容。切集时更换 ID，同一集切画质时保持 ID，多个分集共用一个 URL 也能分别从头播放。
 - `captions` 接受 WebVTT 字幕，例如 `[{ src: "/subs/zh.vtt", label: "中文", lang: "zh" }]`。使用跨域字幕时，配置原生视频元素的 `crossOrigin="anonymous"`，并让资源服务器返回相应的 CORS 响应头。
+
+## 按清晰度下载
+
+点击播放器底部的下载图标，选择所需档位。上述示例默认播放 720P，可以直接下载 1080P，播放地址和进度保持不变。建议文件名由标题和清晰度组成，例如 `风暴之后-1080P.mp4`。实际文件名和保存位置以浏览器及服务器响应为准。
+
+- `allowDownload` 控制整个播放器，`authorAllowsDownload` 控制当前视频，两项默认开启。任一值为 `false`，或缺少可用文件、视频损坏或下架时，下载按钮显示锁徽记。点击后说明受限原因，不展示下载档位。此前用 `allowDownload={false}` 隐藏入口的项目请注意这一显示变化。
+- 工作台的「模拟视频作者」可以为每集选择「可下载」或「不开放下载」。切集、收藏方案和复制代码均保留该设置。业务项目从接口读取每集的权限，例如 `<VideoPlayer source={episode.source} authorAllowsDownload={episode.authorAllowsDownload} />`。作者设置只影响下载，不影响播放和切换画质。
+- 文件源默认使用各档 `variants`，单档也可下载。按集传 `source.downloads` 可覆盖默认列表，只列出允许下载的完整文件，传 `[]` 关闭该集下载。每项包含 `label`、`src` 和可选 MIME 类型 `type`。HLS 需另配完整文件，播放器不会下载播放清单、拼接分片或转码。
+
+```tsx
+const stream: VideoSource = {
+  kind: "hls",
+  src: "/media/coast/master.m3u8",
+  downloads: [
+    { label: "1080P", src: "/downloads/coast-1080.mp4" },
+    { label: "720P", src: "/downloads/coast-720.mp4" },
+  ],
+};
+```
+
+同源文件和本地预览交给浏览器管理，进度与失败原因请看浏览器下载列表。跨域文件通过项目 Axios 实例请求，需要服务器允许 CORS，`crossOrigin="use-credentials"` 时携带凭据。收到完整 Blob 后才交给浏览器保存，等待上限为 30 分钟。已知总大小时显示百分比，下载中可取消，失败后可重新选择档位。切集、关闭下载或卸载播放器会中止尚在读取的跨域文件。
+
+大文件建议由同源下载接口返回文件流和 `Content-Disposition: attachment`，避免页面缓存整片。前端开关只控制交互，服务端需逐档校验权限，未授权时不要下发独立下载链接。已交给浏览器的下载无法通过切换开关撤回。跨域请求返回 401 或 403 时会显示锁徽记和对应档位的错误，保留其他档位和重试入口。工作台会将片源及下载地址写入收藏和复制代码，请用示例地址，业务运行时再获取授权地址。
+
+工作台第 4 集提供 1080P、720P 和 576P。可在「自定义本集片源」输入下载文件，点击「应用片源」。在网络模拟中选择「下载视频」可单独模拟跨域请求失败。
+
+## 加载、重试和片源状态
+
+在工作台「播放状态模拟」演示 01:00 → 15:23。样片时长各异，演示用海岸封面和本地时钟，默认 2 秒就绪，耗时可调到 0.1–3 秒。选择「视频加载中」可定格，选择「演示跳转超时」会等待实际设置的超时时长。选「真实播放」或切集退出。真实媒体的加载由浏览器和 HLS 事件驱动。
+
+在「播放器参数 → 加载与异常提示」选中状态或按钮，点击「预览此项」后编辑。复制示例保留文字、图标 JSX、计时、联系入口和当前集明确指定的不可用状态。定格、演示时钟和临时网络故障不会写入业务配置。使用图标库时，按生成的 import 保留相应的图标组件，或直接传业务自己的 React 节点。
+
+```tsx
+import { LoadingOutlined, WarningOutlined, RedoOutlined } from "@ant-design/icons";
+import { VideoPlayer, type VideoPlayerProps, type VideoProblem } from "./uiComponents/VideoPlayer";
+
+const feedback: VideoPlayerProps["feedback"] = {
+  delayMs: 250, timeoutMs: 10000, metadataTimeoutMs: 30000,
+  iconSize: 48, maskOpacity: 38, showTime: true,
+  states: {
+    loading: { icon: <LoadingOutlined spin />, title: "正在加载视频…" },
+    timeout: { icon: <WarningOutlined />, title: "视频加载失败", description: "已等待 {seconds} 秒，请重试。" },
+    damaged: { title: "视频已损坏", description: "请联系作者或客服修复。" },
+  },
+  actions: {
+    retry: { icon: <RedoOutlined />, label: "再试一次" },
+    back: { label: "回到 {from}" },
+    support: { icon: null, label: "提交工单" },
+  },
+};
+
+export function Watch({ episode, openTicket }: {
+  episode: Pick<VideoPlayerProps, "videoId" | "title" | "source" | "availability">;
+  openTicket: (problem: VideoProblem) => void;
+}) {
+  return <VideoPlayer {...episode} feedback={feedback} onContactSupport={openTicket} />;
+}
+```
+
+| 参数 | 行为 |
+| --- | --- |
+| `availability` | 业务接口确认的 `available`（默认）、`empty`（未发布片源）、`damaged`（损坏）、`missing`（原文件缺失）、`removed`（已下架）。不可用时保留页面和选集，不挂载视频、封面或字幕。没有 URL 时可传 `source={{ kind: "file", variants: [] }}`。省略状态且地址全空时沿用 `emptyText`。 |
+| `feedback.delayMs` | 0–3000 毫秒，默认 250。就绪早于提示时不闪烁。鼠标或触摸拖动先预览，松手提交，连续跳转只等待最后一个目标。 |
+| `feedback.timeoutMs`、`metadataTimeoutMs` | 均为 1000–120000 毫秒。跳转与播放中卡顿默认 10 秒，首次或重新加载元数据默认 30 秒。暂停时只需目标帧，播放时等待可继续播放。超时可重试目标位置，跳转前后位置不同时还可返回原进度。恢复会尝试保留倍速、画质、音量和播放意图，浏览器限制自动播放时需手动播放。 |
+| `feedback.states` | 按 `loading / timeout / offline / network / server / unknown / empty / damaged / missing / removed` 单独设置 `icon / title / description`。留空标题回落到默认值，说明传空字符串隐藏。自定义空态标题优先于 `emptyText`。 |
+| `feedback.actions` | 按 `retry / back / author / support / next` 设置 `icon / label`。状态与按钮图标均接受 ReactNode，传 `null` 隐藏，省略用内置图标。标题、说明和按钮支持 `{from}`、`{target}`、`{seconds}`，未知时间显示「—」。 |
+| `feedback.iconSize / maskOpacity / showTime` | 图标大小 24–96 px，默认 48。加载遮罩 0–100%，默认 38%，错误时加深。默认显示跳转起止时间，省略的字段沿用内置样式。 |
+| `onContactAuthor / onContactSupport` | 按需提供，回调接收 `{ reason, videoId?, title?, time? }`，时间单位为秒。损坏、缺失可联系作者和客服，下架及原因未知可联系客服。未传回调隐藏对应按钮。工作台与复制示例只预览草稿，实际发送需接入自己的消息或客服服务。下一集受限时省略 `onNext`。 |
+
+服务端负责鉴权和返回业务状态。原生媒体通常无法提供具体 HTTP 状态，单个 404、签名过期或解码失败不能证明永久缺失、下架或文件损坏。播放器仅据可用信号显示网络、超时、服务异常或未知错误。更新片源和状态后可重新播放。
 
 ## 交互参数
 
@@ -136,7 +209,7 @@ Vite 开发服务器会把默认接口转发到本机 8765 端口。首次识别
 
 示例的「选择本地视频」使用浏览器对象 URL 临时替换当前集。复制后的示例可以重新选文件，部署时可将业务视频地址直接传给播放器。
 
-进度条和播放按钮覆盖在视频底部。布局按播放器实际宽度调整，540px 及以下可在「播放设置」调节音量，375px 及以下也在此选择清晰度。紧凑布局和全屏下，底部工具栏的菜单向画面内展开。
+进度条和播放按钮覆盖在视频底部。布局按播放器实际宽度调整，540px 及以下可在「播放设置」调节音量，420px 及以下也在此选择播放清晰度。紧凑布局和全屏下，底部工具栏的菜单向画面内展开。
 
 ## 单条弹幕互动
 

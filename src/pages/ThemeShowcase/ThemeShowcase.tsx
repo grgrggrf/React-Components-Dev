@@ -1,3 +1,4 @@
+import { PresetButton } from "../../components/WorkbenchPresets/PresetButton";
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Button, Input, InputNumber, Segmented, Slider, Switch, Tag } from "antd";
@@ -195,7 +196,11 @@ export default function ThemeShowcase() {
     </section>
 
     <section className={panel}>
-      <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">复制当前配置，直接使用</h2><Button type="primary" onClick={copy}>复制完整示例</Button></div>
+      <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">复制当前配置，直接使用</h2>
+        <PresetButton code={code}
+          params={{ settings }}>
+          <Button type="primary" onClick={copy}>复制完整示例</Button>
+        </PresetButton></div>
       <p className="mt-3 text-sm leading-6 text-app-secondary">将 Theme 组件文件夹放入目标 React + Ant Design 项目，再复制下面的入口示例。包含完整参数、状态和事件；服务器模式同时包含 Axios 请求函数。当前项目会记住配置，复制的示例使用组件状态。</p>
       <p role="status" className="mt-2 text-sm">{copyFeedback.code === code && copyFeedback.text}</p>
       <pre className="mt-4 max-h-[420px] overflow-auto rounded-[var(--app-radius)] bg-app-page p-4 text-xs leading-6"><code ref={codeRef}>{code}</code></pre>

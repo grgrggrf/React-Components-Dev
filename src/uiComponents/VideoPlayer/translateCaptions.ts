@@ -1,16 +1,7 @@
 import type { VideoCaption } from "./types";
 
-interface BrowserTranslator {
-  translate(text: string, options: { signal: AbortSignal }): Promise<string>;
-  destroy(): void;
-}
-interface TranslatorFactory {
-  create(options: { sourceLanguage: string; targetLanguage: string; signal: AbortSignal }): Promise<BrowserTranslator>;
-}
-
-export function getBrowserTranslator() {
-  return (globalThis as typeof globalThis & { Translator?: TranslatorFactory }).Translator;
-}
+import { getBrowserTranslator } from "../../shared/language/browserTranslator";
+export { getBrowserTranslator };
 
 /** 让原生 WebVTT 解析器处理 cue、注释、样式和时间戳。临时轨道只用于读取。 */
 function readCues(video: HTMLVideoElement, source: VideoCaption, signal: AbortSignal) {

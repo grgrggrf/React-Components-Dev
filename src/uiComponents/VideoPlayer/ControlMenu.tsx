@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import styles from "./VideoPlayer.module.css";
 
-export type PlayerMenu = "quality" | "rate" | "volume" | "settings" | null;
+export type PlayerMenu = "quality" | "rate" | "volume" | "download" | "settings" | null;
 interface Props {
   name: Exclude<PlayerMenu, null>;
   label: string;

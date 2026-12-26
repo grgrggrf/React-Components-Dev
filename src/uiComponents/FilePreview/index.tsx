@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { resolveHttpUrl } from "../../utils/resolveHttpUrl/resolveHttpUrl";
 import { Panel, type RecordsProps } from "../../shared/records/Panel";
+import { useRecordScopeKey } from "../../shared/records/useRecordScopeKey";
 
 export interface FilePreviewItem {
   name: string;
@@ -12,6 +13,10 @@ export interface FilePreviewProps extends RecordsProps<FilePreviewItem> {
   pickable?: boolean;
 }
 export function FilePreview(props: FilePreviewProps) {
+  return <FilePreviewView key={useRecordScopeKey(props)} {...props} />;
+}
+
+function FilePreviewView(props: FilePreviewProps) {
   const { height = 340, pickable = true, emptyText = "暂无预览文件" } = props;
   const [index, select] = useState(0);
   const [local, setLocal] = useState<FilePreviewItem>();

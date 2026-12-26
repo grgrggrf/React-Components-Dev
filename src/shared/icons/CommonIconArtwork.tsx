@@ -152,8 +152,6 @@ export function CommonIconArtwork({ entry, selected, visualStyle, level = "norma
       "menu-direction": <path d="M3 9h17l-4-4M21 15H4l4 4" />,
       "customer-service": <><path d="M4 15v-3a8 8 0 0 1 16 0v3" /><rect x="3" y="12" width="5" height="8" rx="2" /><rect x="16" y="12" width="5" height="8" rx="2" /></>,
       unlock: <><path d="M8 11V7a4 4 0 0 1 8 0" /><rect x="5" y="11" width="14" height="10" rx="2" /></>,
-      lock: <><path d="M7.5 10.5v-3a4.5 4.5 0 0 1 9 0v3" /><rect x="4.5" y="10.5" width="15" height="10.5" rx="3" /></>,
-      download: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><g className={styles.transfer}><path d="M12 15V3m-5 7 5 5 5-5" /></g></>,
       plugin: <path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z" />,
       timer: <><path d="M10 2h4" /><circle cx="12" cy="14" r="8" /><path className={styles.hand} d="m12 14 3-3" /></>,
       image: <><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></>,

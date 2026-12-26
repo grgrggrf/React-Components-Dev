@@ -1,3 +1,6 @@
+import { WorkbenchText } from "../../components/WorkbenchLanguage/text";
+import { PresetButton } from "../../components/WorkbenchPresets/PresetButton";
+import { usePresetState } from "../../components/WorkbenchPresets/PresetScope";
 import { useRef, useState } from "react";
 import { Button, Modal, Segmented, Slider, message } from "antd";
 import { useNavigate } from "react-router";
@@ -48,9 +51,9 @@ function makeSnippet(settings: Settings, recording: boolean, empty: boolean) {
 }
 
 export default function BrowsingHistoryShowcase() {
-  const [settings, setSettings] = useState(defaults);
-  const [source, setSource] = useState<"live" | "sample" | "empty">("live");
-  const [recording, setRecording] = useState(true);
+  const [settings, setSettings] = usePresetState("settings", defaults);
+  const [source, setSource] = usePresetState<"live" | "sample" | "empty">("source", "live");
+  const [recording, setRecording] = usePresetState("recording", true);
   const [detail, setDetail] = useState<HistoryEntry | null>(null);
   const [messageApi, context] = message.useMessage();
   const navigate = useNavigate();
@@ -81,13 +84,13 @@ export default function BrowsingHistoryShowcase() {
   }
 
   return <main className={styles.studio}>{context}
-    <header className={styles.top}><h1>浏览历史</h1>
+    <header className={styles.top}><h1><WorkbenchText>浏览历史</WorkbenchText></h1>
       <Segmented<"live" | "sample" | "empty"> aria-label="历史数据来源" value={source} onChange={setSource}
         options={[{ value: "live", label: "我的记录" }, { value: "sample", label: "示例记录" }, { value: "empty", label: "暂无记录" }]} /></header>
     <div className={styles.workspace}>
       <BrowsingHistory key={source + settings.defaultPeriod} {...settings} store={source === "empty" ? emptyHistory : sample ? sampleHistory : workbenchHistory} onOpen={open}
         onRecordingChange={setRecording} onVideoDurationChange={range => update("defaultVideoDuration", range)} />
-      <aside className={styles.settings}><h2>组件参数</h2>
+      <aside className={styles.settings}><h2><WorkbenchText>组件参数</WorkbenchText></h2>
         {select("theme", "主题风格", themes)}{select("appearance", "记录外观", appearances)}{select("layout", "记录布局", layouts)}
         {settings.layout !== "list" && slider("columns", "设定列数", 1, 6, "列")}
         {slider("gap", "卡片间距", 8, 28, "px")}
@@ -95,7 +98,11 @@ export default function BrowsingHistoryShowcase() {
         {select("defaultPeriod", "默认访问日期", periods)}
       </aside>
     </div>
-    <section className={styles.copy}><div><h2>当前配置的 React 用法</h2><Button type="primary" onClick={copy}>复制组件</Button></div>
+    <section className={styles.copy}><div><h2>当前配置的 React 用法</h2>
+      <PresetButton code={snippet}
+        params={{ settings, source, recording }}>
+        <Button type="primary" onClick={copy}><WorkbenchText>复制组件</WorkbenchText></Button>
+      </PresetButton></div>
       <details ref={code}><summary>查看组件代码</summary><pre><code>{snippet}</code></pre></details></section>
     <Modal open={Boolean(detail)} title={detail?.title} onCancel={() => setDetail(null)} footer={<Button onClick={() => setDetail(null)}>返回示例记录</Button>}>
       {detail?.cover && <img className={styles.detailImage} src={detail.cover} alt="" />}

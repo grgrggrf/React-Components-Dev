@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Panel, type RecordsProps } from "../../shared/records/Panel";
+import { useRecordScopeKey } from "../../shared/records/useRecordScopeKey";
 interface Rule {
   field: string;
   op: string;
@@ -25,6 +26,10 @@ export interface QueryBuilderProps extends RecordsProps<QueryBuilderItem> {
   onApply?: (rows: QueryBuilderItem[]) => void;
 }
 export function QueryBuilder(props: QueryBuilderProps) {
+  return <QueryBuilderView key={useRecordScopeKey(props)} {...props} />;
+}
+
+function QueryBuilderView(props: QueryBuilderProps) {
   const { logic = "并且", noResults = "没有符合条件的记录", emptyText = "没有可筛选的记录" } = props;
   const [groups, set] = useState([group()]);
   const [plans, save] = useState<Record<string, Group[]>>({});

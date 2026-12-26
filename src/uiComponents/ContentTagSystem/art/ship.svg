@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180">
+ <defs>
+ <linearGradient id="ct-blue" x2=".35" y2="1"><stop stop-color="#1269c9"/><stop offset=".57" stop-color="#60ddf4"/><stop offset="1" stop-color="#e3f9fa"/></linearGradient>
+ <path id="ct-gull" d="M0 0Q9 1 11 6Q15 -2 26 -1Q15 2 11 10Q6 3 0 0"/>
+ </defs>
+  <path fill="url(#ct-blue)" d="M0 0H320V180H0Z"/>
+  <path fill="#fffdf0" d="M0 43Q27 42 35 62Q53 58 62 71Q88 69 107 83H0ZM320 21Q288 19 288 46Q258 39 248 69Q229 67 210 84H320ZM0 87Q63 75 100 96H0Z"/>
+  <path fill="#a2ebfa" d="M0 70Q42 65 62 82L81 83 36 85 0 79ZM320 56Q298 51 278 71L264 76 320 72Z"/>
+  <path fill="#2e9eba" d="M0 113L30 91 54 99 82 90 129 114 250 109 278 89 320 105V131H0Z"/>
+  <path fill="#0fbdcd" d="M0 111H320V180H0Z"/><path fill="#006591" d="M0 126Q45 145 89 137T177 134T280 131L320 125V180H0Z"/>
+  <path fill="#f9ffff" d="M0 122L84 124 44 127ZM237 117L320 114 280 120ZM126 115L45 116 99 118Z"/>
+  <g transform="rotate(-6 162 130)">
+   <path fill="#593127" d="M160 13H164V130H160ZM200 51H203V125H200Z"/>
+   <path fill="#fc5134" d="M160 15Q143 9 125 19L134 21 128 26Q146 18 160 23Z"/>
+   <path fill="#fff5d4" d="M155 29Q139 68 155 110L91 102Q123 76 155 29ZM170 34Q204 75 193 109L169 115ZM207 55L241 113 205 109Z"/>
+   <path fill="#ffd082" d="M154 39Q128 77 122 104L155 110Q141 78 154 39ZM170 34L169 115 181 111Q192 74 170 34Z"/>
+   <path fill="#ec542c" d="M94 111L173 119 238 114 215 134 125 135Z"/><path fill="#512939" d="M108 121L176 126 228 122 216 136 129 136Z"/>
+   <path d="M100 110L155 28M165 31L236 114M159 36L204 111" stroke="#362f39" stroke-width="1.3" fill="none"/>
+  </g>
+  <path fill="#f0fffe" d="M0 153Q24 122 66 133L46 138Q100 134 147 144Q204 153 264 121Q281 117 296 125Q275 125 255 139Q286 129 320 134V157L0 164Z"/>
+  <path fill="#008daf" d="M0 175Q39 139 112 145L80 149Q171 173 248 142L225 154Q270 132 320 143V180H0Z"/><g fill="#16436a"><use href="#ct-gull" transform="translate(68 33) scale(.82)"/><use href="#ct-gull" transform="translate(94 22) scale(.49)"/><use href="#ct-gull" transform="translate(226 36) scale(.57)"/></g>
+</svg>

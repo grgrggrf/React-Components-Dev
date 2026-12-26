@@ -1,3 +1,6 @@
+import { WorkbenchText } from "../../components/WorkbenchLanguage/text";
+import { PresetButton } from "../../components/WorkbenchPresets/PresetButton";
+import { usePresetState } from "../../components/WorkbenchPresets/PresetScope";
 import { useState } from "react";
 import { Button, Checkbox, Drawer, Input, InputNumber, Segmented, Slider, message } from "antd";
 import { IconColorPicker } from "../../components/IconPicker/IconColorPicker";
@@ -81,8 +84,8 @@ function ChatSize({
 }
 
 export default function ChatShowcase() {
-  const [name, select] = useState<Scenario>("PeerChat");
-  const [settings, set] = useState<Settings>(initial);
+  const [name, select] = usePresetState<Scenario>("name", "PeerChat");
+  const [settings, set] = usePresetState<Settings>("settings", initial);
   const [open, show] = useState(false);
   const [api, context] = message.useMessage();
   function change<K extends Scenario>(key: K, patch: Partial<Settings[K]>) {
@@ -119,21 +122,24 @@ export default function ChatShowcase() {
     );
   }
   const copyButton = (
-    <button
-      type="button"
-      className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium"
-      style={{ backgroundColor: "var(--app-button,#245acb)", color: "var(--app-button-text,#fff)" }}
-      onClick={copy}
-    >
-      <CommonIcon name="copy" size={16} />
-      复制组件
-    </button>
+    <PresetButton code={code} group={name} title={scenarios[name]}
+      params={{ name, settings }}>
+      <button
+        type="button"
+        className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium"
+        style={{ backgroundColor: "var(--app-button,#245acb)", color: "var(--app-button-text,#fff)" }}
+        onClick={copy}
+      >
+        <CommonIcon name="copy" size={16} />
+        <WorkbenchText>复制组件</WorkbenchText>
+      </button>
+    </PresetButton>
   );
   return (
     <main className="mx-auto grid w-full max-w-6xl min-w-0 grid-cols-1 gap-4 px-3 py-5 sm:px-5">
       {context}
       <header className="flex flex-wrap items-center gap-x-5 gap-y-3">
-        <h1 className="text-2xl font-semibold text-app-heading">聊天框</h1>
+        <h1 className="text-2xl font-semibold text-app-heading"><WorkbenchText>聊天框</WorkbenchText></h1>
         <Segmented<Scenario>
           options={(Object.keys(scenarios) as Scenario[]).map((value) => ({
             value,
@@ -330,7 +336,7 @@ export default function ChatShowcase() {
             </div>
           )}
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-app-divider pt-4">
-            <h2 className="font-semibold">直接用在你的项目里</h2>
+            <h2 className="font-semibold"><WorkbenchText>直接用在你的项目里</WorkbenchText></h2>
             {copyButton}
           </div>
           <pre className="overflow-auto rounded-xl bg-app-page p-3 text-xs leading-5 text-app-text select-all">

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 420" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="qa-rises" x2="0" y2="1"><stop stop-color="#5099f1" stop-opacity="0"/><stop offset="1" stop-color="#4087e9" stop-opacity=".24"/></linearGradient>
+                <linearGradient id="qa-water" x2="0" y2="1"><stop stop-color="#568de2" stop-opacity=".14"/><stop offset="1" stop-color="#2383cc" stop-opacity="0"/></linearGradient>
+              </defs>
+              <g fill="none" stroke="#77afe3" stroke-width="1" opacity=".29">
+                <path d="M-33 70Q60 47 110 -31M-24 79Q70 57 125 -31M-14 85Q84 61 134 -18"/>
+                <path d="M264 -15Q259 42 357 82M276 -12Q269 35 360 72M289 -15Q286 32 348 58"/>
+              </g>
+              <circle cx="257" cy="198" r="34" fill="#fabc63" opacity=".25"/>
+              <path d="M0 185L31 160L86 219L123 185L215 240L299 177L320 192V347H0Z" fill="url(#qa-rises)"/>
+              <path d="M0 219L52 255L96 227L188 282L277 228L296 235L320 207V319H0Z" fill="#5899e3" opacity=".16"/>
+              <path d="M0 259L52 301L108 290L212 329L307 260L320 273V336H0Z" fill="#3574c7" opacity=".18"/>
+              <path d="M0 317H320V420H0Z" fill="url(#qa-water)"/>
+              <g stroke="#fff" stroke-width="1.4" opacity=".47"><path d="M0 337H103m130 -5h111M259 351h56M12 352h45M6 369h114M243 378h48"/></g>
+              <g fill="none" stroke="#5385b9" stroke-width="1.6" opacity=".65" stroke-linecap="round"><path d="M31 103q5 -2 10 3q1 -6 8 -7M50 116q4 -2 8 2q1 -4 6 -5M244 75q5 -2 10 2q1 -6 8 -8"/></g>
+            </svg>

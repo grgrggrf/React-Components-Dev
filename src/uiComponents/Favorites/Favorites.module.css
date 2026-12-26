@@ -1,0 +1,12 @@
+.fields > input:focus {
+  outline: none;
+  border-color: var(--rc-accent, #087775);
+  box-shadow: 0 0 0 2px var(--rc-tint);
+}
+
+@media (forced-colors: active) {
+  .fields > input:focus {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}

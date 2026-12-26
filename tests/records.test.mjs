@@ -5,6 +5,58 @@ import { calendarDays, shiftDay } from "../src/uiComponents/ScheduleCalendar/dat
 import { stepDone, decide } from "../src/uiComponents/ApprovalFlow/decision.ts";
 import { moveTask } from "../src/uiComponents/KanbanBoard/move.ts";
 import { createSimulator } from "../src/shared/network/simulator.ts";
+import { resolveCheck, uncertainWrite } from "../src/shared/records/receipt.ts";
+import { RequestError } from "../src/utils/network/request.ts";
+import { createFormAccount } from "../src/pages/DynamicFormShowcase/mock.ts";
+
+test("核对区分处理中、明确未写入、仅确认成功与正式列表", () => {
+  const check = (value) => resolveCheck(value, "original", (row) => typeof row.id === "string");
+  assert.equal(check("pending"), "pending");
+  assert.equal(check("missing"), "missing");
+  assert.equal(check(false), "missing");
+  assert.equal(check(true), "confirmed");
+  assert.deepEqual(check({ requestId: "original", rows: [{ id: "server-01" }] }), [{ id: "server-01" }]);
+  assert.deepEqual(check({ requestId: "original", rows: [] }), []);
+});
+
+test("错单、错误格式和非法记录都不能当作已确认或未提交", () => {
+  for (const value of [
+    undefined, null, "true", 1, { committed: true }, { requestId: "other", rows: [] },
+    { requestId: "original", rows: [null] }, { requestId: "original", rows: [{ id: 7 }] },
+    { requestId: "original", rows: Array(1) },
+  ]) {
+    assert.throws(() => resolveCheck(value, "original", (row) => typeof row.id === "string"), { code: "invalid" });
+  }
+});
+
+test("区分请求前离线与发出后断网，未知结果不能直接重发", () => {
+  for (const code of ["lost", "timeout", "network", "invalid", 408, 500, 502, 503, 504]) {
+    assert.equal(uncertainWrite(new RequestError(code)), true);
+  }
+  assert.equal(uncertainWrite(new RequestError("offline", new Error("connection lost"))), true);
+  assert.equal(uncertainWrite(new RequestError("offline"), true), true);
+  assert.equal(uncertainWrite(new RequestError("offline")), false);
+  assert.equal(uncertainWrite(new RequestError(403)), false);
+});
+
+test("两个账号共用表单字段时，丢失回执只能核对原账号的正式数据，原编号重试不增加写入", async () => {
+  const { signal } = new AbortController();
+  const base = async () => [{ id: "name", label: "申请人" }];
+  const a = createFormAccount("甲", base);
+  const b = createFormAccount("乙", base);
+  const operation = { requestId: "order-1", signal };
+  const lab = createSimulator();
+  lab.configure({ target: "保存数据", fault: "lost", latency: 0, timeout: 500, retries: 0, times: 1, chance: 100 });
+  const submitted = [{ id: "name", label: "申请人", value: "  测试甲  " }];
+  await assert.rejects(lab.run("保存数据", () => a.save(submitted, operation)), { code: "lost" });
+  assert.equal(await b.check(operation), "missing");
+  assert.deepEqual((await b.load(signal))[0].value, "乙");
+  const expected = [{ id: "name", label: "申请人", value: "测试甲" }];
+  assert.deepEqual(resolveCheck(await a.check(operation), "order-1", () => true), expected);
+  await a.save(submitted, operation);
+  assert.equal(a.writes, 1);
+  assert.deepEqual(await a.load(signal), expected);
+});
 
 test("购物车逐件以分汇总，失效、超库存、缺货、未勾选和空车不收费", () => {
   const item = { selected: true, stock: 3, quantity: 3, price: 0.1 };

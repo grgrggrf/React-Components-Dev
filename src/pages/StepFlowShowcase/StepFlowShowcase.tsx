@@ -1,4 +1,7 @@
-import { useMemo, useRef, useState } from "react";
+import { WorkbenchText } from "../../components/WorkbenchLanguage/text";
+import { PresetButton } from "../../components/WorkbenchPresets/PresetButton";
+import { usePresetState } from "../../components/WorkbenchPresets/PresetScope";
+import { useMemo, useRef } from "react";
 import { Button, ColorPicker, Segmented, Slider, Switch, message } from "antd";
 import { CommonIcon, DropdownSelect, StepFlow } from "../../uiComponents";
 import type { CommonIconName, StepFlowDirection, StepFlowItem, StepFlowLineStyle, StepFlowMode, StepFlowShape, StepFlowStatus } from "../../uiComponents";
@@ -27,24 +30,24 @@ const iconOptions = (["check", "users", "upload", "rocket", "folder", "shield-ch
 function quote(value: string) { return JSON.stringify(value); }
 
 export default function StepFlowShowcase() {
-  const [studioMode, setStudioMode] = useState<StudioMode>("flow");
-  const [steps, setSteps] = useState(initialSteps);
-  const [current, setCurrent] = useState(1);
-  const [direction, setDirection] = useState<StepFlowDirection>("auto");
-  const [shape, setShape] = useState<StepFlowShape>("circle");
-  const [lineStyle, setLineStyle] = useState<StepFlowLineStyle>("solid");
-  const [size, setSize] = useState(34);
-  const [color, setColor] = useState("#2563eb");
-  const [completedColor, setCompletedColor] = useState("#159669");
-  const [waitingColor, setWaitingColor] = useState("#94a3b8");
-  const [errorColor, setErrorColor] = useState("#d44d5c");
-  const [lineColor, setLineColor] = useState("#dbe5f2");
-  const [clickable, setClickable] = useState(true);
-  const [linear, setLinear] = useState(false);
-  const [showControls, setShowControls] = useState(false);
-  const [animated, setAnimated] = useState(true);
-  const [empty, setEmpty] = useState(false);
-  const [useIcons, setUseIcons] = useState(false);
+  const [studioMode, setStudioMode] = usePresetState<StudioMode>("studioMode", "flow");
+  const [steps, setSteps] = usePresetState("steps", initialSteps);
+  const [current, setCurrent] = usePresetState("current", 1);
+  const [direction, setDirection] = usePresetState<StepFlowDirection>("direction", "auto");
+  const [shape, setShape] = usePresetState<StepFlowShape>("shape", "circle");
+  const [lineStyle, setLineStyle] = usePresetState<StepFlowLineStyle>("lineStyle", "solid");
+  const [size, setSize] = usePresetState("size", 34);
+  const [color, setColor] = usePresetState("color", "#2563eb");
+  const [completedColor, setCompletedColor] = usePresetState("completedColor", "#159669");
+  const [waitingColor, setWaitingColor] = usePresetState("waitingColor", "#94a3b8");
+  const [errorColor, setErrorColor] = usePresetState("errorColor", "#d44d5c");
+  const [lineColor, setLineColor] = usePresetState("lineColor", "#dbe5f2");
+  const [clickable, setClickable] = usePresetState("clickable", true);
+  const [linear, setLinear] = usePresetState("linear", false);
+  const [showControls, setShowControls] = usePresetState("showControls", false);
+  const [animated, setAnimated] = usePresetState("animated", true);
+  const [empty, setEmpty] = usePresetState("empty", false);
+  const [useIcons, setUseIcons] = usePresetState("useIcons", false);
   const [messageApi, messageContext] = message.useMessage();
   const code = useRef<HTMLDetailsElement>(null);
   const active = Math.min(Math.max(current, 0), Math.max(steps.length - 1, 0));
@@ -74,7 +77,8 @@ export default function StepFlowShowcase() {
       : ["      />;"];
     return [
       'import { useState } from "react";',
-      `import { StepFlow${!empty && useIcons ? ", CommonIcon" : ""} } from "./uiComponents";`, "",
+      'import { StepFlow } from "./uiComponents/StepFlow";',
+      ...(!empty && useIcons ? ['import { IconGlyph as CommonIcon } from "./shared/icons/IconGlyph";'] : []), "",
       "export default function Example() {", `  const [current, setCurrent] = useState(${active});`, "  return <StepFlow", `      ${attributes}`, "      current={current}", "      onChange={setCurrent}", "      items={[", itemText, "      ]}", ...content, "}",
     ].join("\n");
   }, [empty, active, animated, color, completedColor, componentMode, direction, errorColor, lineColor, lineStyle, linear, shape, showControls, size, steps, studioMode, useIcons, waitingColor, clickable]);
@@ -93,7 +97,7 @@ export default function StepFlowShowcase() {
   }
 
   return <main className="mx-auto max-w-6xl space-y-4 p-2 text-app-text sm:p-4">
-    {messageContext}<h1 className="text-2xl font-semibold">步骤条</h1>
+    {messageContext}<h1 className="text-2xl font-semibold"><WorkbenchText>步骤条</WorkbenchText></h1>
     <div>
       <Segmented<StudioMode> aria-label="步骤条模式" value={studioMode} options={[...modeOptions]} onChange={setStudioMode} />
     </div>
@@ -105,7 +109,7 @@ export default function StepFlowShowcase() {
         </StepFlow>
       </section>
       <section className={styles.settings}>
-        <h2>步骤设置</h2>
+        <h2><WorkbenchText>步骤设置</WorkbenchText></h2>
         <label>模拟暂无步骤 <Switch aria-label="模拟暂无步骤" checked={empty} onChange={setEmpty} /></label>
         <div><label htmlFor="step-direction">方向</label><DropdownSelect<StepFlowDirection> id="step-direction" width="100%" animation="none" value={direction} options={[...directionOptions]} onChange={value => value && setDirection(value)} /></div>
         {componentMode !== "compact" && <><div><label htmlFor="step-shape">图标形状</label><DropdownSelect<StepFlowShape> id="step-shape" width="100%" animation="none" value={shape} options={[...shapeOptions]} onChange={value => value && setShape(value)} /></div>
@@ -127,7 +131,15 @@ export default function StepFlowShowcase() {
         </div>
       </section>
     </div>
-    <section className={styles.copy}><div><h2>当前配置的 React 用法</h2><Button type="primary" onClick={copy}>复制组件</Button></div>
+    <section className={styles.copy}><div><h2>当前配置的 React 用法</h2>
+      <PresetButton code={snippet}
+        params={{
+          studioMode, steps, current, direction, shape, lineStyle, size, color, completedColor,
+          waitingColor, errorColor, lineColor, clickable, linear, showControls, animated, empty,
+          useIcons,
+        }}>
+        <Button type="primary" onClick={copy}><WorkbenchText>复制组件</WorkbenchText></Button>
+      </PresetButton></div>
       <details ref={code}><summary>查看组件代码</summary><pre><code>{snippet}</code></pre></details>
     </section>
   </main>;

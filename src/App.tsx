@@ -1,12 +1,13 @@
+import { WorkbenchLanguage } from "./components/WorkbenchLanguage/Provider";
 // import { NavLink, Outlet } from "react-router";
 import Test from "./test/Test.tsx";
 import TabsTest from "./test/TabsTest";
 
 function App() {
   return (
-    <Test>
-      <TabsTest />
-    </Test>
+    <WorkbenchLanguage>
+      <Test><TabsTest /></Test>
+    </WorkbenchLanguage>
   );
   // return (
   //   <Test>

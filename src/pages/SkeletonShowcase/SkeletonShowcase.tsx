@@ -1,3 +1,6 @@
+import { WorkbenchText } from "../../components/WorkbenchLanguage/text";
+import { PresetButton } from "../../components/WorkbenchPresets/PresetButton";
+import { usePresetState } from "../../components/WorkbenchPresets/PresetScope";
 import { useRef, useState } from "react";
 import { Button, InputNumber, Segmented, Switch } from "antd";
 import { DropdownSelect, ResponsiveSkeleton } from "../../uiComponents";
@@ -30,10 +33,10 @@ const initialLayout: SkeletonRow[] = [
 ];
 
 export default function SkeletonShowcase() {
-  const [settings, setSettings] = useState<SkeletonSettings>({ variant: "custom", rows: 3, count: 3, lastLineWidth: "65%", active: true, round: true, gap: 12, rowGap: 16 });
-  const [editor, setEditor] = useState({ layout: initialLayout, row: 0, block: 0 });
+  const [settings, setSettings] = usePresetState<SkeletonSettings>("settings", { variant: "custom", rows: 3, count: 3, lastLineWidth: "65%", active: true, round: true, gap: 12, rowGap: 16 });
+  const [editor, setEditor] = usePresetState("editor", { layout: initialLayout, row: 0, block: 0 });
   const [device, setDevice] = useState<keyof typeof widths>("电脑");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = usePresetState("loading", true);
   const [feedback, setFeedback] = useState({ code: "", text: "" });
   const codeRef = useRef<HTMLElement>(null);
   const custom = settings.variant === "custom";
@@ -114,7 +117,7 @@ export default function SkeletonShowcase() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-3 text-app-text sm:p-6">
-      <div><h1 className="text-2xl font-semibold sm:text-3xl">骨架屏</h1><p className="mt-2 text-sm text-app-secondary">用内容轮廓呈现加载状态</p></div>
+      <div><h1 className="text-2xl font-semibold sm:text-3xl"><WorkbenchText>骨架屏</WorkbenchText></h1><p className="mt-2 text-sm text-app-secondary">用内容轮廓呈现加载状态</p></div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         {variants.map(option => <button key={option.value} type="button" aria-pressed={settings.variant === option.value}
           className={`min-w-0 rounded-[var(--app-radius)] border bg-app-surface p-4 text-left focus-visible:outline-2 focus-visible:outline-app-primary ${settings.variant === option.value ? "border-app-primary ring-1 ring-app-primary" : "border-app-border"}`}
@@ -143,7 +146,7 @@ export default function SkeletonShowcase() {
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
         <section className={panel}>
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold">实时预览</h2><Segmented value={device} options={Object.keys(widths)} onChange={value => setDevice(value as keyof typeof widths)} /></div>
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold"><WorkbenchText>实时预览</WorkbenchText></h2><Segmented value={device} options={Object.keys(widths)} onChange={value => setDevice(value as keyof typeof widths)} /></div>
           <div className="rounded-lg bg-app-page p-2 sm:p-4"><div className="mx-auto min-h-72 max-w-full rounded-lg bg-app-surface p-3 sm:p-4" style={{ width: widths[device] }}>
             <ResponsiveSkeleton {...settings} layout={editor.layout} loading={loading}>
               <article><h2 className="mb-3 text-xl font-semibold">内容已加载</h2><p>这里是加载完成后的示例内容。</p></article>
@@ -154,7 +157,7 @@ export default function SkeletonShowcase() {
         </section>
 
         <section className={`${panel} space-y-5`}>
-          <h2 className="font-semibold">参数设置</h2>
+          <h2 className="font-semibold"><WorkbenchText>参数设置</WorkbenchText></h2>
           {custom ? <>
             <p className="text-sm text-app-secondary" role="status">{selectedBlock ? `第 ${editor.row + 1} 行 / 第 ${editor.block + 1} 块` : "添加骨架块后即可编辑"}</p>
             <label className={field}>当前骨架块
@@ -197,7 +200,11 @@ export default function SkeletonShowcase() {
         </section>
       </div>
       <section className={panel}>
-        <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold">直接用在你的项目里</h2><Button type="primary" onClick={copy}>复制代码</Button></div>
+        <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold"><WorkbenchText>直接用在你的项目里</WorkbenchText></h2>
+          <PresetButton code={code} summary={settings.variant}
+            params={{ settings, editor, loading }}>
+            <Button type="primary" onClick={copy}><WorkbenchText>复制代码</WorkbenchText></Button>
+          </PresetButton></div>
         <p className="mt-3 text-sm text-app-secondary">复制 ResponsiveSkeleton 文件夹至 src/uiComponents，示例保存为 src/SkeletonExample.tsx。依赖 React、Ant Design 和 CSS Modules。</p>
         <p className="mt-2 text-sm" role="status">{feedback.code === code && feedback.text}</p>
         <pre className="mt-4 max-h-96 overflow-auto rounded-lg bg-app-page p-4 text-xs leading-6"><code ref={codeRef}>{code}</code></pre>

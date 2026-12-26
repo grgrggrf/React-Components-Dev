@@ -1,3 +1,6 @@
+import { WorkbenchText } from "../../components/WorkbenchLanguage/text";
+import { PresetButton } from "../../components/WorkbenchPresets/PresetButton";
+import { usePresetState } from "../../components/WorkbenchPresets/PresetScope";
 import { useEffect, useRef, useState } from "react";
 import { Button, Input, message } from "antd";
 import { DropdownSelect } from "../../uiComponents/DropdownSelect";
@@ -34,7 +37,7 @@ function Select<T extends string>({
   );
 }
 export default function WatermarkShowcase() {
-  const [s, setS] = useState<Settings>(initial),
+  const [s, setS] = usePresetState<Settings>("s", initial),
     [open, setOpen] = useState(false),
     [notice, setNotice] = useState("当前使用岚川标志");
   const [api, context] = message.useMessage();
@@ -108,7 +111,7 @@ export default function WatermarkShowcase() {
     <main className={styles.root}>
       {context}
       <header>
-        <h1>水印</h1>
+        <h1><WorkbenchText>水印</WorkbenchText></h1>
         <label>
           <input
             type="checkbox"
@@ -121,7 +124,7 @@ export default function WatermarkShowcase() {
       <div className={styles.grid}>
         <DeliveryNote mark={markProps(s)} scope={s.scope} />
         <section className={styles.panel} aria-label="水印设置">
-          <h2>水印设置</h2>
+          <h2><WorkbenchText>水印设置</WorkbenchText></h2>
           <div className={styles.fields}>
             <Select
               label="水印类型"
@@ -202,9 +205,12 @@ export default function WatermarkShowcase() {
         </section>
       </div>
       <div className={styles.actions}>
-        <Button type="primary" onClick={copy}>
-          复制组件
-        </Button>
+        <PresetButton code={() => copyCode(s)}
+          params={{ s }}>
+          <Button type="primary" onClick={copy}>
+            <WorkbenchText>复制组件</WorkbenchText>
+          </Button>
+        </PresetButton>
         <Button aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? "收起代码" : "查看代码"}
         </Button>

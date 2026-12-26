@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { stepDone, decide } from "./decision";
 import { Panel, type EditableProps } from "../../shared/records/Panel";
+import { useRecordScopeKey } from "../../shared/records/useRecordScopeKey";
 
 export interface ApprovalFlowItem {
   id: string;
@@ -16,11 +17,23 @@ export interface ApprovalFlowProps extends EditableProps<ApprovalFlowItem> {
   transfer?: boolean;
 }
 export function ApprovalFlow(props: ApprovalFlowProps) {
+  return <ApprovalFlowView key={useRecordScopeKey(props)} {...props} />;
+}
+
+function ApprovalFlowView(props: ApprovalFlowProps) {
   const { actor = "李静", transfer = true, emptyText = "暂无审批记录" } = props;
   const [target, set] = useState("");
   const [reason, write] = useState("");
+  const [editingActor, setEditingActor] = useState(actor);
+  // 演示会签时复用已完成的步骤，只清除上一个审批人的草拟内容。
+  if (editingActor !== actor) {
+    setEditingActor(actor);
+    set("");
+    write("");
+  }
   return (
     <Panel<ApprovalFlowItem>
+      key={props.save ? actor : undefined}
       {...props}
       emptyText={emptyText}
       validate={(item) =>
